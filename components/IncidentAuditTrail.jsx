@@ -76,7 +76,10 @@ const IncidentAuditTrail = React.forwardRef(function IncidentAuditTrail(
 
   if (!auditTrail || auditTrail.length === 0) {
     return (
-      <Paper elevation={3} sx={{ p: 3, width: "100%", height: "100%" }}>
+      <Paper
+        elevation={3}
+        sx={{ p: 3, width: "99%", mx: "auto", height: "100%" }}
+      >
         <Typography variant="h5" gutterBottom>
           Audit Trail
         </Typography>
@@ -99,6 +102,8 @@ const IncidentAuditTrail = React.forwardRef(function IncidentAuditTrail(
         display: "flex",
         flexDirection: "column",
         position: "relative",
+        borderTop: 1,
+        borderColor: "divider",
       }}
     >
       <Box sx={{ flexShrink: 0 }}>

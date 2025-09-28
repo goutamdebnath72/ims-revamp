@@ -108,7 +108,7 @@ export default function SearchPage() {
           `${start.toFormat("d MMM")} - ${end.toFormat("d MMM, yyyy")}`
         );
     } else parts.push("All Time");
-    if (shift && shift !== "Any") parts.push(`Shift: ${shift}`);
+    if (shift && shift !== "any") parts.push(`Shift: ${shift}`);
     return parts.join("  |  ");
   };
 

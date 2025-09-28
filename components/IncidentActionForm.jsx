@@ -288,8 +288,8 @@ const AdminActionForm = ({
                 isPermanentlyLocked
                   ? "Type is permanently locked after a password reset."
                   : incident.isTypeLocked
-                  ? "Click to unlock type"
-                  : "Type is unlocked"
+                    ? "Click to unlock type"
+                    : "Type is unlocked"
               }
               arrow
               componentsProps={{
@@ -903,6 +903,8 @@ export default function IncidentActionForm({
         height: "100%",
         display: "flex",
         flexDirection: "column",
+        borderTop: 1,
+        borderColor: "divider",
       }}
     >
       <Box sx={{ flexShrink: 0, mb: TOK.headerMb }}>

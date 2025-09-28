@@ -84,6 +84,8 @@ export default function IncidentDetailsCard({
     "&:before": {
       display: "none",
     },
+    borderTop: 1,
+    borderColor: "divider",
   };
 
   if (!incident) {

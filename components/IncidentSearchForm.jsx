@@ -59,7 +59,7 @@ const AMCSearchForm = ({
           onChange={handleChange}
           size="small"
         >
-          <MenuItem value="Any">Any</MenuItem>
+          <MenuItem value="any">any</MenuItem>
           {Array.isArray(departments) &&
             departments.map((dept) => (
               <MenuItem key={dept.code} value={dept.name}>
@@ -152,7 +152,7 @@ function IncidentSearchForm({
   const user = session?.user;
 
   const filteredIncidentTypes = React.useMemo(() => {
-    if (!incidentTypes) return [{ name: "Any" }];
+    if (!incidentTypes) return [{ name: "any" }];
 
     let types = [...incidentTypes];
 
@@ -292,8 +292,8 @@ function IncidentSearchForm({
               onChange={handleChange}
               size="small"
             >
-              <MenuItem key="any-dept" value="Any">
-                Any
+              <MenuItem key="any-dept" value="any">
+                any
               </MenuItem>
               {Array.isArray(departments) &&
                 departments.map((dept) => (
