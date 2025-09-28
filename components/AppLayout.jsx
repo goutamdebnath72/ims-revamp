@@ -153,7 +153,8 @@ export default function AppLayout({ children }) {
     }
 
     // For all other links, compare the full target URL with the current URL.
-    const currentUrl = `${pathname}?${searchParams.toString()}`;
+    const params = searchParams.toString();
+    const currentUrl = params ? `${pathname}?${params}` : pathname;
     const targetUrl = href;
 
     if (currentUrl === targetUrl) {
