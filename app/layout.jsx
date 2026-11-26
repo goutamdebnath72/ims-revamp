@@ -1,3 +1,4 @@
+import { CONSOLE_BRIDGE_SCRIPT } from "@/lib/devConsoleBridge"; // development only: the browser console goes to .browser-console.log
 import * as React from "react";
 import { Suspense } from "react";
 import ThemeRegistry from "./ThemeRegistry";
@@ -13,7 +14,9 @@ export const metadata = {
 export default function RootLayout({ children }) {
   return (
     <html lang="en" suppressHydrationWarning={true}>
-      <head />
+      <head>
+        {process.env.NODE_ENV !== "production" && <script dangerouslySetInnerHTML={{ __html: CONSOLE_BRIDGE_SCRIPT }} />}
+      </head>
       <body
         style={{
           margin: 0,

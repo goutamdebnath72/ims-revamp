@@ -44,3 +44,6 @@ next-env.d.ts
 # One-time use admin scripts
 /app/api/admin/cleanup-incidents/route.js
 /lib/generated/prisma
+
+# the browser console of the dev server (written by app/api/dev/console)
+.browser-console.log
