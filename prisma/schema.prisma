@@ -6,6 +6,7 @@ generator client {
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
+  schemas  = ["ims"]
 }
 
 model Department {
@@ -16,6 +17,7 @@ model Department {
   users   User[]  @relation("DepartmentUsers")
 
   @@map("departments")
+  @@schema("ims")
 }
 
 model IncidentType {
@@ -24,6 +26,7 @@ model IncidentType {
   incidents Incident[]
 
   @@map("incident_types")
+  @@schema("ims")
 }
 
 model User {
@@ -48,6 +51,7 @@ model User {
   updatedAt           DateTime   @updatedAt
 
   @@map("users")
+  @@schema("ims")
 }
 
 model AuditEntry {
@@ -63,6 +67,7 @@ model AuditEntry {
   incidentId String
 
   @@map("audit_entries")
+  @@schema("ims")
 }
 
 model Incident {
@@ -92,4 +97,20 @@ model Incident {
   auditTrail       AuditEntry[]
 
   @@map("incidents")
+  @@schema("ims")
+}
+
+// The one-time codes of the intranet's IMS button (the table ims.gate_codes; its rows are written and read with raw SQL in lib/gate/gateStore.js).
+model GateCode {
+  id        String    @id @default(cuid())
+  codeHash  String    @unique @map("code_hash")
+  ticketNo  String    @map("ticket_no")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(6)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(6)
+  ip        String?
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([expiresAt])
+  @@map("gate_codes")
+  @@schema("ims")
 }

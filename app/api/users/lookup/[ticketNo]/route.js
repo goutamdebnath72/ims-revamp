@@ -1,40 +1,38 @@
+// app/api/users/lookup/[ticketNo]/route.js
+//
+// GET /api/users/lookup/<ticket>   the id and name of one person, by their 6-digit ticket number.
+// Changed on 2026-11-26 for the one-credential IMS, the same two ways as app/api/users/[ticketNo]/route.js: only a SIGNED-IN IMS user may ask, and a DSP employee who has never opened IMS is found in the intranet and given an IMS record on the spot.
+
 import { NextResponse } from "next/server";
-import prisma from "@/lib/prisma";
+import { getServerSession } from "next-auth/next";
+import { isOutsideAccount, isRetiredLogin } from "dsp-shared/outsideAccounts";
+import { authOptions, findImsUser } from "@/lib/auth";
+import { findIntranetEmployee } from "@/lib/employeeDirectory";
+import { syncEmployee } from "@/lib/syncEmployee";
 
-// GET a user by their ticket number for lookup
+export const dynamic = "force-dynamic";
+
 export async function GET(request, { params }) {
-  const { ticketNo } = params;
+  const session = await getServerSession(authOptions);
+  if (!session?.user) return NextResponse.json({ error: "Please sign in." }, { status: 401 });
 
+  const ticketNo = String((await params).ticketNo ?? "").trim();
   if (!ticketNo || ticketNo.length !== 6) {
-    return NextResponse.json(
-      { error: "A valid 6-digit ticket number is required." },
-      { status: 400 }
-    );
+    return NextResponse.json({ error: "A valid 6-digit ticket number is required." }, { status: 400 });
   }
 
   try {
-    const user = await prisma.user.findUnique({
-      where: {
-        ticketNo: ticketNo.trim(),
-      },
-      // IMPORTANT: Only select the data needed for the lookup for security.
-      // Do not return the full user object with password hash, etc.
-      select: {
-        id: true,
-        name: true,
-      },
-    });
-
-    if (!user) {
-      return NextResponse.json({ error: "User not found" }, { status: 404 });
+    let user = await findImsUser(ticketNo);
+    if (!user && !isOutsideAccount({ ticketNo }) && !isRetiredLogin(ticketNo)) {
+      const employee = await findIntranetEmployee(ticketNo);
+      if (employee) user = await syncEmployee(employee);
     }
+    if (!user) return NextResponse.json({ error: "User not found" }, { status: 404 });
 
-    return NextResponse.json(user);
+    // Only what the lookup needs: never the password hash or the contact details.
+    return NextResponse.json({ id: user.id, name: user.name });
   } catch (error) {
-    console.error(`Failed to lookup user ${ticketNo}:`, error);
-    return NextResponse.json(
-      { error: "Failed to lookup user" },
-      { status: 500 }
-    );
+    console.error(`[USERS] lookup of ${ticketNo} failed:`, error?.message ?? error);
+    return NextResponse.json({ error: "Failed to lookup user" }, { status: 500 });
   }
 }

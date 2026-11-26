@@ -1,29 +1,38 @@
-// In app/api/users/[ticketNo]/route.js
+// app/api/users/[ticketNo]/route.js
+//
+// GET /api/users/<ticket>   one person's IMS record (without the password hash), for the password-reset window (components/ResetPasswordModal.jsx).
+// Changed on 2026-11-26 for the one-credential IMS: (1) only a SIGNED-IN IMS user may ask (it used to answer anybody); (2) a DSP employee who has never opened IMS has no IMS record yet, so when IMS does not know the ticket,
+// the intranet is asked and the record is created then (lib/syncEmployee.js), exactly as at that employee's first sign-in. The vendors' logins and the retired logins are never looked up or created.
 
 import { NextResponse } from "next/server";
-import prisma from "@/lib/prisma";
+import { getServerSession } from "next-auth/next";
+import { isOutsideAccount, isRetiredLogin } from "dsp-shared/outsideAccounts";
+import { authOptions, findImsUser } from "@/lib/auth";
+import { findIntranetEmployee } from "@/lib/employeeDirectory";
+import { syncEmployee } from "@/lib/syncEmployee";
+
+export const dynamic = "force-dynamic";
 
 export async function GET(request, { params }) {
-  const { ticketNo } = await params;
+  const session = await getServerSession(authOptions);
+  if (!session?.user) return NextResponse.json({ error: "Please sign in." }, { status: 401 });
+
+  const ticketNo = String((await params).ticketNo ?? "").trim();
+  if (!ticketNo || ticketNo.length > 32) return NextResponse.json({ error: "User not found" }, { status: 404 });
 
   try {
-    const user = await prisma.user.findUnique({
-      where: { ticketNo },
-      include: { department: true },
-    });
-
-    if (!user) {
-      return NextResponse.json({ error: "User not found" }, { status: 404 });
+    let user = await findImsUser(ticketNo);
+    if (!user && !isOutsideAccount({ ticketNo }) && !isRetiredLogin(ticketNo)) {
+      const employee = await findIntranetEmployee(ticketNo);
+      if (employee) user = await syncEmployee(employee);
     }
+    if (!user) return NextResponse.json({ error: "User not found" }, { status: 404 });
 
     // We don't want to send the password hash to the client
     const { password, ...userWithoutPassword } = user;
-
     return NextResponse.json(userWithoutPassword);
   } catch (error) {
-    return NextResponse.json(
-      { error: "Failed to fetch user due to a server error." },
-      { status: 500 }
-    );
+    console.error("[USERS] lookup failed:", error?.message ?? error);
+    return NextResponse.json({ error: "Failed to fetch user due to a server error." }, { status: 500 });
   }
 }
