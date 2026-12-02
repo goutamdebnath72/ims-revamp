@@ -47,3 +47,6 @@ next-env.d.ts
 
 # the browser console of the dev server (written by app/api/dev/console)
 .browser-console.log
+
+# local terminal session logs (written by scripts/watch-terminal.sh)
+.terminal-logs/
