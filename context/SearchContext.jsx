@@ -99,11 +99,12 @@ export function SearchProvider({ children }) {
     [searchParams, router]
   );
 
-  const resetSearch = useCallback(() => {
+  // navigate: false when the address already is a plain /search (the effect below): pushing the same address again made the page ask for itself over and over on Next.js 16.
+  const resetSearch = useCallback((navigate = true) => {
     setHasSearched(false);
     setCriteria(createDefaultCriteria(user));
     setPage(1);
-    router.push("/search", { scroll: false });
+    if (navigate) router.push("/search", { scroll: false });
     if (lastSWRKeyRef.current) {
       mutate(lastSWRKeyRef.current, undefined, { revalidate: false });
     }
@@ -147,7 +148,7 @@ export function SearchProvider({ children }) {
         );
         setHasSearched(true);
       } else {
-        resetSearch();
+        resetSearch(false);
       }
     }
   }, [pathname, searchParams, resetSearch, user]);

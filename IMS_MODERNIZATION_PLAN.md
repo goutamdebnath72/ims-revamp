@@ -143,7 +143,7 @@ I will list the issues, even roughly. Each is then placed in the phase that touc
 
 | # | What happens | Where (screen or role) | Phase |
 |---|---|---|---|
-| | | | |
+| 1 | Empty search results show `Showing 1–0 of 0` and `Page 1 of 0` | Search & Archive (`app/(main)/search/page.jsx`) | Phase 4 (or 5) |
 
 ## 10. The three plugs (shared by the whole set later)
 
@@ -174,3 +174,5 @@ AI features in IMS (phase 6) follow one rule: **assist, never decide.** Examples
 | 2 Dec 2026 | Phase 0 started: `docs/PHASE0_FINDINGS.md` (security findings S1 to S9, the clean-up ledger, the tests to write first) and `docs/AI_OPPORTUNITIES.md` (where AI can help: the guided check before the form, type suggestion, outage grouping, the admin first-response guide). The first type and priority a user chose are now kept (decided and done, see the next row); AI stays a noted list, nothing is built. |
 | 2 Dec 2026 (later) | Phase 0 carried out as far as it needs no screens: the incident routes now enforce who may see and change an incident (`lib/incident-access.js`, tests, a route guard test); all dead code, the old migrations, the KV and local back ends and nine unused libraries removed; the type and priority a user first chose are kept (`sql/01_original_choice.sql`, run by me before the new code goes live). Details in `docs/PHASE0_FINDINGS.md`, section 6. Still to do in phase 0: baseline screenshots of the seven roles. |
 | 2 Dec 2026 (evening) | Phase 0 tests finished (`lib/incident-flow.test.mjs`; `npm test` runs 61 tests); the tests found one more hole, a status asked for in the address widened what a role may list (fixed). Phase 1 rehearsed in a throwaway copy, not yet applied: Next.js 16.4.6 and React 19.3.1 with MUI 5.18, MUI X 7.29, next-auth 4.24.15 (no switch to a newer MUI major was needed). The production build, the 61 tests and the lint pass, and every screen of the seven roles renders with no browser error in development and production mode (invented data, no live database). One change in my own code was needed: the search page asked for itself over and over on Next 16 (`resetSearch` pushed the address it was already on). The three changed files are kept as `~/Documents/ims-phase1-next16.patch`; it is applied on a local branch after phase 0 is committed. |
+| 2 Dec 2026 (night) | Added small issue #1 in section 9: empty search results show `Showing 1–0 of 0` and `Page 1 of 0` (`app/(main)/search/page.jsx`), scheduled for Phase 4 (or 5). |
+| 2 Dec 2026 (Phase 1) | Phase 1 applied and verified on local branch `phase-1-next16`: upgraded to Next.js 16.4.6 and React 19.3.1 (with MUI 5.18, MUI X 7.29, `next-auth` 4.24.15) and applied the `resetSearch` fix in `context/SearchContext.jsx`. `npm test` (61/61), `npm run lint` (0 errors), `npm run build`, and live-DB checks (standard user, `/search`, `/raise`, `/login`, `sys_admin`, `/incidents/[id]`) passed with Vercel Node.js set to `22.x`. Ready to merge to `main`. |

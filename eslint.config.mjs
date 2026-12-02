@@ -10,7 +10,7 @@ const compat = new FlatCompat({ baseDirectory: __dirname });
 
 export default [
   // Completely ignore Prisma's generated runtime (and any other generated code)
-  { ignores: ["lib/generated/prisma/**"] },
+  { ignores: ["lib/generated/prisma/**", ".next/**", "node_modules/**"] },
 
   // Next.js defaults
   ...compat.extends("next/core-web-vitals"),
