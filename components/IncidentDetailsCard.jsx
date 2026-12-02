@@ -170,6 +170,21 @@ export default function IncidentDetailsCard({
                 value={incident.incidentType?.name}
               />
               <DetailItem label="Reported On" value={formattedReportedOn} />
+              {/* What the person chose when raising it, shown only when an admin has since changed it. */}
+              {incident.originalType &&
+                incident.originalType !== incident.incidentType?.name && (
+                  <DetailItem
+                    label="Type chosen by the user"
+                    value={incident.originalType}
+                  />
+                )}
+              {incident.originalPriority &&
+                incident.originalPriority !== incident.priority && (
+                  <DetailItem
+                    label="Priority chosen by the user"
+                    value={incident.originalPriority}
+                  />
+                )}
             </Stack>
             <Stack direction="row" spacing={2} useFlexGap flexWrap="wrap">
               <DetailItem

@@ -1,54 +1,48 @@
+// app/api/incidents/[id]/route.js
+//
+// GET   /api/incidents/<id>   one incident with its audit trail.
+// PATCH /api/incidents/<id>   an action on it (comment, status, type, priority, referral, unlock, or the edit of an audit comment).
+// Until 2026-12-02 these asked only "is somebody signed in?" (the GET not even that), so any employee who knew an incident number could read or change it. Now both go through lib/incident-access.js, the rules the screens already follow:
+// the people who may see an incident, and the changes each of them may make. A person who may not see an incident gets "not found", as if it did not exist. Guarded by lib/incident-access.test.mjs and lib/api-guard.test.mjs.
+
 import { NextResponse } from "next/server";
-import {
-  getIncidentById,
-  updateIncident,
-  editAuditComment,
-} from "@/lib/incident-repo";
+import { getIncidentById, updateIncident, editAuditComment } from "@/lib/incident-repo";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
-import { INCIDENT_STATUS, AUDIT_ACTIONS, TEAMS } from "@/lib/constants";
+import { AUDIT_ACTIONS } from "@/lib/constants";
+import { normalizeUpdateBody } from "@/lib/incident-flow";
+import { canViewIncident, canUpdateIncident, canEditAuditEntry } from "@/lib/incident-access";
+
+export const dynamic = "force-dynamic";
+
+const refuse = (r) => NextResponse.json({ message: r.message }, { status: r.status });
 
 // GET a single incident by ID
 export async function GET(_req, { params }) {
-  const { id } = params;
-
-  // --- FIX 1: ID VALIDATION ---
-  // Add robust validation for the incoming ID.
+  const { id } = await params;
   if (!id || typeof id !== "string") {
-    return NextResponse.json(
-      { message: "Invalid or missing Incident ID." },
-      { status: 400 } // 400 Bad Request
-    );
+    return NextResponse.json({ message: "Invalid or missing Incident ID." }, { status: 400 });
   }
+
+  const session = await getServerSession(authOptions);
+  if (!session?.user) return NextResponse.json({ message: "Please sign in." }, { status: 401 });
 
   try {
     const incident = await getIncidentById(id);
-    if (!incident) {
-      return NextResponse.json(
-        { message: "Incident not found" },
-        { status: 404 }
-      );
-    }
+    const seen = canViewIncident(session.user, incident);
+    if (!seen.ok) return refuse(seen);
     return NextResponse.json(incident);
   } catch (error) {
     console.error(`Failed to fetch incident ${id}:`, error);
-    return NextResponse.json(
-      { message: "Failed to fetch incident" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Failed to fetch incident" }, { status: 500 });
   }
 }
 
 // PATCH: update an incident
 export async function PATCH(request, { params }) {
-  const { id } = params;
-
-  // --- FIX 1: ID VALIDATION (Applied here as well) ---
+  const { id } = await params;
   if (!id || typeof id !== "string") {
-    return NextResponse.json(
-      { message: "Invalid or missing Incident ID." },
-      { status: 400 }
-    );
+    return NextResponse.json({ message: "Invalid or missing Incident ID." }, { status: 400 });
   }
 
   try {
@@ -60,45 +54,30 @@ export async function PATCH(request, { params }) {
     const body = await request.json();
     const user = session.user;
 
-    // --- FIX 2: CORRECTED LOGIC FOR EDITING A COMMENT ---
-    if (body.action === AUDIT_ACTIONS.EDIT_COMMENT) {
-      // First, perform the edit
-      await editAuditComment(body.entryId, body.newComment);
-      // Then, fetch the ENTIRE updated incident and return it
-      const updatedIncident = await getIncidentById(id);
-      return NextResponse.json(updatedIncident);
-    }
-
     const existing = await getIncidentById(id);
     if (!existing) {
-      return NextResponse.json(
-        { message: "Incident not found" },
-        { status: 404 }
-      );
+      return NextResponse.json({ message: "Incident not found" }, { status: 404 });
     }
 
-    // Payload normalization logic remains the same
-    const normalizedBody = { ...body };
-    const isTelecomReferral =
-      Array.isArray(normalizedBody.telecomTasks) &&
-      normalizedBody.telecomTasks.length > 0;
-
-    if (isTelecomReferral) {
-      normalizedBody.assignedTeam = TEAMS.TELECOM;
-      normalizedBody.status = INCIDENT_STATUS.PENDING_TELECOM_ACTION;
-      if (!normalizedBody.comment)
-        normalizedBody.comment = "Referred to Telecom.";
-    } else if (existing.status === INCIDENT_STATUS.NEW) {
-      normalizedBody.status = INCIDENT_STATUS.PROCESSED;
+    // Editing the wording of an audit comment: only its author, once, while the incident is Processed.
+    if (body.action === AUDIT_ACTIONS.EDIT_COMMENT) {
+      const entry = existing.auditTrail?.find((e) => e.id === body.entryId);
+      const allowed = canEditAuditEntry(user, existing, entry);
+      if (!allowed.ok) return refuse(allowed);
+      await editAuditComment(body.entryId, body.newComment);
+      return NextResponse.json(await getIncidentById(id));
     }
+
+    const allowed = canUpdateIncident(user, existing, body);
+    if (!allowed.ok) return refuse(allowed);
+
+    // A referral to Telecom, or the first action on a New incident (lib/incident-flow.js).
+    const normalizedBody = normalizeUpdateBody(existing.status, body);
 
     const updatedIncident = await updateIncident(id, normalizedBody, user);
     return NextResponse.json(updatedIncident);
   } catch (error) {
     console.error(`Failed to update incident ${id}:`, error);
-    return NextResponse.json(
-      { message: "Failed to update incident" },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Failed to update incident" }, { status: 500 });
   }
 }

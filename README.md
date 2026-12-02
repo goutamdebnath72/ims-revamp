@@ -1,38 +1,9 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# IMS (Incident Management System), Durgapur Steel Plant
 
-## Getting Started
+The place where an employee raises an incident (network, SAP, password, PC and so on) and C&IT, Telecom, ETL and the two vendors act on it. Next.js 14, MUI, Prisma on the `ims` schema of the shared Postgres database.
+Sign-in is the intranet's: an employee uses the intranet password (or the intranet's IMS button); the two vendors have their own accounts (`ims.vendor_accounts`).
 
-First, run the development server:
-
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
-
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
-
-
+- Plan for the rebuild: `IMS_MODERNIZATION_PLAN.md`. Where AI could help, noted only: `docs/AI_OPPORTUNITIES.md`. What phase 0 found and did: `docs/PHASE0_FINDINGS.md`.
+- Run: `npm run dev`. Tests (no database, no server needed): `npm test`.
+- Database changes are made only by the numbered files in `sql/`, which I run by hand; `prisma migrate` is never run against the shared database.
+- Who may see or change an incident is decided in one place, `lib/incident-access.js`, and every route that touches an incident uses it.

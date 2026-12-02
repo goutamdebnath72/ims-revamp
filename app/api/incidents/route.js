@@ -11,7 +11,8 @@ export const dynamic = "force-dynamic";
 export async function GET(request) {
   try {
     const session = await getServerSession(authOptions);
-    const user = session?.user;
+    // Signed out: a clean 401 (this used to crash on session.user and answer 500).
+    if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
     const { searchParams } = new URL(request.url);
     const filters = Object.fromEntries(searchParams.entries());

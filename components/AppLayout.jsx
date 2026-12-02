@@ -131,7 +131,11 @@ export default function AppLayout({ children }) {
   const isIncidentDetailsPage = pathname.startsWith("/incidents/");
   const user = session?.user;
   const { isLoading, setIsLoading } = useLoading();
-  const logout = () => signOut({ callbackUrl: "/login" });
+  // Sign out, then go to the login page of THIS address. NextAuth's own redirect builds the address from NEXTAUTH_URL, which sends a development server started on another port (or without its own NEXTAUTH_URL) to the wrong site; a relative path cannot.
+  const logout = async () => {
+    await signOut({ redirect: false });
+    window.location.assign("/login");
+  };
   const { isSpellcheckEnabled, toggleSpellcheck } =
     React.useContext(SettingsContext);
   const [anchorEl, setAnchorEl] = React.useState(null);

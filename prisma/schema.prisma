@@ -83,6 +83,9 @@ model Incident {
   reportedOn       DateTime     @default(now())
   isTypeLocked     Boolean?
   isPriorityLocked Boolean?
+  // What the person chose when raising it, kept even after an admin corrects the type or priority (sql/01_original_choice.sql). Null for an incident whose first choice can no longer be known.
+  originalType     String?      @map("original_type")
+  originalPriority String?      @map("original_priority")
   affectedTicketNo String?
   rating           Int?
   telecomTasks     String[]
