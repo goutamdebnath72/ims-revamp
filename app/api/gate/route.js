@@ -11,7 +11,7 @@ import { intranetOrigin } from "dsp-shared/gateConfig";
 import { issueCode } from "dsp-shared/gateCodes";
 import { employeeDeps } from "@/lib/auth";
 import { verifyEmployee } from "@/lib/verifyEmployee";
-import { prismaCodeStore } from "@/lib/gate/gateStore";
+import { typeormCodeStore } from "@/lib/gate/gateStore";
 import { clientIp, createLimiter } from "@/lib/gate/limiter";
 
 export const dynamic = "force-dynamic";
@@ -60,7 +60,7 @@ export async function POST(request) {
     if (!result.ok) return NextResponse.json({ ok: false, ...(result.reason === "not-registered" ? { error: "not-registered" } : {}) }, { status: result.reason === "not-registered" ? 403 : 401, headers });
     // The intranet's button is for intranet employees only: a vendor's shared login gets no code, however right its password is. It signs in on IMS's own page.
     if (!result.viaIntranet) return NextResponse.json({ ok: false, error: "not-registered" }, { status: 403, headers });
-    const code = await issueCode(prismaCodeStore(), result.user.ticketNo, ip);
+    const code = await issueCode(typeormCodeStore(), result.user.ticketNo, ip);
     return NextResponse.json({ ok: true, code }, { status: 200, headers });
   } catch (e) {
     console.error("[GATE] The IMS gate could not decide:", e?.message ?? e);

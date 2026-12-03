@@ -13,7 +13,7 @@ import { redeemCode } from "dsp-shared/gateCodes";
 import { SESSION_COOKIE, SESSION_SECONDS, findImsUser } from "@/lib/auth";
 import { getCurrentShift } from "@/lib/date-helpers";
 import { toSessionUser, userToToken } from "@/lib/sessionIdentity";
-import { prismaCodeStore } from "@/lib/gate/gateStore";
+import { typeormCodeStore } from "@/lib/gate/gateStore";
 
 export const dynamic = "force-dynamic";
 
@@ -29,7 +29,7 @@ export async function POST(request) {
   try { code = String((await request.formData()).get("code") ?? ""); } catch { /* not a form: no code */ }
 
   try {
-    const ticketNo = code ? await redeemCode(prismaCodeStore(), code) : null;
+    const ticketNo = code ? await redeemCode(typeormCodeStore(), code) : null;
     if (!ticketNo) return refused();
 
     const row = await findImsUser(ticketNo);

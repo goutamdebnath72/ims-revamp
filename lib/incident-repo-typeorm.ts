@@ -1,0 +1,667 @@
+// lib/incident-repo-typeorm.ts
+//
+// TypeORM implementation of the IMS incident repository.
+// Written in TypeScript and strictly Oracle-portable (section 6 of IMS_MODERNIZATION_PLAN.md):
+// - Uses TypeORM repositories and QueryBuilder only (no hand-written SQL, no ILIKE, no jsonb/arrays).
+// - Case-insensitive matching uses LOWER(...) = LOWER(...) / LOWER(...) LIKE LOWER(...).
+// - All IDs created in application code via newId().
+
+import { DateTime } from "luxon";
+import type { EntityManager, SelectQueryBuilder } from "typeorm";
+import { getDataSource, getEmployeeDirectory, type ManagedDataSource } from "./db";
+import type { EmployeeDirectoryPort, IntranetDepartmentRecord } from "./db/employeeDirectoryPort";
+import type { AuditEntryRow, IncidentRow, IncidentTypeRow, ImsEntityBundle } from "./db/entities";
+import { newId } from "./db/transformers";
+import { isSystemIncident } from "./incident-helpers";
+import { firstChoiceToStore } from "./original-choice";
+import { INCIDENT_STATUS, INCIDENT_TYPES, TEAMS, USER_ROLES } from "./constants";
+
+export interface SessionUserLike {
+  id: string;
+  name: string;
+  role: string;
+  ticketNo: string;
+}
+
+export interface IncidentListFilters {
+  page?: string | number;
+  limit?: string | number;
+  status?: string;
+  priority?: string;
+  category?: string;
+  incidentType?: string;
+  department?: string;
+  requestor?: string;
+  incidentId?: string;
+  startDate?: string;
+  endDate?: string;
+  shift?: string;
+}
+
+export interface RepoDeps {
+  getDb: () => Promise<ManagedDataSource>;
+  getDirectory: () => EmployeeDirectoryPort;
+}
+
+function narrowStatus(asked: string[] | null, allowed: string[]): string[] {
+  if (!asked) return allowed;
+  const want = asked.map((w) => String(w).toLowerCase());
+  return allowed.filter((a) => want.includes(a.toLowerCase()));
+}
+
+function filterByShift<T extends { shiftDate: Date }>(items: T[], shift?: string, ignoreValue = "any"): T[] {
+  if (!shift || shift === ignoreValue) return items;
+  return items.filter((item) => {
+    const hour = DateTime.fromJSDate(item.shiftDate).setZone("Asia/Kolkata").hour;
+    if (shift === "A") return hour >= 6 && hour < 14;
+    if (shift === "B") return hour >= 14 && hour < 22;
+    if (shift === "C") return hour >= 22 || hour < 6;
+    return true;
+  });
+}
+
+async function applyCategoryFilter(
+  qb: SelectQueryBuilder<IncidentRow>,
+  typeRepo: ReturnType<EntityManager["getRepository"]> | { find: (opts?: unknown) => Promise<IncidentTypeRow[]> },
+  user: SessionUserLike | undefined,
+  categoryFromFilter?: string
+): Promise<void> {
+  const allTypes = (await (typeRepo as { find: (opts?: unknown) => Promise<IncidentTypeRow[]> }).find({
+    select: { name: true },
+  })) as IncidentTypeRow[];
+  const systemTypeNames = allTypes
+    .filter((t) => isSystemIncident({ incidentType: { name: t.name } }))
+    .map((t) => t.name);
+
+  let effectiveCategory = categoryFromFilter;
+  if (user?.role === USER_ROLES.ADMIN) {
+    effectiveCategory = "general";
+  }
+
+  const normalized = effectiveCategory?.toLowerCase();
+  if (normalized === "general") {
+    if (systemTypeNames.length > 0) {
+      qb.andWhere("incidentType.name NOT IN (:...systemTypeNames)", { systemTypeNames });
+    }
+  } else if (normalized === "system") {
+    if (systemTypeNames.length > 0) {
+      qb.andWhere("incidentType.name IN (:...systemTypeNames)", { systemTypeNames });
+    } else {
+      qb.andWhere("1 = 0");
+    }
+  }
+}
+
+async function loadFullIncident(
+  manager: EntityManager,
+  entities: ImsEntityBundle,
+  incidentId: string
+): Promise<IncidentRow | null> {
+  return manager
+    .getRepository(entities.Incident)
+    .createQueryBuilder("incident")
+    .leftJoinAndSelect("incident.requestor", "requestor")
+    .leftJoinAndSelect("requestor.department", "department")
+    .leftJoinAndSelect("incident.incidentType", "incidentType")
+    .leftJoinAndSelect("incident.auditTrail", "auditTrail")
+    .where("incident.id = :incidentId", { incidentId })
+    .orderBy("auditTrail.timestamp", "ASC")
+    .getOne();
+}
+
+export function createIncidentRepository(deps: RepoDeps) {
+  async function getAllIncidents(filters: IncidentListFilters = {}, user?: SessionUserLike) {
+    const {
+      page = 1,
+      limit = "20",
+      status,
+      priority,
+      category,
+      incidentType,
+      department,
+      requestor,
+      incidentId,
+      startDate,
+      endDate,
+      shift,
+    } = filters;
+
+    const pageNum = parseInt(String(page), 10);
+    const parsedLimit = parseInt(String(limit), 10);
+    const limitNum = Number.isNaN(parsedLimit) ? 20 : parsedLimit;
+
+    const { dataSource, entities } = await deps.getDb();
+    const incidentRepo = dataSource.getRepository(entities.Incident);
+    const typeRepo = dataSource.getRepository(entities.IncidentType);
+
+    const qb = incidentRepo
+      .createQueryBuilder("incident")
+      .innerJoin("incident.incidentType", "incidentType")
+      .innerJoin("incident.requestor", "requestor")
+      .leftJoin("requestor.department", "department");
+
+    await applyCategoryFilter(qb, typeRepo, user, category);
+
+    let roleForcedType = false;
+    let roleStatuses: string[] | null = null;
+
+    if (user?.role === USER_ROLES.STANDARD) {
+      qb.andWhere("requestor.ticketNo = :ticketNo", { ticketNo: user.ticketNo });
+    } else if (user?.role === USER_ROLES.TELECOM_USER) {
+      roleForcedType = true;
+      qb.andWhere("LOWER(incidentType.name) = LOWER(:roleTypeName)", {
+        roleTypeName: INCIDENT_TYPES.NETWORK,
+      });
+      qb.andWhere("incident.assignedTeam = :assignedTeam", { assignedTeam: TEAMS.TELECOM });
+      roleStatuses = [
+        INCIDENT_STATUS.PENDING_TELECOM_ACTION,
+        INCIDENT_STATUS.RESOLVED,
+        INCIDENT_STATUS.CLOSED,
+      ];
+    } else if (user?.role === USER_ROLES.ETL) {
+      roleForcedType = true;
+      qb.andWhere("LOWER(incidentType.name) = LOWER(:roleTypeName)", {
+        roleTypeName: INCIDENT_TYPES.PC_PERIPHERALS,
+      });
+      roleStatuses = [
+        INCIDENT_STATUS.PENDING_ETL,
+        INCIDENT_STATUS.RESOLVED,
+        INCIDENT_STATUS.CLOSED,
+      ];
+    } else if (user?.role === USER_ROLES.NETWORK_AMC) {
+      roleForcedType = true;
+      qb.andWhere("LOWER(incidentType.name) = LOWER(:roleTypeName)", {
+        roleTypeName: INCIDENT_TYPES.NETWORK,
+      });
+      roleStatuses = [
+        INCIDENT_STATUS.PROCESSED,
+        INCIDENT_STATUS.PENDING_TELECOM_ACTION,
+        INCIDENT_STATUS.RESOLVED,
+        INCIDENT_STATUS.CLOSED,
+      ];
+    } else if (user?.role === USER_ROLES.BIOMETRIC_AMC) {
+      roleForcedType = true;
+      qb.andWhere("LOWER(incidentType.name) = LOWER(:roleTypeName)", {
+        roleTypeName: "Biometric",
+      });
+      roleStatuses = [
+        INCIDENT_STATUS.PROCESSED,
+        INCIDENT_STATUS.RESOLVED,
+        INCIDENT_STATUS.CLOSED,
+      ];
+    } else {
+      if (department && department !== "any") {
+        qb.andWhere("department.name = :deptName", { deptName: department });
+      }
+      if (requestor) {
+        const pattern = `%${requestor.toLowerCase()}%`;
+        qb.andWhere(
+          "(LOWER(requestor.name) LIKE :reqPattern OR LOWER(requestor.ticketNo) LIKE :reqPattern OR LOWER(requestor.sailPNo) LIKE :reqPattern)",
+          { reqPattern: pattern }
+        );
+      }
+    }
+
+    if (incidentId) {
+      qb.andWhere("LOWER(incident.id) LIKE :incidentIdPattern", {
+        incidentIdPattern: `%${incidentId.toLowerCase()}%`,
+      });
+    }
+
+    const isAMC =
+      user?.role === USER_ROLES.NETWORK_AMC || user?.role === USER_ROLES.BIOMETRIC_AMC;
+
+    let askedStatuses: string[] | null = null;
+    if (status && status !== "any") {
+      if (status.includes(",")) {
+        askedStatuses = status.split(",").map((s) => s.trim());
+      } else if (status === "open") {
+        askedStatuses = isAMC
+          ? [INCIDENT_STATUS.PROCESSED, INCIDENT_STATUS.PENDING_TELECOM_ACTION]
+          : [
+              INCIDENT_STATUS.NEW,
+              INCIDENT_STATUS.PROCESSED,
+              INCIDENT_STATUS.PENDING_TELECOM_ACTION,
+              INCIDENT_STATUS.PENDING_ETL,
+            ];
+      } else {
+        askedStatuses = [status];
+      }
+    } else if (isAMC) {
+      askedStatuses = [INCIDENT_STATUS.PROCESSED, INCIDENT_STATUS.PENDING_TELECOM_ACTION];
+    }
+
+    const effectiveStatuses = roleStatuses
+      ? narrowStatus(askedStatuses, roleStatuses)
+      : askedStatuses;
+
+    if (effectiveStatuses !== null) {
+      if (effectiveStatuses.length === 0) {
+        return {
+          incidents: [],
+          currentPage: pageNum,
+          totalPages: 0,
+          totalIncidents: 0,
+        };
+      }
+      qb.andWhere("LOWER(incident.status) IN (:...lowerStatuses)", {
+        lowerStatuses: effectiveStatuses.map((s) => s.toLowerCase()),
+      });
+    }
+
+    if (priority && priority !== "any") {
+      qb.andWhere("LOWER(incident.priority) = LOWER(:priority)", { priority });
+    }
+
+    if (incidentType && incidentType !== "any" && !roleForcedType) {
+      qb.andWhere("LOWER(incidentType.name) = LOWER(:filterTypeName)", {
+        filterTypeName: incidentType,
+      });
+    }
+
+    if (startDate && endDate) {
+      qb.andWhere("incident.reportedOn >= :startDate AND incident.reportedOn <= :endDate", {
+        startDate: new Date(startDate),
+        endDate: new Date(endDate),
+      });
+    }
+
+    const allIncidentsForRange = await qb
+      .select(["incident.id", "incident.shiftDate", "incident.reportedOn"])
+      .orderBy("incident.reportedOn", "DESC")
+      .getMany();
+
+    const incidentsFilteredByShift = filterByShift(allIncidentsForRange, shift, "any");
+    const totalIncidents = incidentsFilteredByShift.length;
+    const totalPages = limitNum > 0 ? Math.ceil(totalIncidents / limitNum) : 1;
+    const skip = (pageNum - 1) * limitNum;
+
+    const paginatedIds = incidentsFilteredByShift
+      .slice(skip, skip + limitNum)
+      .map((incident) => incident.id);
+
+    const paginatedIncidents =
+      paginatedIds.length > 0
+        ? await incidentRepo
+            .createQueryBuilder("incident")
+            .leftJoinAndSelect("incident.requestor", "requestor")
+            .leftJoinAndSelect("requestor.department", "department")
+            .leftJoinAndSelect("incident.incidentType", "incidentType")
+            .where("incident.id IN (:...paginatedIds)", { paginatedIds })
+            .orderBy("incident.reportedOn", "DESC")
+            .getMany()
+        : [];
+
+    return {
+      incidents: paginatedIncidents,
+      currentPage: pageNum,
+      totalPages,
+      totalIncidents,
+    };
+  }
+
+  async function createIncident(
+    incidentData: {
+      id: string;
+      reportedOn: Date;
+      shiftDate: Date;
+      jobTitle: string;
+      description: string;
+      priority: string;
+      location?: string | null;
+      ipAddress?: string | null;
+      jobFrom?: string | null;
+      affectedTicketNo?: string | null;
+      incidentType: string;
+    },
+    userFromSession: SessionUserLike
+  ): Promise<IncidentRow> {
+    const { dataSource, entities } = await deps.getDb();
+    const typeRepo = dataSource.getRepository(entities.IncidentType);
+    const incidentRepo = dataSource.getRepository(entities.Incident);
+
+    const incidentType = await typeRepo.findOne({
+      where: { name: incidentData.incidentType },
+    });
+    if (!incidentType) {
+      throw new Error(`Incident type "${incidentData.incidentType}" not found.`);
+    }
+
+    const created = incidentRepo.create({
+      id: incidentData.id,
+      reportedOn: incidentData.reportedOn,
+      shiftDate: incidentData.shiftDate,
+      jobTitle: incidentData.jobTitle,
+      description: incidentData.description,
+      priority: incidentData.priority,
+      status: "New",
+      location: incidentData.location ?? null,
+      ipAddress: incidentData.ipAddress ?? null,
+      jobFrom: incidentData.jobFrom ?? null,
+      affectedTicketNo: incidentData.affectedTicketNo ?? null,
+      requestorId: userFromSession.id,
+      incidentTypeId: incidentType.id,
+      originalType: incidentType.name,
+      originalPriority: incidentData.priority,
+      assignedTeam: "C&IT",
+      telecomTasks: [],
+      etlTasks: [],
+      isTypeLocked: null,
+      isPriorityLocked: null,
+      rating: null,
+      affectedUserId: null,
+    });
+
+    return incidentRepo.save(created);
+  }
+
+  async function getIncidentById(incidentId: string): Promise<IncidentRow | null> {
+    const { dataSource, entities } = await deps.getDb();
+    return loadFullIncident(dataSource.manager, entities, incidentId);
+  }
+
+  async function updateIncident(
+    incidentId: string,
+    updatedData: {
+      action?: string;
+      status?: string;
+      assignedTeam?: string;
+      telecomTasks?: string[];
+      newType?: string;
+      newPriority?: string;
+      rating?: number | string | null;
+      comment?: string;
+    },
+    user: SessionUserLike
+  ): Promise<IncidentRow | null> {
+    const { dataSource, entities } = await deps.getDb();
+
+    return dataSource.transaction(async (manager) => {
+      const incidentRepo = manager.getRepository(entities.Incident);
+      const typeRepo = manager.getRepository(entities.IncidentType);
+      const auditRepo = manager.getRepository(entities.AuditEntry);
+
+      const existingIncident = await incidentRepo.findOne({
+        where: { id: incidentId },
+        relations: { incidentType: true },
+      });
+      if (!existingIncident || !existingIncident.incidentType) {
+        throw new Error("Incident not found to update.");
+      }
+
+      if (updatedData.action === "UNLOCK_TYPE") {
+        await incidentRepo.update({ id: incidentId }, { isTypeLocked: false });
+        await auditRepo.save(
+          auditRepo.create({
+            id: newId(),
+            incidentId,
+            timestamp: DateTime.now().toJSDate(),
+            author: user.name,
+            action: "Type Unlocked",
+            comment: "Incident type unlocked for re-assessment.",
+            rating: null,
+            isEdited: false,
+            editedAt: null,
+          })
+        );
+        return loadFullIncident(manager, entities, incidentId);
+      }
+
+      const dataToUpdate: Partial<IncidentRow> = {};
+      const auditActionDescription: string[] = [];
+      let actionText = updatedData.action || "Action Taken";
+
+      if (updatedData.status && updatedData.status !== existingIncident.status) {
+        dataToUpdate.status = updatedData.status;
+      }
+      if (updatedData.assignedTeam) {
+        dataToUpdate.assignedTeam = updatedData.assignedTeam;
+      }
+      if (updatedData.telecomTasks) {
+        dataToUpdate.telecomTasks = updatedData.telecomTasks;
+      }
+
+      if (
+        updatedData.status === INCIDENT_STATUS.PROCESSED &&
+        existingIncident.status === INCIDENT_STATUS.RESOLVED
+      ) {
+        dataToUpdate.isTypeLocked = false;
+        dataToUpdate.isPriorityLocked = false;
+      }
+
+      const typeChanged =
+        Boolean(updatedData.newType) &&
+        updatedData.newType !== existingIncident.incidentType.name &&
+        !existingIncident.isTypeLocked;
+
+      if (typeChanged && updatedData.newType) {
+        const incidentType = await typeRepo.findOne({
+          where: { name: updatedData.newType },
+        });
+        if (incidentType) {
+          if (!existingIncident.originalType) {
+            const earlierCorrections = await auditRepo
+              .createQueryBuilder("entry")
+              .where("entry.incidentId = :incidentId", { incidentId })
+              .andWhere("entry.comment LIKE :pattern", {
+                pattern: "%Incident Type changed%",
+              })
+              .getCount();
+            const keep = firstChoiceToStore({
+              stored: existingIncident.originalType,
+              current: existingIncident.incidentType.name,
+              earlierCorrections,
+            });
+            if (keep) dataToUpdate.originalType = keep;
+          }
+          dataToUpdate.incidentTypeId = incidentType.id;
+          dataToUpdate.isTypeLocked = true;
+          auditActionDescription.push(
+            `Incident Type changed from "${existingIncident.incidentType.name}" to "${updatedData.newType}".`
+          );
+          actionText = "Incident Type Changed";
+        }
+      }
+
+      const priorityChanged =
+        Boolean(updatedData.newPriority) &&
+        updatedData.newPriority !== existingIncident.priority &&
+        !existingIncident.isPriorityLocked;
+
+      if (priorityChanged && updatedData.newPriority) {
+        if (!existingIncident.originalPriority) {
+          const earlierCorrections = await auditRepo
+            .createQueryBuilder("entry")
+            .where("entry.incidentId = :incidentId", { incidentId })
+            .andWhere("entry.comment LIKE :pattern", {
+              pattern: "%Priority changed%",
+            })
+            .getCount();
+          const keep = firstChoiceToStore({
+            stored: existingIncident.originalPriority,
+            current: existingIncident.priority,
+            earlierCorrections,
+          });
+          if (keep) dataToUpdate.originalPriority = keep;
+        }
+        dataToUpdate.priority = updatedData.newPriority;
+        dataToUpdate.isPriorityLocked = true;
+        auditActionDescription.push(
+          `Priority changed from "${existingIncident.priority}" to "${updatedData.newPriority}".`
+        );
+        actionText = typeChanged ? "Details Updated" : "Priority Changed";
+      }
+
+      if (updatedData.status === "Resolved") {
+        actionText = "Resolved";
+      } else if (updatedData.status === "Closed") {
+        actionText = "Closed";
+      }
+
+      if (updatedData.rating !== undefined && updatedData.rating !== null) {
+        dataToUpdate.rating = parseInt(String(updatedData.rating), 10);
+      } else if (updatedData.rating === null) {
+        dataToUpdate.rating = null;
+      }
+
+      if (Object.keys(dataToUpdate).length > 0) {
+        await incidentRepo.update({ id: incidentId }, dataToUpdate);
+      }
+
+      const finalComment = [...auditActionDescription, updatedData.comment]
+        .filter(Boolean)
+        .join("\n---\n");
+
+      await auditRepo.save(
+        auditRepo.create({
+          id: newId(),
+          incidentId,
+          timestamp: DateTime.now().toJSDate(),
+          author: user.name,
+          action: actionText,
+          comment: finalComment,
+          rating: "rating" in dataToUpdate ? (dataToUpdate.rating ?? null) : null,
+          isEdited: false,
+          editedAt: null,
+        })
+      );
+
+      return loadFullIncident(manager, entities, incidentId);
+    });
+  }
+
+  async function editAuditComment(entryId: string, newComment: string): Promise<AuditEntryRow | null> {
+    const { dataSource, entities } = await deps.getDb();
+    const auditRepo = dataSource.getRepository(entities.AuditEntry);
+    const editedAt = DateTime.now().toJSDate();
+    await auditRepo.update({ id: entryId }, { comment: newComment, isEdited: true, editedAt });
+    return auditRepo.findOne({ where: { id: entryId } });
+  }
+
+  async function getAllIncidentTypes(): Promise<IncidentTypeRow[]> {
+    const { dataSource, entities } = await deps.getDb();
+    return dataSource.getRepository(entities.IncidentType).find({
+      order: { name: "ASC" },
+    });
+  }
+
+  async function getAllDepartments(): Promise<IntranetDepartmentRecord[]> {
+    return deps.getDirectory().listDepartments();
+  }
+
+  async function getFilteredIncidents(
+    applyBase: (qb: SelectQueryBuilder<IncidentRow>) => void | Promise<void>,
+    filters: { startDate?: string; endDate?: string; shift?: string }
+  ): Promise<IncidentRow[]> {
+    const { dataSource, entities } = await deps.getDb();
+    const qb = dataSource
+      .getRepository(entities.Incident)
+      .createQueryBuilder("incident")
+      .leftJoinAndSelect("incident.requestor", "requestor")
+      .leftJoinAndSelect("requestor.department", "department")
+      .leftJoinAndSelect("incident.incidentType", "incidentType");
+
+    await applyBase(qb);
+
+    if (filters.startDate && filters.endDate) {
+      qb.andWhere("incident.reportedOn >= :startDate AND incident.reportedOn <= :endDate", {
+        startDate: new Date(filters.startDate),
+        endDate: new Date(filters.endDate),
+      });
+    }
+
+    const incidents = await qb.orderBy("incident.reportedOn", "DESC").getMany();
+    return filterByShift(incidents, filters.shift, "All");
+  }
+
+  async function getTelecomIncidents(filters: { startDate?: string; endDate?: string; shift?: string }) {
+    return getFilteredIncidents((qb) => {
+      qb.andWhere("LOWER(incidentType.name) = LOWER(:typeName)", {
+        typeName: INCIDENT_TYPES.NETWORK,
+      });
+      qb.andWhere("incident.assignedTeam = :assignedTeam", { assignedTeam: TEAMS.TELECOM });
+      qb.andWhere("incident.status IN (:...statuses)", {
+        statuses: [
+          INCIDENT_STATUS.PENDING_TELECOM_ACTION,
+          INCIDENT_STATUS.RESOLVED,
+          INCIDENT_STATUS.CLOSED,
+        ],
+      });
+    }, filters);
+  }
+
+  async function getEtlIncidents(filters: { startDate?: string; endDate?: string; shift?: string }) {
+    return getFilteredIncidents((qb) => {
+      qb.andWhere("LOWER(incidentType.name) = LOWER(:typeName)", {
+        typeName: INCIDENT_TYPES.PC_PERIPHERALS,
+      });
+      qb.andWhere("incident.status IN (:...statuses)", {
+        statuses: [
+          INCIDENT_STATUS.PENDING_ETL,
+          INCIDENT_STATUS.RESOLVED,
+          INCIDENT_STATUS.CLOSED,
+        ],
+      });
+    }, filters);
+  }
+
+  async function getNetworkAMCIncidents(filters: { startDate?: string; endDate?: string; shift?: string }) {
+    return getFilteredIncidents((qb) => {
+      qb.andWhere("LOWER(incidentType.name) = LOWER(:typeName)", {
+        typeName: INCIDENT_TYPES.NETWORK,
+      });
+      qb.andWhere("incident.status IN (:...statuses)", {
+        statuses: [
+          INCIDENT_STATUS.PROCESSED,
+          INCIDENT_STATUS.PENDING_TELECOM_ACTION,
+          INCIDENT_STATUS.RESOLVED,
+          INCIDENT_STATUS.CLOSED,
+        ],
+      });
+    }, filters);
+  }
+
+  async function getAdminDashboardIncidents(
+    filters: { startDate?: string; endDate?: string; shift?: string; category?: string },
+    user: SessionUserLike
+  ) {
+    const { dataSource, entities } = await deps.getDb();
+    const typeRepo = dataSource.getRepository(entities.IncidentType);
+    return getFilteredIncidents(async (qb) => {
+      await applyCategoryFilter(qb, typeRepo, user, filters.category);
+    }, filters);
+  }
+
+  return {
+    getAllIncidents,
+    createIncident,
+    getIncidentById,
+    updateIncident,
+    editAuditComment,
+    getAllIncidentTypes,
+    getAllDepartments,
+    getTelecomIncidents,
+    getEtlIncidents,
+    getNetworkAMCIncidents,
+    getAdminDashboardIncidents,
+  };
+}
+
+const defaultRepo = createIncidentRepository({
+  getDb: () => getDataSource(),
+  getDirectory: () => getEmployeeDirectory(),
+});
+
+export const {
+  getAllIncidents,
+  createIncident,
+  getIncidentById,
+  updateIncident,
+  editAuditComment,
+  getAllIncidentTypes,
+  getAllDepartments,
+  getTelecomIncidents,
+  getEtlIncidents,
+  getNetworkAMCIncidents,
+  getAdminDashboardIncidents,
+} = defaultRepo;

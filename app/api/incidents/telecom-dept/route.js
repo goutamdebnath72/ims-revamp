@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
-import { getTelecomIncidents } from "@/lib/incident-repo-prisma";
+import { getTelecomIncidents } from "@/lib/incident-repo";
 import { USER_ROLES } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";

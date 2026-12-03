@@ -118,7 +118,7 @@ export default function ResetPasswordModal({
             value={ticketNo}
             onChange={(e) => setTicketNo(e.target.value.trim())}
             disabled={isLoading || isTicketNoPreFilled}
-            slotProps={{ input: { maxLength: 6 } }}
+            inputProps={{ maxLength: 6 }}
           />
           {/* This is the new block that displays the user's details */}
           {affectedUser && (

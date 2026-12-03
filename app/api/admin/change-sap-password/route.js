@@ -1,7 +1,11 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
-import prisma from "@/lib/prisma";
+import {
+  findUserById,
+  findUserBySailPNo,
+  createAuditLog,
+} from "@/lib/imsRepoTypeorm";
 import bcrypt from "bcryptjs";
 
 export async function POST(request) {
@@ -27,13 +31,10 @@ export async function POST(request) {
     }
 
     // 3. Re-authenticate the admin performing the action
-    const adminFromDb = await prisma.user.findUnique({
-      where: { id: adminUser.id },
-    });
-    const passwordMatch = await bcrypt.compare(
-      adminPassword,
-      adminFromDb.password
-    );
+    const adminFromDb = await findUserById(adminUser.id);
+    const passwordMatch = adminFromDb
+      ? await bcrypt.compare(adminPassword, adminFromDb.password)
+      : false;
     if (!passwordMatch) {
       return NextResponse.json(
         { error: "Admin authentication failed." },
@@ -42,9 +43,7 @@ export async function POST(request) {
     }
 
     // 4. Find the target user by SAIL P/No
-    const targetUser = await prisma.user.findUnique({
-      where: { sailPNo: targetSailPNo },
-    });
+    const targetUser = await findUserBySailPNo(targetSailPNo);
     if (!targetUser) {
       return NextResponse.json(
         { error: `Employee with SAIL P/No ${targetSailPNo} not found.` },
@@ -58,13 +57,11 @@ export async function POST(request) {
     const comment = `SAP Password for user ${targetUser.name} (${targetUser.sailPNo}) was reset.\n**ID : ${targetUser.sailPNo} ;${spacing}New Password : ${newDefaultPassword}**`;
 
     // 6. Create the audit trail entry for this action
-    await prisma.auditEntry.create({
-      data: {
-        incidentId: incidentId,
-        author: adminUser.name,
-        action: "SAP Password Reset",
-        comment: comment,
-      },
+    await createAuditLog({
+      incidentId,
+      author: adminUser.name,
+      action: "SAP Password Reset",
+      comment,
     });
 
     // 7. Return success

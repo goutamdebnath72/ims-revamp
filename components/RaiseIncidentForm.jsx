@@ -292,7 +292,7 @@ export default function RaiseIncidentForm({ onSubmit, isSubmitting }) {
                 ? `Found User: ${foundUser.name}`
                 : "Enter the 6-digit ticket number.")
             }
-            slotProps={{ input: { maxLength: 6 } }}
+            inputProps={{ maxLength: 6 }}
             size={isShortScreen ? "small" : "medium"}
           />
         )}
@@ -402,7 +402,7 @@ export default function RaiseIncidentForm({ onSubmit, isSubmitting }) {
               helperText={
                 errors.affectedTicketNo || "Enter the 6-digit ticket number."
               }
-              slotProps={{ input: { maxLength: 6 } }}
+              inputProps={{ maxLength: 6 }}
               size={isShortScreen ? "small" : "medium"}
             />
           </Stack>

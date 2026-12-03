@@ -1,7 +1,13 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
-import prisma from "@/lib/prisma";
+import {
+  findUserById,
+  findImsUser,
+  findIncidentSummaryById,
+  updateUserPassword,
+  createAuditLog,
+} from "@/lib/imsRepoTypeorm";
 import bcrypt from "bcryptjs";
 import { Resend } from "resend";
 import PasswordResetNotification from "@/emails/PasswordResetNotification";
@@ -31,13 +37,10 @@ export async function POST(request) {
     }
 
     // 3. Re-authenticate the admin performing the action
-    const adminFromDb = await prisma.user.findUnique({
-      where: { id: adminUser.id },
-    });
-    const passwordMatch = await bcrypt.compare(
-      adminPassword,
-      adminFromDb.password
-    );
+    const adminFromDb = await findUserById(adminUser.id);
+    const passwordMatch = adminFromDb
+      ? await bcrypt.compare(adminPassword, adminFromDb.password)
+      : false;
 
     if (!passwordMatch) {
       return NextResponse.json(
@@ -47,9 +50,7 @@ export async function POST(request) {
     }
 
     // 4. Find the target user whose password will be reset
-    const targetUser = await prisma.user.findUnique({
-      where: { ticketNo: targetTicketNo },
-    });
+    const targetUser = await findImsUser(targetTicketNo);
     if (!targetUser) {
       return NextResponse.json(
         { error: `Employee with Ticket No ${targetTicketNo} not found.` },
@@ -59,9 +60,7 @@ export async function POST(request) {
 
     // --- START: NEW VALIDATION STEP ---
     // 4a. Fetching the incident to check its status
-    const incident = await prisma.incident.findUnique({
-      where: { id: incidentId },
-    });
+    const incident = await findIncidentSummaryById(incidentId);
 
     if (!incident) {
       return NextResponse.json(
@@ -85,22 +84,17 @@ export async function POST(request) {
     // 5. Hash the new default password and update the target user
     const newDefaultPassword = "dsp123";
     const hashedNewPassword = await bcrypt.hash(newDefaultPassword, 10);
-    await prisma.user.update({
-      where: { id: targetUser.id },
-      data: { password: hashedNewPassword },
-    });
+    await updateUserPassword(targetUser.id, hashedNewPassword);
 
     const spacing = "&nbsp;&nbsp;&nbsp;";
     const comment = `ESS Password for user ${targetUser.name} (${targetUser.ticketNo}) was reset to the default value.\n**ID : ${targetUser.ticketNo} ;${spacing}Password : ${newDefaultPassword}**`;
 
     // 6. Create the audit trail entry for this action
-    await prisma.auditEntry.create({
-      data: {
-        incidentId: incidentId,
-        author: adminUser.name,
-        action: "Password Reset",
-        comment: comment,
-      },
+    await createAuditLog({
+      incidentId,
+      author: adminUser.name,
+      action: "Password Reset",
+      comment,
     });
 
     // --- NEW EMAIL SENDING BLOCK BELOW ---
