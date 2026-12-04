@@ -1,41 +1,50 @@
-import { CONSOLE_BRIDGE_SCRIPT } from "@/lib/devConsoleBridge"; // development only: the browser console goes to .browser-console.log
+import { CONSOLE_BRIDGE_SCRIPT } from "@/lib/devConsoleBridge";
 import * as React from "react";
 import { Suspense } from "react";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import { cookies } from "next/headers";
+import { getServerSession } from "next-auth/next";
+import { authOptions } from "@/lib/auth";
 import ThemeRegistry from "./ThemeRegistry";
 import { AppProviders } from "./providers";
-import { LoadingProvider } from "@/context/LoadingContext";
+import { THEME_COOKIE, THEME_INIT_SCRIPT, parseTheme } from "@/lib/theme";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "IMS Application",
-  description: "Incident Management System - DSP",
+  title: { default: "IMS · Incident Management System", template: "%s · IMS" },
+  description: "Incident Management System - Durgapur Steel Plant",
 };
 
-export default function RootLayout({
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f4f9fd" },
+    { media: "(prefers-color-scheme: dark)", color: "#04111c" },
+  ],
+};
+
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const [cookieStore, session] = await Promise.all([
+    cookies(),
+    getServerSession(authOptions),
+  ]);
+  const theme = parseTheme(cookieStore.get(THEME_COOKIE)?.value);
+
   return (
-    <html lang="en" suppressHydrationWarning={true}>
+    <html lang="en" data-theme={theme ?? undefined} suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         {process.env.NODE_ENV !== "production" && (
           <script dangerouslySetInnerHTML={{ __html: CONSOLE_BRIDGE_SCRIPT }} />
         )}
       </head>
-      <body
-        style={{
-          margin: 0,
-          background: "#eef2f3",
-          fontFamily: '"Helvetica Neue", Helvetica, Arial, sans-serif',
-        }}
-      >
+      <body className="min-h-dvh font-sans antialiased">
         <ThemeRegistry>
-          <Suspense fallback={<div>Loading...</div>}>
-            <AppProviders>
-              <LoadingProvider>{children}</LoadingProvider>
-            </AppProviders>
+          <Suspense fallback={<div className="p-6 text-sm text-ink-soft">Loading...</div>}>
+            <AppProviders session={session}>{children}</AppProviders>
           </Suspense>
         </ThemeRegistry>
       </body>

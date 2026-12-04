@@ -1,39 +1,12 @@
 // components/AdminDashboard.tsx
-
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
-import {
-  DashboardFilterContext,
-  type DashboardFilters,
-} from "@/context/DashboardFilterContext";
-import {
-  Stack,
-  Button,
-  Menu,
-  MenuItem,
-  Divider,
-  Box,
-  CardActionArea,
-  Typography,
-  Card,
-  CardContent,
-  Chip,
-  Tooltip,
-  IconButton,
-  ToggleButtonGroup,
-  ToggleButton,
-} from "@mui/material";
-import CountUp from "react-countup";
-import { DatePicker } from "@mui/x-date-pickers/DatePicker";
-import EventIcon from "@mui/icons-material/Event";
-import ReplayIcon from "@mui/icons-material/Replay";
-import ViewToggle from "@/components/ViewToggle";
 import { useSession } from "next-auth/react";
-import { DateTime } from "luxon";
+import { DashboardFilterContext } from "@/context/DashboardFilterContext";
 import { INCIDENT_STATUS } from "@/lib/constants";
-
+import ViewToggle from "@/components/ViewToggle";
+import DashboardFilterBar from "@/components/DashboardFilterBar";
 import GenericDashboard, {
   type StatCardConfig,
   type ChartLayoutConfig,
@@ -42,67 +15,10 @@ import GenericDashboard, {
 export default function AdminDashboard() {
   const { data: session } = useSession();
   const user = session?.user;
-  const router = useRouter();
   const { filters, setFilters, resetFilters, incidents } = React.useContext(
     DashboardFilterContext
   );
-  const { dateRange, shift, category, incidentTypeFilter } = filters;
-
-  const [anchorEl, setAnchorEl] = React.useState<HTMLElement | null>(null);
-  const open = Boolean(anchorEl);
-
-  const handleShiftChange = (
-    _event: React.MouseEvent<HTMLElement>,
-    newShift: string | null
-  ) => {
-    if (newShift !== null) {
-      setFilters((prev) => ({ ...prev, shift: newShift }));
-    }
-  };
-  const handleClick = (event: React.MouseEvent<HTMLElement>) =>
-    setAnchorEl(event.currentTarget);
-  const handleClose = () => setAnchorEl(null);
-
-  const setPresetRange = (rangeName: "today" | "week" | "month" | "all") => {
-    const now = DateTime.local().setZone("Asia/Kolkata");
-    let newDateRange: DashboardFilters["dateRange"] = {
-      start: null,
-      end: null,
-    };
-    if (rangeName === "today") {
-      newDateRange = { start: now.startOf("day"), end: now.endOf("day") };
-    } else if (rangeName === "week") {
-      newDateRange = { start: now.startOf("week"), end: now.endOf("day") };
-    } else if (rangeName === "month") {
-      newDateRange = { start: now.startOf("month"), end: now.endOf("day") };
-    } else if (rangeName === "all") {
-      newDateRange = { start: null, end: null };
-    }
-    setFilters((prev) => ({ ...prev, dateRange: newDateRange }));
-    handleClose();
-  };
-
-  const formatDateRange = (
-    currentDateRange: DashboardFilters["dateRange"]
-  ): string => {
-    const { start, end } = currentDateRange;
-    if (!start || !end) return "All Time";
-    const now = DateTime.local().setZone("Asia/Kolkata");
-    if (start.hasSame(now, "day") && end.hasSame(now, "day")) return "Today";
-    if (
-      start.hasSame(now.startOf("week"), "day") &&
-      end.hasSame(now.endOf("day"), "day")
-    )
-      return "This Week";
-    if (
-      start.hasSame(now.startOf("month"), "day") &&
-      end.hasSame(now.endOf("day"), "day")
-    )
-      return "This Month";
-    if (start.toISODate() === end.toISODate())
-      return start.toFormat("d MMM, yy");
-    return `${start.toFormat("d MMM")} - ${end.toFormat("d MMM, yy")}`;
-  };
+  const { category, incidentTypeFilter } = filters;
 
   const incidentsToDisplay = incidents || [];
   const newIncidents = incidentsToDisplay.filter(
@@ -128,6 +44,51 @@ export default function AdminDashboard() {
     processedIncidents +
     pendingTelecomIncidents +
     pendingEtlIncidents;
+
+  const generalViewStatCards: StatCardConfig[] = [
+    {
+      title: "New Incidents",
+      value: newIncidents,
+      color: "warning",
+      filterStatus: INCIDENT_STATUS.NEW,
+    },
+    {
+      title: "Processed",
+      value: processedIncidents,
+      color: "info",
+      filterStatus: INCIDENT_STATUS.PROCESSED,
+    },
+    {
+      title: "All Open",
+      value: allOpenIncidents,
+      color: "secondary",
+      filterStatus: "open",
+    },
+    {
+      title: "Pending Telecom",
+      value: pendingTelecomIncidents,
+      color: "cyan",
+      filterStatus: INCIDENT_STATUS.PENDING_TELECOM_ACTION,
+    },
+    {
+      title: "Pending ETL",
+      value: pendingEtlIncidents,
+      color: "rose",
+      filterStatus: INCIDENT_STATUS.PENDING_ETL,
+    },
+    {
+      title: "Resolved",
+      value: resolvedIncidents,
+      color: "success",
+      filterStatus: INCIDENT_STATUS.RESOLVED,
+    },
+    {
+      title: "Closed",
+      value: closedIncidents,
+      color: "default",
+      filterStatus: INCIDENT_STATUS.CLOSED,
+    },
+  ];
 
   const systemViewStatCards: StatCardConfig[] = [
     {
@@ -210,35 +171,21 @@ export default function AdminDashboard() {
     recentIncidents: incidentsToDisplay,
   };
 
-  const getNumberVariant = (value: number): "h4" | "h3" =>
-    value.toString().length > 4 ? "h4" : "h3";
-
-  const constructCardUrl = (status: string): string => {
-    const params = new URLSearchParams();
-    params.append("status", status);
-    if (category) params.append("category", category);
-    if (shift !== "All") params.append("shift", shift);
-    const startIso = dateRange?.start?.toISO();
-    if (startIso) params.append("startDate", startIso);
-    const endIso = dateRange?.end?.toISO();
-    if (endIso) params.append("endDate", endIso);
-    return `/search?${params.toString()}`;
-  };
-
-  const showTeamAvailability =
+  const showGeneralView =
     user?.role === "admin" ||
     (user?.role === "sys_admin" && category === "general");
 
   return (
-    <Stack spacing={2}>
-      <Stack direction="row" alignItems="center" spacing={2}>
-        <Box sx={{ flex: 1 }}>
-          <Typography variant="h4" component="h1" sx={{ flexShrink: 0 }}>
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="min-w-0">
+          <h2 className="font-heading text-3xl font-bold tracking-tight text-ink">
             Dashboard
-          </Typography>
-        </Box>
-        <Box sx={{ flex: 1, display: "flex", justifyContent: "center" }}>
-          {user?.role === "sys_admin" && (
+          </h2>
+        </div>
+
+        {user?.role === "sys_admin" && (
+          <div className="flex justify-center">
             <ViewToggle
               selectedView={category ?? "general"}
               onChange={(newCategory) => {
@@ -247,249 +194,35 @@ export default function AdminDashboard() {
                 }
               }}
             />
-          )}
-        </Box>
-        <Box
-          sx={{
-            flex: 1,
-            display: "flex",
-            justifyContent: "flex-end",
-            alignItems: "center",
-            gap: 1,
-          }}
-        >
-          <Tooltip title="Reset Filters">
-            <IconButton onClick={resetFilters} size="small">
-              <ReplayIcon />
-            </IconButton>
-          </Tooltip>
-          {shift !== "All" && (
-            <Chip
-              label={`Shift: ${shift}`}
-              color="secondary"
-              size="small"
-              variant="outlined"
-            />
-          )}
-          <Button
-            id="date-range-button"
-            variant="outlined"
-            onClick={handleClick}
-            startIcon={<EventIcon />}
-          >
-            {formatDateRange(dateRange)}
-          </Button>
-        </Box>
-      </Stack>
-      <Menu
-        id="date-range-menu"
-        anchorEl={anchorEl}
-        open={open}
-        onClose={handleClose}
-      >
-        <MenuItem onClick={() => setPresetRange("today")}>Today</MenuItem>
-        <MenuItem onClick={() => setPresetRange("week")}>This Week</MenuItem>
-        <MenuItem onClick={() => setPresetRange("month")}>This Month</MenuItem>
-        <MenuItem onClick={() => setPresetRange("all")}>All Time</MenuItem>
-        <Divider />
-        <Box sx={{ p: 2, pt: 1 }}>
-          <Typography variant="overline" display="block" sx={{ mb: 2 }}>
-            Custom Range
-          </Typography>
-          <Stack spacing={2}>
-            <DatePicker
-              label="Start Date"
-              value={dateRange.start || null}
-              onChange={(newValue) =>
-                setFilters((prev) => ({
-                  ...prev,
-                  dateRange: { ...prev.dateRange, start: newValue },
-                }))
-              }
-            />
-            <DatePicker
-              label="End Date"
-              value={dateRange.end || null}
-              onChange={(newValue) =>
-                setFilters((prev) => ({
-                  ...prev,
-                  dateRange: { ...prev.dateRange, end: newValue },
-                }))
-              }
-            />
-          </Stack>
-        </Box>
-        <Divider />
-        <Box sx={{ p: 2, pt: 1 }}>
-          <Typography variant="overline" display="block">
-            Filter by Shift
-          </Typography>
-          <ToggleButtonGroup
-            value={shift}
-            exclusive
-            onChange={handleShiftChange}
-            aria-label="Shift filter"
-            size="small"
-            sx={{ mt: 1 }}
-          >
-            <ToggleButton value="All">All</ToggleButton>
-            <ToggleButton value="A">A</ToggleButton>
-            <ToggleButton value="B">B</ToggleButton>
-            <ToggleButton value="C">C</ToggleButton>
-          </ToggleButtonGroup>
-        </Box>
-      </Menu>
+          </div>
+        )}
 
-      {showTeamAvailability ? (
-        // --- GENERAL VIEW ---
-        <Stack spacing={2}>
-          <Stack direction="row" spacing={2}>
-            {[
-              {
-                title: "New Incidents",
-                value: newIncidents,
-                color: "warning",
-                filterStatus: INCIDENT_STATUS.NEW,
-              },
-              {
-                title: "Processed",
-                value: processedIncidents,
-                color: "info",
-                filterStatus: INCIDENT_STATUS.PROCESSED,
-              },
-              {
-                title: "Resolved",
-                value: resolvedIncidents,
-                color: "success",
-                filterStatus: INCIDENT_STATUS.RESOLVED,
-              },
-              {
-                title: "Closed",
-                value: closedIncidents,
-                color: "default",
-                filterStatus: INCIDENT_STATUS.CLOSED,
-              },
-            ].map((card, index) => (
-              <Box key={index} sx={{ flex: 1 }}>
-                <Card elevation={3} sx={{ height: "100%" }}>
-                  <CardActionArea
-                    onClick={() =>
-                      router.push(constructCardUrl(card.filterStatus))
-                    }
-                    sx={{ height: "100%" }}
-                  >
-                    <CardContent
-                      sx={{
-                        textAlign: "center",
-                        minHeight: 120,
-                        display: "flex",
-                        flexDirection: "column",
-                        justifyContent: "center",
-                      }}
-                    >
-                      <Typography
-                        sx={{ fontSize: 14 }}
-                        color="text.secondary"
-                        gutterBottom
-                      >
-                        {card.title}
-                      </Typography>
-                      <Typography
-                        variant={getNumberVariant(card.value)}
-                        component="div"
-                        color={`${card.color}.main`}
-                      >
-                        <CountUp
-                          end={card.value}
-                          duration={1.5}
-                          separator=","
-                        />
-                      </Typography>
-                    </CardContent>
-                  </CardActionArea>
-                </Card>
-              </Box>
-            ))}
-          </Stack>
-          <Stack direction="row" spacing={2}>
-            {[
-              {
-                title: "All Open",
-                value: allOpenIncidents,
-                color: "secondary",
-                filterStatus: "open",
-              },
-              {
-                title: "Pending Telecom",
-                value: pendingTelecomIncidents,
-                color: "primary",
-                filterStatus: INCIDENT_STATUS.PENDING_TELECOM_ACTION,
-              },
-              {
-                title: "Pending ETL",
-                value: pendingEtlIncidents,
-                color: "primary",
-                filterStatus: INCIDENT_STATUS.PENDING_ETL,
-              },
-            ].map((card, index) => (
-              <Box key={index} sx={{ flex: 1 }}>
-                <Card elevation={3} sx={{ height: "100%" }}>
-                  <CardActionArea
-                    onClick={() =>
-                      router.push(constructCardUrl(card.filterStatus))
-                    }
-                    sx={{ height: "100%" }}
-                  >
-                    <CardContent
-                      sx={{
-                        textAlign: "center",
-                        minHeight: 120,
-                        display: "flex",
-                        flexDirection: "column",
-                        justifyContent: "center",
-                      }}
-                    >
-                      <Typography
-                        sx={{ fontSize: 14 }}
-                        color="text.secondary"
-                        gutterBottom
-                      >
-                        {card.title}
-                      </Typography>
-                      <Typography
-                        variant={getNumberVariant(card.value)}
-                        component="div"
-                        color={`${card.color}.main`}
-                      >
-                        <CountUp
-                          end={card.value}
-                          duration={1.5}
-                          separator=","
-                        />
-                      </Typography>
-                    </CardContent>
-                  </CardActionArea>
-                </Card>
-              </Box>
-            ))}
-          </Stack>
+        <DashboardFilterBar
+          filters={filters}
+          setFilters={setFilters}
+          resetFilters={resetFilters}
+        />
+      </div>
 
-          <GenericDashboard
-            chartLayoutConfig={generalViewChartConfig}
-            userRole={user?.role}
-            incidentTypeFilter={incidentTypeFilter}
-          />
-        </Stack>
+      {showGeneralView ? (
+        <GenericDashboard
+          statCards={generalViewStatCards}
+          chartLayoutConfig={generalViewChartConfig}
+          currentView={category}
+          userRole={user?.role}
+          incidentTypeFilter={incidentTypeFilter}
+          totalCount={incidentsToDisplay.length}
+        />
       ) : (
-        // --- SYSTEM VIEW ---
         <GenericDashboard
           statCards={systemViewStatCards}
           chartLayoutConfig={systemViewChartConfig}
           currentView={category}
           userRole={user?.role}
           incidentTypeFilter={incidentTypeFilter}
+          totalCount={incidentsToDisplay.length}
         />
       )}
-    </Stack>
+    </div>
   );
 }

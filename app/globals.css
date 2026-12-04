@@ -1,50 +1,405 @@
-/* For Webkit browsers (Chrome, Safari, Edge) */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+/* app/globals.css
+   Tailwind v4 visual base aligned with DSP ESS / Intranet light & dark tokens. */
+@import "tailwindcss";
+
+/* Follow the data-theme attribute on <html> so manual header toggle and OS preference both drive dark: utilities. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* Root rem scale (scales smoothly on wide displays; 0.95 compact default from ESS). */
+html {
+  font-size: calc(clamp(1.0625rem, 1vw, 2rem) * var(--size-scale));
 }
 
-::-webkit-scrollbar-track {
-  background: transparent;
+:root {
+  --size-scale: 0.95;
+  --page-gutter: 1.5rem;
 }
 
-::-webkit-scrollbar-thumb {
-  background-color: rgba(0, 0, 0, 0.2);
-  border-radius: 10px;
-  border: 2px solid transparent;
-  background-clip: content-box;
+.page {
+  width: min(100% - 2 * var(--page-gutter), calc(92rem / var(--size-scale)));
+  margin-inline: auto;
 }
 
-::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(0, 0, 0, 0.4);
+/* Self-hosted fonts (served from /public/fonts when present, with system fallbacks). */
+@font-face { font-family: "Poppins"; font-style: normal; font-weight: 400; font-display: swap; src: url("/fonts/poppins/poppins-v24-latin-regular.woff2") format("woff2"); }
+@font-face { font-family: "Poppins"; font-style: normal; font-weight: 500; font-display: swap; src: url("/fonts/poppins/poppins-v24-latin-500.woff2") format("woff2"); }
+@font-face { font-family: "Poppins"; font-style: normal; font-weight: 600; font-display: swap; src: url("/fonts/poppins/poppins-v24-latin-600.woff2") format("woff2"); }
+@font-face { font-family: "Poppins"; font-style: normal; font-weight: 700; font-display: swap; src: url("/fonts/poppins/poppins-v24-latin-700.woff2") format("woff2"); }
+@font-face { font-family: "Source Sans 3"; font-style: normal; font-weight: 400; font-display: swap; src: url("/fonts/source-sans-3/source-sans-3-v19-latin-regular.woff2") format("woff2"); }
+@font-face { font-family: "Source Sans 3"; font-style: normal; font-weight: 500; font-display: swap; src: url("/fonts/source-sans-3/source-sans-3-v19-latin-500.woff2") format("woff2"); }
+@font-face { font-family: "Source Sans 3"; font-style: normal; font-weight: 600; font-display: swap; src: url("/fonts/source-sans-3/source-sans-3-v19-latin-600.woff2") format("woff2"); }
+@font-face { font-family: "Source Sans 3"; font-style: normal; font-weight: 700; font-display: swap; src: url("/fonts/source-sans-3/source-sans-3-v19-latin-700.woff2") format("woff2"); }
+@font-face { font-family: "Fira Code"; font-style: normal; font-weight: 400; font-display: swap; src: url("/fonts/fira-code-monospace/fira-code-v27-latin-regular.woff2") format("woff2"); }
+@font-face { font-family: "Fira Code"; font-style: normal; font-weight: 500; font-display: swap; src: url("/fonts/fira-code-monospace/fira-code-v27-latin-500.woff2") format("woff2"); }
+@font-face { font-family: "Fira Code"; font-style: normal; font-weight: 600; font-display: swap; src: url("/fonts/fira-code-monospace/fira-code-v27-latin-600.woff2") format("woff2"); }
+@font-face { font-family: "Fira Code"; font-style: normal; font-weight: 700; font-display: swap; src: url("/fonts/fira-code-monospace/fira-code-v27-latin-700.woff2") format("woff2"); }
+
+@theme {
+  --color-primary-50: #f0faff;
+  --color-primary-100: #e0f2fe;
+  --color-primary-200: #bae6fd;
+  --color-primary-300: #7dd3fc;
+  --color-primary-400: #38bdf8;
+  --color-primary-500: #0ea5e9;
+  --color-primary-600: #0284c7;
+  --color-primary-700: #0369a1;
+  --color-primary-800: #075985;
+  --color-primary-900: #0c4a6e;
+  --color-primary-950: #082f49;
+
+  --color-neutral-50: #f8fafc;
+  --color-neutral-100: #f1f5f9;
+  --color-neutral-200: #e2e8f0;
+  --color-neutral-300: #cbd5e1;
+  --color-neutral-400: #94a3b8;
+  --color-neutral-500: #64748b;
+  --color-neutral-600: #475569;
+  --color-neutral-700: #334155;
+  --color-neutral-800: #1e293b;
+  --color-neutral-900: #0f172a;
+  --color-neutral-950: #020617;
+
+  --color-link-blue: #0000ff;
+
+  --breakpoint-lg-custom: 1500px;
+  --breakpoint-xl-custom: 1800px;
+
+  --font-sans: "Poppins", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-heading: "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --animate-drift-a: drift-a 22s ease-in-out infinite;
+  --animate-drift-b: drift-b 28s ease-in-out infinite;
+  --animate-drift-c: drift-c 34s ease-in-out infinite;
+  --animate-rise: rise 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-shake: shake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+
+  @keyframes drift-a {
+    0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+    50% { transform: translate3d(8vw, 6vh, 0) scale(1.15); }
+  }
+  @keyframes drift-b {
+    0%, 100% { transform: translate3d(0, 0, 0) scale(1.1); }
+    50% { transform: translate3d(-9vw, -5vh, 0) scale(0.9); }
+  }
+  @keyframes drift-c {
+    0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+    50% { transform: translate3d(-4vw, 8vh, 0) scale(1.2); }
+  }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(1.1rem); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes shake {
+    10%, 90% { transform: translateX(-0.06rem); }
+    20%, 80% { transform: translateX(0.2rem); }
+    30%, 50%, 70% { transform: translateX(-0.3rem); }
+    40%, 60% { transform: translateX(0.3rem); }
+  }
+  @keyframes neu-tilt {
+    0%, 100% { transform: rotate(0deg); }
+    20% { transform: rotate(-3.5deg) translateX(-0.2rem); }
+    45% { transform: rotate(3.2deg) translateX(0.2rem); }
+    70% { transform: rotate(-2deg) translateX(-0.1rem); }
+    85% { transform: rotate(1.2deg); }
+  }
+  @keyframes pop-in {
+    0% { opacity: 0; transform: scale(0.65); }
+    65% { opacity: 1; transform: scale(1.08); }
+    100% { opacity: 1; transform: scale(1); }
+  }
 }
 
-/* --- Global Scrollbar Styles --- */
-
-/* For Webkit-based browsers (Chrome, Safari, Edge) */
-*::-webkit-scrollbar {
-  width: 8px;  /* Width of the vertical scrollbar */
-  height: 8px; /* Height of the horizontal scrollbar */
+/* Semantic surface, ink, line, and glow tokens (light default, dark override). */
+:root {
+  color-scheme: light;
+  --ess-page: #f4f9fd;
+  --ess-card: rgb(255 255 255 / 0.72);
+  --ess-card-solid: #ffffff;
+  --ess-line: rgb(14 116 144 / 0.14);
+  --ess-ink: #0b2a3f;
+  --ess-ink-soft: #4a6275;
+  --ess-field: #f1f7fb;
+  --ess-field-ring: rgb(2 132 199 / 0.35);
+  --ess-glow-1: #38bdf8;
+  --ess-glow-2: #0ea5e9;
+  --ess-glow-3: #67e8f9;
+  --ess-shadow:
+    0 1px 0 rgb(255 255 255 / 0.9) inset,
+    0 1.75rem 5rem -1.5rem rgb(3 105 161 / 0.35),
+    0 0.5rem 1.5rem -0.75rem rgb(3 105 161 / 0.25);
 }
 
-/* The scrollbar track (the path it moves along) */
-*::-webkit-scrollbar-track {
-  background: #f1f1f1; /* A very light grey for the track */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ess-page: #04111c;
+  --ess-card: rgb(12 30 46 / 0.62);
+  --ess-card-solid: #0a1d2d;
+  --ess-line: rgb(125 211 252 / 0.14);
+  --ess-ink: #eaf6ff;
+  --ess-ink-soft: #8fb0c6;
+  --ess-field: rgb(255 255 255 / 0.05);
+  --ess-field-ring: rgb(56 189 248 / 0.55);
+  --ess-glow-1: #0369a1;
+  --ess-glow-2: #0284c7;
+  --ess-glow-3: #155e75;
+  --ess-shadow:
+    0 1px 0 rgb(255 255 255 / 0.06) inset,
+    0 1.75rem 5rem -1.5rem rgb(0 0 0 / 0.7),
+    0 0.5rem 1.5rem -0.75rem rgb(0 0 0 / 0.6);
 }
 
-/* The draggable scrolling handle */
-*::-webkit-scrollbar-thumb {
-  background: #aaa;      /* A muted grey for the handle */
-  border-radius: 10px;   /* Rounded corners for the handle */
+@theme inline {
+  --color-page: var(--ess-page);
+  --color-card: var(--ess-card);
+  --color-card-solid: var(--ess-card-solid);
+  --color-line: var(--ess-line);
+  --color-ink: var(--ess-ink);
+  --color-ink-soft: var(--ess-ink-soft);
+  --color-field: var(--ess-field);
+  --color-glow-1: var(--ess-glow-1);
+  --color-glow-2: var(--ess-glow-2);
+  --color-glow-3: var(--ess-glow-3);
+  --shadow-glass: var(--ess-shadow);
 }
 
-/* The handle on hover */
-*::-webkit-scrollbar-thumb:hover {
-  background: #888;      /* A darker grey when you hover over it */
+html {
+  background: var(--ess-page);
 }
 
-/* For Firefox */
-* {
-  scrollbar-width: thin;           /* "auto" or "thin" */
-  scrollbar-color: #aaa #f1f1f1;  /* thumb color and track color */
+body {
+  background: var(--ess-page);
+  color: var(--ess-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.glass {
+  background: var(--ess-card);
+  border: 1px solid var(--ess-line);
+  box-shadow: var(--ess-shadow);
+  -webkit-backdrop-filter: blur(1.75rem) saturate(1.6);
+  backdrop-filter: blur(1.75rem) saturate(1.6);
+}
+
+.field {
+  background: var(--ess-field);
+  border: 1px solid var(--ess-line);
+  box-shadow: inset 0 0.125rem 0.375rem rgb(2 62 99 / 0.08);
+  transition: box-shadow 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+}
+
+.field:focus-within {
+  border-color: var(--color-primary-500);
+  box-shadow:
+    inset 0 0.125rem 0.375rem rgb(2 62 99 / 0.06),
+    0 0 0 0.25rem var(--ess-field-ring);
+}
+
+html.theme-fade,
+html.theme-fade *,
+html.theme-fade *::before,
+html.theme-fade *::after {
+  transition:
+    background-color 0.35s ease,
+    border-color 0.35s ease,
+    color 0.35s ease,
+    fill 0.35s ease,
+    stroke 0.35s ease,
+    box-shadow 0.35s ease !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+.thin-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+.thin-scroll:hover {
+  scrollbar-color: color-mix(in srgb, var(--ess-ink) 32%, transparent) transparent;
+}
+@supports not (scrollbar-width: thin) {
+  .thin-scroll::-webkit-scrollbar {
+    width: 0.45rem;
+    height: 0.45rem;
+  }
+  .thin-scroll::-webkit-scrollbar-thumb {
+    background: transparent;
+    border-radius: 0.25rem;
+  }
+  .thin-scroll:hover::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--ess-ink) 32%, transparent);
+  }
+}
+
+.tile {
+  border: 1px solid var(--ess-line);
+  background-image: linear-gradient(
+    to bottom right,
+    color-mix(in srgb, var(--color-primary-500) 10%, transparent),
+    transparent
+  );
+  box-shadow: 0 0.35rem 1.1rem -0.6rem rgb(3 105 161 / 0.4);
+}
+:root[data-theme="dark"] .tile {
+  background-image: none;
+  background-color: color-mix(in srgb, var(--ess-card-solid) 40%, transparent);
+  box-shadow: none;
+}
+
+.chip {
+  background-image: linear-gradient(
+    to bottom right,
+    color-mix(in srgb, var(--color-primary-500) 10%, transparent),
+    transparent
+  );
+  box-shadow: 0 0.2rem 0.7rem -0.4rem rgb(3 105 161 / 0.45);
+}
+:root[data-theme="dark"] .chip {
+  background-image: none;
+  box-shadow: none;
+}
+
+.press {
+  transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+  will-change: transform;
+}
+.press:active {
+  transform: scale(0.965);
+}
+@media (prefers-reduced-motion: reduce) {
+  .press:active {
+    transform: none;
+  }
+}
+
+/* Embossed (neumorphic) circular login card surfaces & states */
+:root {
+  --neu-surface: linear-gradient(145deg, #eaf1f8 0%, #dde5f0 55%, #d3dce8 100%);
+  --neu-success-surface: linear-gradient(145deg, #e8f6f0 0%, #d8ece3 55%, #cbe2d8 100%);
+  --neu-well-bg: #e1e8f2;
+  --neu-well-error-bg: linear-gradient(180deg, #f3dce2 0%, #ebdee6 100%);
+  --neu-shadow-out:
+    -0.95rem -0.95rem 2.1rem rgb(255 255 255 / 0.88),
+    0.95rem 0.95rem 2.35rem rgb(146 167 194 / 0.6),
+    inset 0 1px 1px rgb(255 255 255 / 0.92);
+  --neu-shadow-in:
+    inset 0.32rem 0.32rem 0.65rem rgb(163 181 204 / 0.68),
+    inset -0.32rem -0.32rem 0.65rem rgb(255 255 255 / 0.94);
+  --neu-shadow-in-focus:
+    inset 0.32rem 0.32rem 0.65rem rgb(14 165 233 / 0.25),
+    inset -0.32rem -0.32rem 0.65rem rgb(255 255 255 / 0.96),
+    0 0 0 0.125rem rgb(14 165 233 / 0.35);
+  --neu-shadow-in-error:
+    inset 0.32rem 0.32rem 0.7rem rgb(225 29 72 / 0.28),
+    inset -0.32rem -0.32rem 0.65rem rgb(255 241 242 / 0.92);
+  --neu-btn-shadow:
+    -0.35rem -0.35rem 0.8rem rgb(255 255 255 / 0.92),
+    0.4rem 0.4rem 0.95rem rgb(154 174 200 / 0.62);
+  --neu-btn-shadow-active:
+    inset 0.25rem 0.25rem 0.5rem rgb(154 174 200 / 0.68),
+    inset -0.25rem -0.25rem 0.5rem rgb(255 255 255 / 0.9);
+  --neu-badge-shadow:
+    -0.4rem -0.4rem 0.9rem rgb(255 255 255 / 0.92),
+    0.45rem 0.45rem 1rem rgb(146 167 194 / 0.58);
+}
+
+:root[data-theme="dark"] {
+  --neu-surface: linear-gradient(145deg, #102b44 0%, #0b2034 55%, #071625 100%);
+  --neu-success-surface: linear-gradient(145deg, #0b342f 0%, #082328 55%, #061822 100%);
+  --neu-well-bg: linear-gradient(160deg, #051320 0%, #0d2842 100%);
+  --neu-well-error-bg: linear-gradient(180deg, #2b1322 0%, #1c1424 100%);
+  --neu-shadow-out:
+    -0.85rem -0.85rem 2.1rem rgb(56 189 248 / 0.14),
+    1rem 1rem 2.5rem rgb(1 6 12 / 0.88),
+    inset 0 1px 1px rgb(125 211 252 / 0.16);
+  --neu-shadow-in:
+    inset 0.35rem 0.35rem 0.85rem rgb(1 6 14 / 0.92),
+    inset -0.25rem -0.25rem 0.65rem rgb(56 189 248 / 0.28),
+    0 0 0 1px rgb(56 189 248 / 0.28);
+  --neu-shadow-in-focus:
+    inset 0.35rem 0.35rem 0.85rem rgb(1 6 14 / 0.92),
+    inset -0.25rem -0.25rem 0.65rem rgb(56 189 248 / 0.36),
+    0 0 0 0.125rem rgb(56 189 248 / 0.72),
+    0 0 1.2rem -0.15rem rgb(56 189 248 / 0.45);
+  --neu-shadow-in-error:
+    inset 0.35rem 0.35rem 0.75rem rgb(159 18 57 / 0.5),
+    inset -0.25rem -0.25rem 0.6rem rgb(251 113 133 / 0.3),
+    0 0 0 1px rgb(251 113 133 / 0.55);
+  --neu-btn-shadow:
+    -0.35rem -0.35rem 0.85rem rgb(44 100 146 / 0.24),
+    0.45rem 0.45rem 1rem rgb(2 8 15 / 0.84),
+    inset 0 1px 0 rgb(186 230 253 / 0.14);
+  --neu-btn-shadow-active:
+    inset 0.25rem 0.25rem 0.55rem rgb(2 8 15 / 0.88),
+    inset -0.25rem -0.25rem 0.5rem rgb(44 100 146 / 0.24);
+  --neu-badge-shadow:
+    -0.4rem -0.4rem 0.95rem rgb(44 100 146 / 0.24),
+    0.5rem 0.5rem 1.15rem rgb(2 8 15 / 0.86),
+    inset 0 1px 0 rgb(186 230 253 / 0.15);
+}
+
+.neu-circle {
+  background: var(--neu-surface);
+  box-shadow: var(--neu-shadow-out);
+}
+.neu-circle-success {
+  background: var(--neu-success-surface);
+  box-shadow: var(--neu-shadow-out);
+}
+.neu-well {
+  background: var(--neu-well-bg);
+  box-shadow: var(--neu-shadow-in);
+  transition: box-shadow 0.22s ease, background 0.22s ease;
+}
+.neu-well:focus-within {
+  box-shadow: var(--neu-shadow-in-focus);
+}
+.neu-well-error {
+  background: var(--neu-well-error-bg);
+  box-shadow: var(--neu-shadow-in-error);
+}
+.neu-btn {
+  background: var(--neu-surface);
+  box-shadow: var(--neu-btn-shadow);
+  transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.2s ease, opacity 0.2s ease;
+}
+:root[data-theme="dark"] .neu-btn {
+  background: linear-gradient(135deg, #38bdf8 0%, #0284c7 52%, #0369a1 100%);
+  color: #ffffff;
+  box-shadow:
+    -0.25rem -0.25rem 0.75rem rgb(56 189 248 / 0.32),
+    0.4rem 0.45rem 1.05rem rgb(2 8 15 / 0.88),
+    0 0 1.25rem -0.25rem rgb(56 189 248 / 0.5),
+    inset 0 1px 1px rgb(255 255 255 / 0.45);
+}
+.neu-btn:enabled:hover {
+  transform: translateY(-0.08rem);
+}
+:root[data-theme="dark"] .neu-btn:enabled:hover {
+  box-shadow:
+    -0.25rem -0.25rem 0.85rem rgb(125 211 252 / 0.42),
+    0.45rem 0.55rem 1.2rem rgb(2 8 15 / 0.9),
+    0 0 1.6rem -0.15rem rgb(56 189 248 / 0.7),
+    inset 0 1px 1px rgb(255 255 255 / 0.55);
+}
+.neu-btn:enabled:active {
+  transform: scale(0.98);
+  box-shadow: var(--neu-btn-shadow-active);
+}
+:root[data-theme="dark"] .neu-btn:enabled:active {
+  box-shadow:
+    inset 0.25rem 0.25rem 0.6rem rgb(2 8 15 / 0.65),
+    inset -0.2rem -0.2rem 0.5rem rgb(186 230 253 / 0.25);
+}
+.neu-badge {
+  background: var(--neu-surface);
+  box-shadow: var(--neu-badge-shadow);
 }

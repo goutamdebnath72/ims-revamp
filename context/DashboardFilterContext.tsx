@@ -10,6 +10,7 @@ import React, {
   useContext,
 } from "react";
 import useSWR from "swr";
+import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { DateTime } from "luxon";
 import useSound from "@/hooks/useSound";
@@ -89,6 +90,7 @@ const getApiEndpointForRole = (role?: string): string => {
 };
 
 export function DashboardFilterProvider({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
   const { data: session, status: sessionStatus } = useSession();
   const user = session?.user;
   const [filters, setFilters] = useState<DashboardFilters>(() => createInitialState(user));
@@ -183,10 +185,12 @@ export function DashboardFilterProvider({ children }: { children: React.ReactNod
     },
   });
 
-  // 3. This effect syncs the local SWR loading state with our global overlay
+  // 3. This effect syncs the local SWR loading state with our top progress indicator
   useEffect(() => {
-    setIsLoading(isLoading);
-  }, [isLoading, setIsLoading]);
+    if (pathname !== "/login") {
+      setIsLoading(isLoading);
+    }
+  }, [isLoading, pathname, setIsLoading]);
 
   const incidents = useMemo(
     () => (Array.isArray(data) ? data : data?.incidents || []),

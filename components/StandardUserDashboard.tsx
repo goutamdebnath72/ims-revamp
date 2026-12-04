@@ -2,12 +2,15 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { FilePlus2 } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { DashboardFilterContext } from "@/context/DashboardFilterContext";
-import { Button, Typography, Stack } from "@mui/material";
-import PostAddIcon from "@mui/icons-material/PostAdd";
 import { INCIDENT_STATUS } from "@/lib/constants";
-import GenericDashboard, { type ChartLayoutConfig, type StatCardConfig } from "./GenericDashboard";
+import { Button } from "@/components/ui";
+import GenericDashboard, {
+  type ChartLayoutConfig,
+  type StatCardConfig,
+} from "./GenericDashboard";
 
 export default function StandardUserDashboard() {
   const { data: session } = useSession();
@@ -56,23 +59,29 @@ export default function StandardUserDashboard() {
   if (!user) return null;
 
   return (
-    <Stack spacing={2}>
-      <Stack direction="row" justifyContent="space-between" alignItems="center">
-        <Typography variant="h4">Dashboard</Typography>
-        <Button
-          component={Link}
-          href="/raise"
-          variant="contained"
-          startIcon={<PostAddIcon />}
-        >
-          Raise New Incident
-        </Button>
-      </Stack>
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 className="font-heading text-3xl font-bold tracking-tight text-ink">
+            Dashboard
+          </h2>
+          <p className="mt-0.5 text-sm text-ink-soft">
+            Track your open, resolved, and closed support incidents.
+          </p>
+        </div>
+
+        <Link href="/raise">
+          <Button variant="primary" size="md">
+            <FilePlus2 className="size-4" />
+            Raise New Incident
+          </Button>
+        </Link>
+      </div>
 
       <GenericDashboard
         statCards={statCards}
         chartLayoutConfig={chartLayoutConfig}
       />
-    </Stack>
+    </div>
   );
 }

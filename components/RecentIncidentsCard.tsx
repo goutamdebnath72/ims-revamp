@@ -1,22 +1,12 @@
-// components/RecentIncidentsCard.tsx
 "use client";
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { useLoading } from "@/context/LoadingContext";
-import {
-  Typography,
-  List,
-  ListItemText,
-  Chip,
-  Divider,
-  Box,
-  Tooltip,
-  ListItemButton,
-  type ChipProps,
-} from "@mui/material";
+import { Activity, ChevronRight } from "lucide-react";
 import { DateTime } from "luxon";
-import { fluidRem, fluidPx } from "@/utils/fluidScale";
+import { useLoading } from "@/context/LoadingContext";
+import { Badge, type BadgeTone, Tooltip } from "@/components/ui";
+import { cn } from "@/lib/cn";
 import type { IncidentDTO } from "@/lib/types";
 
 function toLuxon(value: string | Date): DateTime {
@@ -24,7 +14,25 @@ function toLuxon(value: string | Date): DateTime {
   return DateTime.fromISO(String(value));
 }
 
-export default function RecentIncidentsCard({ incidents }: { incidents?: IncidentDTO[] }) {
+function getStatusTone(status: string): BadgeTone {
+  if (status === "New") return "info";
+  if (status === "Processed") return "primary";
+  if (status === "Resolved") return "success";
+  if (status === "Closed") return "neutral";
+  return "warning";
+}
+
+function getPriorityStyle(priority: string): string {
+  if (priority === "High") return "text-red-600 dark:text-red-400";
+  if (priority === "Medium") return "text-amber-600 dark:text-amber-300";
+  return "text-sky-600 dark:text-sky-300";
+}
+
+export default function RecentIncidentsCard({
+  incidents,
+}: {
+  incidents?: IncidentDTO[];
+}) {
   const router = useRouter();
   const { isLoading, setIsLoading } = useLoading();
 
@@ -36,189 +44,89 @@ export default function RecentIncidentsCard({ incidents }: { incidents?: Inciden
     })
     .slice(0, 5);
 
-  const hasIncidents = recentIncidents.length > 0;
-
-  const getStatusChipColor = (status: string): ChipProps["color"] => {
-    if (status === "New") return "success";
-    if (status === "Processed") return "info";
-    if (status === "Resolved") return "success";
-    if (status === "Closed") return "default";
-    return "default";
-  };
-
-  const getPriorityColor = (priority: string): string => {
-    if (priority === "High") return "error.main";
-    if (priority === "Medium") return "warning.main";
-    return "info.main";
-  };
-
   const handleItemClick = (id: string) => {
     setIsLoading(true);
     router.push(`/incidents/${id}`);
   };
 
-  if (hasIncidents) {
+  if (recentIncidents.length === 0) {
     return (
-      <>
-        <Typography
-          variant="h6"
-          gutterBottom
-          sx={{ p: 2, pb: 1, flexShrink: 0 }}
-        >
-          Recent Activity{" "}
-          <Box
-            component="span"
-            sx={{
-              color: "text.secondary",
-              fontSize: "1.0rem",
-              fontWeight: 500,
-            }}
-          >
-            (Latest 5)
-          </Box>
-        </Typography>
-        <Divider sx={{ mx: 2 }} />
-        <List dense sx={{ px: 2 }}>
-          {recentIncidents.map((incident, index) => (
-            <ListItemButton
-              key={incident.id}
-              divider={index < recentIncidents.length - 1}
-              onClick={() => handleItemClick(incident.id)}
-              disabled={isLoading}
-              sx={{ py: fluidPx(12, 10), px: 0 }}
-            >
-              <Box
-                sx={{
-                  display: "flex",
-                  alignItems: "center",
-                  width: "100%",
-                  flexWrap: "nowrap",
-                }}
-              >
-                <ListItemText
-                  primary={incident.incidentType?.name}
-                  secondary={`#${incident.id} - Reported by ${
-                    incident.requestor?.name || "Unknown"
-                  }`}
-                  sx={{ m: 0 }}
-                  primaryTypographyProps={{
-                    sx: {
-                      fontSize: fluidRem(0.9, 0.85),
-                      "@media (min-width: 1200px) and (max-width: 1600px)": {
-                        fontSize: "0.75rem",
-                        lineHeight: 1.4,
-                      },
-                      "@media (min-width: 1800px)": {
-                        fontSize: "0.85rem",
-                        lineHeight: 1.4,
-                      },
-                    },
-                  }}
-                  secondaryTypographyProps={{
-                    sx: {
-                      fontSize: fluidRem(0.75, 0.7),
-                      "@media (min-width: 1200px) and (max-width: 1600px)": {
-                        fontSize: "0.75rem",
-                        lineHeight: 1.4,
-                      },
-                      "@media (min-width: 1800px)": {
-                        fontSize: "0.80rem",
-                        lineHeight: 1.4,
-                      },
-                    },
-                  }}
-                />
-                <Box
-                  sx={{
-                    display: "flex",
-                    alignItems: "center",
-                    flexShrink: 0,
-                    textAlign: "right",
-                    pl: 2,
-                  }}
-                >
-                  <Typography
-                    variant="body2"
-                    sx={{
-                      width: "90px",
-                      color: getPriorityColor(incident.priority),
-                      fontWeight: 500,
-                      display: { xs: "none", sm: "block" },
-                      fontSize: fluidRem(0.8, 0.75),
-                      "@media (min-width: 1200px) and (max-width: 1600px)": {
-                        fontSize: "0.75rem",
-                        width: "30px",
-                      },
-                      "@media (min-width: 1800px)": {
-                        fontSize: "0.95rem",
-                        lineHeight: 1.4,
-                      },
-                    }}
-                  >
-                    {incident.priority}
-                  </Typography>
-                  <Typography
-                    variant="body2"
-                    color="text.secondary"
-                    sx={{
-                      width: "180px",
-                      display: { xs: "none", md: "block" },
-                      fontSize: fluidRem(0.8, 0.75),
-                      "@media (min-width: 1200px) and (max-width: 1600px)": {
-                        fontSize: "0.75rem",
-                        width: "120px",
-                      },
-                      "@media (min-width: 1800px)": {
-                        fontSize: "0.90rem",
-                        lineHeight: 1.4,
-                      },
-                    }}
-                  >
-                    {toLuxon(incident.reportedOn)
-                      .setZone("Asia/Kolkata")
-                      .toFormat("dd MMM, h:mm a")}
-                  </Typography>
-                  <Box sx={{ width: "95px" }}>
-                    <Tooltip title={incident.status} arrow>
-                      <Chip
-                        label={incident.status}
-                        color={getStatusChipColor(incident.status)}
-                        variant={
-                          incident.status === "New" ? "outlined" : "filled"
-                        }
-                        size="small"
-                        sx={{
-                          "@media (min-width: 1200px) and (max-width: 1600px)": {
-                            "& .MuiChip-label": {
-                              fontSize: "0.75rem",
-                              padding: "0 6px",
-                            },
-                          },
-                        }}
-                      />
-                    </Tooltip>
-                  </Box>
-                </Box>
-              </Box>
-            </ListItemButton>
-          ))}
-        </List>
-      </>
-    );
-  } else {
-    return (
-      <Box
-        sx={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          height: "100%",
-        }}
-      >
-        <Typography variant="body1" color="text.secondary">
-          No recent activity to display.
-        </Typography>
-      </Box>
+      <div className="flex h-full items-center justify-center p-6 text-sm font-medium text-ink-soft">
+        No recent activity to display.
+      </div>
     );
   }
+
+  return (
+    <div className="flex h-full flex-col">
+      <div className="flex items-center gap-3 border-b border-line pb-3">
+        <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-cyan-500/15 text-cyan-700 ring-1 ring-cyan-500/35 dark:bg-cyan-400/20 dark:text-cyan-300 dark:ring-cyan-400/45">
+          <Activity className="size-5" />
+        </span>
+        <div>
+          <h3 className="font-heading text-[1.125rem] font-bold leading-tight tracking-tight text-ink sm:text-[1.25rem]">
+            Recent Activity
+          </h3>
+          <p className="text-[0.75rem] font-semibold text-ink/80">
+            Latest 5 updates
+          </p>
+        </div>
+      </div>
+
+      <ul className="mt-3 space-y-2.5">
+        {recentIncidents.map((incident) => (
+          <li key={incident.id}>
+            <button
+              type="button"
+              disabled={isLoading}
+              onClick={() => handleItemClick(incident.id)}
+              className="tile press group flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl px-4 py-3 text-left transition hover:border-sky-400/55 dark:bg-white/[0.04] dark:hover:bg-white/[0.08] disabled:opacity-50"
+            >
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-bold text-ink">
+                  {incident.incidentType?.name || "Incident"}
+                </p>
+                <p className="mt-0.5 truncate text-xs text-ink/75">
+                  <span className="font-mono font-semibold text-primary-700 dark:text-primary-300">
+                    #{incident.id}
+                  </span>{" "}
+                  · Reported by {incident.requestor?.name || "Unknown"}
+                </p>
+              </div>
+
+              <div className="flex shrink-0 items-center gap-3">
+                <span
+                  className={cn(
+                    "hidden w-16 text-right text-xs font-bold sm:inline-block",
+                    getPriorityStyle(incident.priority)
+                  )}
+                >
+                  {incident.priority}
+                </span>
+
+                <span className="hidden w-32 text-right text-xs font-medium text-ink/75 md:inline-block">
+                  {toLuxon(incident.reportedOn)
+                    .setZone("Asia/Kolkata")
+                    .toFormat("dd MMM, h:mm a")}
+                </span>
+
+                <Tooltip content={incident.status}>
+                  <span>
+                    <Badge
+                      tone={getStatusTone(incident.status)}
+                      className="min-w-[5.25rem] justify-center"
+                    >
+                      {incident.status}
+                    </Badge>
+                  </span>
+                </Tooltip>
+
+                <ChevronRight className="size-4 text-ink/70 transition-transform group-hover:translate-x-0.5 group-hover:text-primary-600 dark:group-hover:text-primary-300" />
+              </div>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
 }
