@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { getAllIncidents, createIncident } from "@/lib/incident-repo";
 import { getShiftTimestamps } from "@/lib/date-helpers";
+import { isRestrictedMultiSapId } from "@/lib/sap-id-guard";
 
 export const dynamic = "force-dynamic";
 
@@ -42,6 +43,10 @@ export async function POST(request: Request) {
       location?: string | null;
       jobFrom?: string | null;
       affectedUserId?: string | null;
+      sapUserMode?: string | null;
+      sapMultiUserId?: string | null;
+      sapMultiLockStatus?: string | null;
+      sapMultiAction?: string | null;
     };
     const user = session.user;
 
@@ -58,6 +63,49 @@ export async function POST(request: Request) {
       );
     }
 
+    if (
+      formData.incidentType?.toLowerCase().includes("sap password") &&
+      formData.sapUserMode === "multi"
+    ) {
+      const multiId = String(formData.sapMultiUserId ?? "").trim();
+      if (!multiId) {
+        return NextResponse.json(
+          { error: "Validation failed: Multi-User SAP ID is required." },
+          { status: 400 }
+        );
+      }
+      if (await isRestrictedMultiSapId(multiId)) {
+        return NextResponse.json(
+          {
+            error:
+              "Validation failed: Multi-User SAP ID cannot match a SAIL Personal Number.",
+          },
+          { status: 400 }
+        );
+      }
+      if (formData.sapMultiLockStatus !== "locked") {
+        return NextResponse.json(
+          {
+            error:
+              "Validation failed: SAP Multi-User ID must show locked in red on the SAP login screen before raising this incident.",
+          },
+          { status: 400 }
+        );
+      }
+      if (
+        formData.sapMultiAction !== "unlock_only" &&
+        formData.sapMultiAction !== "reset_and_unlock"
+      ) {
+        return NextResponse.json(
+          {
+            error:
+              "Validation failed: Please select whether to just unlock the SAP ID or reset password and unlock.",
+          },
+          { status: 400 }
+        );
+      }
+    }
+
     const { idTimestamp, reportedOnObject, shiftDateObject } = getShiftTimestamps();
     const randomHex = Math.floor(Math.random() * 0xffff)
       .toString(16)
@@ -67,11 +115,13 @@ export async function POST(request: Request) {
     if (ip.includes(",")) ip = ip.split(",")[0].trim();
     if (ip === "::1") ip = "127.0.0.1";
 
+    const { sapUserMode: _sapMode, sapMultiUserId: _sapId, ...incidentFields } = formData;
+
     const newIncidentData = {
       id: `${idTimestamp}-${randomHex}`,
       reportedOn: reportedOnObject,
       shiftDate: shiftDateObject,
-      ...formData,
+      ...incidentFields,
       requestorId: user.id,
       ipAddress: ip,
     };

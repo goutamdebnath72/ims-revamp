@@ -8,3 +8,7 @@ import type { IntranetEmployeeRecord } from "@/lib/db/employeeDirectoryPort";
 export function findIntranetEmployee(ticketNo: string): Promise<IntranetEmployeeRecord | null> {
   return getEmployeeDirectory().findEmployee(ticketNo);
 }
+
+export async function hasIntranetSailPNo(sailPNo: string): Promise<boolean> {
+  return Boolean(await getEmployeeDirectory().hasSailPNo?.(sailPNo));
+}

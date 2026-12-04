@@ -28,4 +28,5 @@ export interface IntranetDepartmentRecord {
 export interface EmployeeDirectoryPort {
   findEmployee(ticketNo: string): Promise<IntranetEmployeeRecord | null>;
   listDepartments(): Promise<IntranetDepartmentRecord[]>;
+  hasSailPNo?(sailPNo: string): Promise<boolean>;
 }

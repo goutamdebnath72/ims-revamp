@@ -3,20 +3,18 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
+import {
+  ArrowRight,
+  CheckCircle2,
+  FilePlus2,
+  PlusCircle,
+} from "lucide-react";
 import { DashboardFilterContext } from "@/context/DashboardFilterContext";
 import { NotificationContext } from "@/context/NotificationContext";
-import {
-  Alert,
-  AlertTitle,
-  Button,
-  Paper,
-  Stack,
-  Typography,
-  useMediaQuery,
-} from "@mui/material";
 import RaiseIncidentForm, {
   type RaiseIncidentPayload,
 } from "@/components/RaiseIncidentForm";
+import { Button } from "@/components/ui";
 import useSound from "@/hooks/useSound";
 import { isSystemIncident } from "@/lib/incident-helpers";
 import { useLoading } from "@/context/LoadingContext";
@@ -32,11 +30,8 @@ export default function RaiseIncidentPage() {
   const [submittedIncidentId, setSubmittedIncidentId] = React.useState<
     string | null
   >(null);
+  const [wasEssReset, setWasEssReset] = React.useState(false);
   const { setIsLoading } = useLoading();
-
-  const isSweetSpotScreen = useMediaQuery(
-    "(min-height: 600px) and (max-height: 800px)"
-  );
 
   const playNotificationSound = useSound("/notification.mp3");
 
@@ -44,9 +39,9 @@ export default function RaiseIncidentPage() {
   if (status === "loading") return null;
   if (!user) {
     return (
-      <Typography variant="h6" sx={{ m: 4 }}>
+      <div className="glass rounded-3xl p-6 text-center text-base font-semibold text-ink">
         Unauthorized
-      </Typography>
+      </div>
     );
   }
 
@@ -59,10 +54,14 @@ export default function RaiseIncidentPage() {
         body: JSON.stringify(formData),
       });
       if (!response.ok) {
-        throw new Error("Server responded with an error");
+        const errBody = (await response.json().catch(() => null)) as {
+          error?: string;
+        } | null;
+        throw new Error(errBody?.error || "Server responded with an error");
       }
 
       const newIncident: IncidentDTO = await response.json();
+      setWasEssReset(formData.incidentType?.toLowerCase() === "ess password");
       setSubmittedIncidentId(newIncident.id);
       if (refetchIncidents) {
         refetchIncidents();
@@ -88,7 +87,10 @@ export default function RaiseIncidentPage() {
       showNotification(
         {
           title: "Error",
-          message: "Failed to submit incident. Please try again.",
+          message:
+            error instanceof Error
+              ? error.message
+              : "Failed to submit incident. Please try again.",
         },
         "error"
       );
@@ -106,51 +108,80 @@ export default function RaiseIncidentPage() {
 
   const handleRaiseAnother = () => {
     setSubmittedIncidentId(null);
+    setWasEssReset(false);
   };
 
   return (
-    <Stack
-      spacing={isSweetSpotScreen ? 3 : 4}
-      sx={{ mt: isSweetSpotScreen ? -1.2 : 0 }}
-    >
-      <Typography
-        variant="h4"
-        sx={{ fontSize: isSweetSpotScreen ? "1.75rem" : "2.125rem" }}
-      >
-        Raise a New Incident
-      </Typography>
-      <Paper
-        elevation={2}
-        sx={{
-          px: 4,
-          pt: 4,
-          pb: isSweetSpotScreen ? 2.5 : 4,
-          position: "relative",
-        }}
-      >
-        {submittedIncidentId ? (
-          <Stack spacing={3} alignItems="center">
-            <Alert severity="success" variant="filled" sx={{ width: "100%" }}>
-              <AlertTitle>Submission Successful!</AlertTitle>
-              Your incident has been submitted with ID:{" "}
-              <strong>{submittedIncidentId}</strong>.
-            </Alert>
-            <Stack direction="row" spacing={2}>
-              <Button variant="contained" onClick={handleViewDetails}>
-                View Incident Details
-              </Button>
-              <Button variant="outlined" onClick={handleRaiseAnother}>
-                Raise Another Incident
-              </Button>
-            </Stack>
-          </Stack>
-        ) : (
-          <RaiseIncidentForm
-            onSubmit={handleFormSubmit}
-            isSubmitting={isSubmitting}
+    <div className="space-y-6">
+      {/* Modern Page Header */}
+      <header className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5">
+          <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-sky-400 to-blue-600 text-white shadow-[0_0.5rem_1.5rem_-0.35rem_rgb(14_165_233/0.65)] ring-1 ring-white/25">
+            <FilePlus2 className="size-6" />
+          </span>
+          <div>
+            <h1 className="font-heading text-[1.6rem] font-extrabold leading-tight tracking-tight text-ink sm:text-[1.85rem]">
+              Raise a New Incident
+            </h1>
+            <p className="mt-0.5 text-[0.875rem] font-medium text-ink-soft">
+              Log a support ticket with classification, priority, and contact
+              details
+            </p>
+          </div>
+        </div>
+      </header>
+
+      {submittedIncidentId ? (
+        <section className="relative mx-auto max-w-[44rem] overflow-hidden rounded-[2rem] border border-emerald-500/30 bg-gradient-to-br from-emerald-50/95 via-white/92 to-white/98 p-8 text-center shadow-[0_1px_0_rgb(255_255_255/0.85)_inset,0_1.35rem_3rem_-1rem_rgb(16_185_129/0.25)] backdrop-blur-xl sm:p-10 dark:border-emerald-400/30 dark:from-emerald-950/65 dark:via-[#0d2236]/92 dark:to-[#071522]/95 dark:shadow-[0_1px_0_rgb(255_255_255/0.12)_inset,0_1.5rem_3.25rem_-1rem_rgb(0_0_0/0.8)]">
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-x-10 -top-px h-px bg-gradient-to-r from-transparent via-emerald-400/80 to-transparent"
           />
-        )}
-      </Paper>
-    </Stack>
+
+          <div className="mx-auto grid size-16 place-items-center rounded-2xl bg-emerald-500/15 text-emerald-600 ring-1 ring-emerald-500/35 dark:bg-emerald-400/20 dark:text-emerald-300 dark:ring-emerald-400/45">
+            <CheckCircle2 className="size-8" />
+          </div>
+
+          <h2 className="mt-5 font-heading text-[1.5rem] font-extrabold tracking-tight text-ink">
+            Incident Submitted Successfully
+          </h2>
+          <p className="mt-2 text-[0.9375rem] text-ink-soft">
+            {wasEssReset
+              ? "The user will be notified via email once their ESS password reset is processed."
+              : "Your request has been logged and routed to the support queue."}
+          </p>
+
+          <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-4 py-1.5 font-mono text-[0.9375rem] font-bold text-emerald-700 dark:border-emerald-400/35 dark:bg-emerald-400/15 dark:text-emerald-300">
+            Incident ID: #{submittedIncidentId}
+          </div>
+
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5">
+            <Button
+              variant="primary"
+              size="lg"
+              onClick={handleViewDetails}
+              className="gap-2"
+            >
+              <span>View Incident Details</span>
+              <ArrowRight className="size-4" />
+            </Button>
+            <Button
+              variant="outline"
+              size="lg"
+              onClick={handleRaiseAnother}
+              className="gap-2"
+            >
+              <PlusCircle className="size-4" />
+              <span>Raise Another Incident</span>
+            </Button>
+          </div>
+        </section>
+      ) : (
+        <RaiseIncidentForm
+          onSubmit={handleFormSubmit}
+          isSubmitting={isSubmitting}
+        />
+      )}
+    </div>
   );
 }

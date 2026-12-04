@@ -41,5 +41,29 @@ export function createPostgresEmployeeDirectory(
         section: "N/A",
       }));
     },
+
+    async hasSailPNo(sailPNo: string): Promise<boolean> {
+      const normalized = String(sailPNo ?? "").trim();
+      if (!normalized) return false;
+      const { dataSource, schema } = await getDb();
+      try {
+        const rows = (await dataSource.query(
+          `SELECT 1 FROM ${schema}.v_all_sail_pno WHERE sail_p_no_lower = LOWER($1) LIMIT 1`,
+          [normalized]
+        )) as unknown[];
+        return rows.length > 0;
+      } catch (err) {
+        const code = (err as { code?: string; driverError?: { code?: string } })?.code ??
+          (err as { driverError?: { code?: string } })?.driverError?.code;
+        if (code !== "42P01" && code !== "42501") {
+          throw err;
+        }
+        const rows = (await dataSource.query(
+          `SELECT 1 FROM public."user" WHERE LOWER("sailPNo") = LOWER($1) LIMIT 1`,
+          [normalized]
+        )) as unknown[];
+        return rows.length > 0;
+      }
+    },
   };
 }

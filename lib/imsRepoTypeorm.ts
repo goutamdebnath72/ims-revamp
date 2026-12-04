@@ -43,8 +43,14 @@ export function createImsUserRepository(getDb: () => Promise<ManagedDataSource>)
   }
 
   async function findUserBySailPNo(sailPNo: string): Promise<UserRow | null> {
+    const normalized = String(sailPNo ?? "").trim();
+    if (!normalized) return null;
     const { dataSource, entities } = await getDb();
-    return dataSource.getRepository(entities.User).findOne({ where: { sailPNo } });
+    return dataSource
+      .getRepository(entities.User)
+      .createQueryBuilder("usr")
+      .where("LOWER(usr.sailPNo) = LOWER(:sailPNo)", { sailPNo: normalized })
+      .getOne();
   }
 
   async function findIncidentSummaryById(id: string): Promise<IncidentRow | null> {
