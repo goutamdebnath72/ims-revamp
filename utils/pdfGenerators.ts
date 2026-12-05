@@ -51,7 +51,7 @@ export function generateIncidentPdf(incident: IncidentDTO, auditTrail: AuditEntr
         styles: { fontStyle: "bold", valign: "middle" },
       },
       {
-        content: incident.description.toUpperCase(),
+        content: (incident.description ?? "").toUpperCase(),
         colSpan: 3,
         styles: { fontStyle: "bold", valign: "middle" },
       },
@@ -137,8 +137,8 @@ export function generateIncidentPdf(incident: IncidentDTO, auditTrail: AuditEntr
       2: { fontStyle: "normal", cellWidth: 35 },
     },
     didDrawCell: (data) => {
-      // Only customize the 'Comment' column (index 3)
-      if (data.column.index === 3) {
+      // Only customize the 'Comment' column (index 3) of the BODY rows: the header row also has row.index 0 and would be overdrawn with the first entry.
+      if (data.section === "body" && data.column.index === 3) {
         const entry = auditTrail[data.row.index];
         if (!entry) return;
         const separator = "\n---\n";

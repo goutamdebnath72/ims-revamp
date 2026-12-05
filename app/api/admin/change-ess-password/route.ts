@@ -3,13 +3,13 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import {
-  findUserById,
   findImsUser,
   findIncidentSummaryById,
   updateUserPassword,
   createAuditLog,
 } from "@/lib/imsRepoTypeorm";
 import bcrypt from "bcryptjs";
+import { verifyAdminPassword } from "@/lib/adminReauth";
 import { Resend } from "resend";
 import PasswordResetNotification from "@/emails/PasswordResetNotification";
 
@@ -38,11 +38,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Missing required fields." }, { status: 400 });
     }
 
-    // 3. Re-authenticate the admin performing the action
-    const adminFromDb = await findUserById(adminUser.id);
-    const passwordMatch = adminFromDb
-      ? await bcrypt.compare(adminPassword, adminFromDb.password)
-      : false;
+    // 3. Re-authenticate the admin performing the action (with the intranet password, as at sign-in: lib/adminReauth.ts)
+    const passwordMatch = await verifyAdminPassword(adminUser.ticketNo, adminPassword);
 
     if (!passwordMatch) {
       return NextResponse.json({ error: "Admin authentication failed." }, { status: 403 });

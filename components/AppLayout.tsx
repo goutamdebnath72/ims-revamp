@@ -22,6 +22,7 @@ import { useLoading } from "@/context/LoadingContext";
 import { SearchContext } from "@/context/SearchContext";
 import { getCurrentShift } from "@/lib/date-helpers";
 import { cn } from "@/lib/cn";
+import { clearServerRestartPass, clearTabSession } from "@/lib/tabSession";
 import {
   Aurora,
   Badge,
@@ -143,6 +144,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const user = session?.user;
 
   const logout = React.useCallback(async () => {
+    clearTabSession();
+    await clearServerRestartPass();
     await signOut({ redirect: false });
     window.location.assign("/login");
   }, []);

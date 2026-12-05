@@ -25,6 +25,7 @@ export const USER_ROLES = {
 
 export const AUDIT_ACTIONS = {
   PASSWORD_RESET: "Password Reset",
+  SAP_PASSWORD_RESET: "SAP Password Reset",
   ACTION_TAKEN: "Action Taken",
   EDIT_COMMENT: "editAuditComment",
 } as const;

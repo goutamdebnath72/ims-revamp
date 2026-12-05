@@ -11,6 +11,8 @@ import { NextResponse } from "next/server";
 import { encode } from "next-auth/jwt";
 import { redeemCode } from "dsp-shared/gateCodes";
 import { SESSION_COOKIE, SESSION_SECONDS, findImsUser } from "@/lib/auth";
+import { FRESH_ENTER_COOKIE } from "@/lib/tabSession";
+import { getActiveRaiseDraft } from "@/lib/raiseDraftRepo";
 import { getCurrentShift } from "@/lib/date-helpers";
 import { toSessionUser, userToToken } from "@/lib/sessionIdentity";
 import { typeormCodeStore } from "@/lib/gate/gateStore";
@@ -43,9 +45,18 @@ export async function POST(request: Request) {
     // The same signed token NextAuth would make after a password sign-in (lib/auth.ts reads it back into the session).
     const user = toSessionUser(row, getCurrentShift());
     const jwt = await encode({ token: { sub: user.id, ...userToToken(user) }, secret, maxAge: SESSION_SECONDS });
-    const res = NextResponse.redirect(new URL("/", request.url), 303);
+    const activeDraft = await getActiveRaiseDraft(user.id).catch(() => null);
+    const targetPath = activeDraft?.resumable ? "/raise?resume=1" : "/";
+    const res = NextResponse.redirect(new URL(targetPath, request.url), 303);
     res.headers.set("Cache-Control", "no-store");
-    res.cookies.set(SESSION_COOKIE.name, jwt, { ...SESSION_COOKIE.options, maxAge: SESSION_SECONDS });
+    res.cookies.set(SESSION_COOKIE.name, jwt, SESSION_COOKIE.options);
+    res.cookies.set(FRESH_ENTER_COOKIE, "1", {
+      httpOnly: false,
+      sameSite: "lax",
+      path: "/",
+      maxAge: 60,
+      secure: SESSION_COOKIE.options.secure,
+    });
     return res;
   } catch (e) {
     console.error("[GATE] IMS could not open a session from a code:", e instanceof Error ? e.message : e);

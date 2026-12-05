@@ -4,7 +4,7 @@
 // enforce them on the server too; before this, the routes only asked "is somebody signed in?". Pure functions, no database and no session: the routes pass the signed-in user and the incident they have loaded. Guarded by lib/incident-access.test.mjs.
 // Each check answers { ok: true } or { ok: false, status, message } so that a route can answer with it directly.
 
-import { INCIDENT_STATUS, USER_ROLES, TEAMS, INCIDENT_TYPES } from "./constants";
+import { INCIDENT_STATUS, USER_ROLES, TEAMS, INCIDENT_TYPES, AUDIT_ACTIONS } from "./constants";
 import type { SessionUserLike } from "./types";
 
 export type AccessResult = { ok: true } | { ok: false; status: number; message: string };
@@ -110,7 +110,8 @@ export function canUpdateIncident(
     ) {
       return refuse();
     }
-    if (to === INCIDENT_STATUS.PROCESSED && incident.status === INCIDENT_STATUS.CLOSED) return refuse();
+    // Re-opening (to Processed) is only from Resolved: not from Closed, and not as a way to take a New or referred (Pending Telecom/ETL) incident out of the admin's hands.
+    if (to === INCIDENT_STATUS.PROCESSED && incident.status !== INCIDENT_STATUS.RESOLVED) return refuse();
     return ok;
   }
 
@@ -130,7 +131,7 @@ export function canUpdateIncident(
   return refuse();
 }
 
-// An audit comment may be edited by its author only, once, while the incident is Processed, and never a password-reset line (components/EditableComment.jsx).
+// An audit comment may be edited by its author only, once, while the incident is Processed, and never a password-reset line, ESS or SAP (components/EditableComment.tsx).
 export function canEditAuditEntry(
   user?: SessionUserLike | null,
   incident?: IncidentAccessTarget | null,
@@ -144,6 +145,6 @@ export function canEditAuditEntry(
   if (!user.name || entry.author !== user.name) return refuse();
   if (entry.isEdited) return refuse();
   if (incident.status !== INCIDENT_STATUS.PROCESSED) return refuse();
-  if (entry.action === "Password Reset") return refuse();
+  if (entry.action === AUDIT_ACTIONS.PASSWORD_RESET || entry.action === AUDIT_ACTIONS.SAP_PASSWORD_RESET) return refuse();
   return ok;
 }

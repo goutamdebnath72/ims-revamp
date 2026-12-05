@@ -61,6 +61,10 @@ export default function RaiseIncidentPage() {
       }
 
       const newIncident: IncidentDTO = await response.json();
+      fetch("/api/raise-draft", {
+        method: "DELETE",
+        credentials: "same-origin",
+      }).catch(() => {});
       setWasEssReset(formData.incidentType?.toLowerCase() === "ess password");
       setSubmittedIncidentId(newIncident.id);
       if (refetchIncidents) {

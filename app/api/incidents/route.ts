@@ -4,6 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { getAllIncidents, createIncident } from "@/lib/incident-repo";
 import { getShiftTimestamps } from "@/lib/date-helpers";
 import { isRestrictedMultiSapId } from "@/lib/sap-id-guard";
+import { validateRaiseSubmission } from "@/lib/raise-rules";
 
 export const dynamic = "force-dynamic";
 
@@ -51,16 +52,10 @@ export async function POST(request: Request) {
     const user = session.user;
 
     // --- Server-Side Validation ---
-    if (
-      formData.incidentType?.toLowerCase() === "ess password" &&
-      formData.affectedTicketNo === user.ticketNo
-    ) {
-      return NextResponse.json(
-        {
-          error: "Validation failed: You cannot raise a password reset incident for yourself.",
-        },
-        { status: 400 }
-      );
+    // The form's own rules (lib/raise-rules.ts), enforced here too: a direct call to this route must not be able to skip them.
+    const invalid = validateRaiseSubmission(formData, user);
+    if (invalid) {
+      return NextResponse.json({ error: invalid }, { status: 400 });
     }
 
     if (

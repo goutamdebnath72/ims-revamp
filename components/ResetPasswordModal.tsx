@@ -1,5 +1,6 @@
 "use client";
 
+import { jsonFetcher } from "@/lib/fetcher";
 import * as React from "react";
 import useSWR from "swr";
 import {
@@ -31,7 +32,7 @@ import Visibility from "@mui/icons-material/Visibility";
 import VisibilityOff from "@mui/icons-material/VisibilityOff";
 import type { IncidentDTO, UserSummaryDTO } from "@/lib/types";
 
-const fetcher = (url: string) => fetch(url).then((res) => res.json());
+const fetcher = jsonFetcher;
 
 export interface ResetPasswordModalProps {
   open: boolean;

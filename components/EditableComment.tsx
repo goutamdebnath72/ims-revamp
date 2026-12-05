@@ -1,5 +1,6 @@
 "use client";
 
+import { AUDIT_ACTIONS } from "@/lib/constants";
 import * as React from "react";
 import { useSession } from "next-auth/react";
 import { SettingsContext } from "@/context/SettingsContext";
@@ -15,7 +16,6 @@ import CancelIcon from "@mui/icons-material/Cancel";
 import { Chip } from "@mui/material";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import rehypeRaw from "rehype-raw";
 
 const separator = "\n---\n";
 
@@ -60,7 +60,9 @@ export default function EditableComment({
   const isAuthor = currentUser && currentUser.name === author;
   const hasBeenEdited = isEdited;
   const isStatusCorrect = incidentStatus === "Processed";
-  const isPasswordReset = action === "Password Reset";
+  const isPasswordReset =
+    action === AUDIT_ACTIONS.PASSWORD_RESET ||
+    action === AUDIT_ACTIONS.SAP_PASSWORD_RESET;
   const canEdit =
     Boolean(isAuthor) && !hasBeenEdited && isStatusCorrect && !isPasswordReset;
 
@@ -87,11 +89,8 @@ export default function EditableComment({
     const renderTextWithLineBreaks = (text: string) => {
       const lines = text.split("\n");
       return lines.map((line, index) => (
-        <ReactMarkdown
-          key={index}
-          remarkPlugins={[remarkGfm]}
-          rehypePlugins={[rehypeRaw]}
-        >
+        // No raw HTML here: comments are typed by employees and read by admins (rehype-raw would run an <iframe srcdoc> in the admin's session).
+        <ReactMarkdown key={index} remarkPlugins={[remarkGfm]}>
           {line}
         </ReactMarkdown>
       ));

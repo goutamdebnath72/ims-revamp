@@ -1,6 +1,7 @@
 /* app/globals.css
    Tailwind v4 visual base aligned with DSP ESS / Intranet light & dark tokens. */
 @import "tailwindcss";
+@import "../components/login/neu-login.css";
 
 /* Follow the data-theme attribute on <html> so manual header toggle and OS preference both drive dark: utilities. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
@@ -86,6 +87,15 @@ html {
     0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
     50% { transform: translate3d(-4vw, 8vh, 0) scale(1.2); }
   }
+  /* the loading bars (LoadingContext, AppLayout) slide this half-width stripe across */
+  @keyframes sweep {
+    0% {
+      transform: translateX(-100%);
+    }
+    100% {
+      transform: translateX(200%);
+    }
+  }
   @keyframes rise {
     from { opacity: 0; transform: translateY(1.1rem); }
     to { opacity: 1; transform: translateY(0); }
@@ -95,18 +105,6 @@ html {
     20%, 80% { transform: translateX(0.2rem); }
     30%, 50%, 70% { transform: translateX(-0.3rem); }
     40%, 60% { transform: translateX(0.3rem); }
-  }
-  @keyframes neu-tilt {
-    0%, 100% { transform: rotate(0deg); }
-    20% { transform: rotate(-3.5deg) translateX(-0.2rem); }
-    45% { transform: rotate(3.2deg) translateX(0.2rem); }
-    70% { transform: rotate(-2deg) translateX(-0.1rem); }
-    85% { transform: rotate(1.2deg); }
-  }
-  @keyframes pop-in {
-    0% { opacity: 0; transform: scale(0.65); }
-    65% { opacity: 1; transform: scale(1.08); }
-    100% { opacity: 1; transform: scale(1); }
   }
 }
 
@@ -280,126 +278,71 @@ html.theme-fade *::after {
   }
 }
 
-/* Embossed (neumorphic) circular login card surfaces & states */
-:root {
-  --neu-surface: linear-gradient(145deg, #eaf1f8 0%, #dde5f0 55%, #d3dce8 100%);
-  --neu-success-surface: linear-gradient(145deg, #e8f6f0 0%, #d8ece3 55%, #cbe2d8 100%);
-  --neu-well-bg: #e1e8f2;
-  --neu-well-error-bg: linear-gradient(180deg, #f3dce2 0%, #ebdee6 100%);
-  --neu-shadow-out:
-    -0.95rem -0.95rem 2.1rem rgb(255 255 255 / 0.88),
-    0.95rem 0.95rem 2.35rem rgb(146 167 194 / 0.6),
-    inset 0 1px 1px rgb(255 255 255 / 0.92);
-  --neu-shadow-in:
-    inset 0.32rem 0.32rem 0.65rem rgb(163 181 204 / 0.68),
-    inset -0.32rem -0.32rem 0.65rem rgb(255 255 255 / 0.94);
-  --neu-shadow-in-focus:
-    inset 0.32rem 0.32rem 0.65rem rgb(14 165 233 / 0.25),
-    inset -0.32rem -0.32rem 0.65rem rgb(255 255 255 / 0.96),
-    0 0 0 0.125rem rgb(14 165 233 / 0.35);
-  --neu-shadow-in-error:
-    inset 0.32rem 0.32rem 0.7rem rgb(225 29 72 / 0.28),
-    inset -0.32rem -0.32rem 0.65rem rgb(255 241 242 / 0.92);
-  --neu-btn-shadow:
-    -0.35rem -0.35rem 0.8rem rgb(255 255 255 / 0.92),
-    0.4rem 0.4rem 0.95rem rgb(154 174 200 / 0.62);
-  --neu-btn-shadow-active:
-    inset 0.25rem 0.25rem 0.5rem rgb(154 174 200 / 0.68),
-    inset -0.25rem -0.25rem 0.5rem rgb(255 255 255 / 0.9);
-  --neu-badge-shadow:
-    -0.4rem -0.4rem 0.9rem rgb(255 255 255 / 0.92),
-    0.45rem 0.45rem 1rem rgb(146 167 194 / 0.58);
+/* NIC RJ-45 port realistic activity LED blink (short bursts + brief idle) */
+@keyframes nic-amber-blink {
+  0%,
+  12%,
+  26%,
+  44%,
+  68%,
+  100% {
+    opacity: 1;
+    filter: brightness(1.2);
+  }
+  18%,
+  34%,
+  56%,
+  80% {
+    opacity: 0.22;
+    filter: brightness(0.65);
+  }
 }
 
-:root[data-theme="dark"] {
-  --neu-surface: linear-gradient(145deg, #102b44 0%, #0b2034 55%, #071625 100%);
-  --neu-success-surface: linear-gradient(145deg, #0b342f 0%, #082328 55%, #061822 100%);
-  --neu-well-bg: linear-gradient(160deg, #051320 0%, #0d2842 100%);
-  --neu-well-error-bg: linear-gradient(180deg, #2b1322 0%, #1c1424 100%);
-  --neu-shadow-out:
-    -0.85rem -0.85rem 2.1rem rgb(56 189 248 / 0.14),
-    1rem 1rem 2.5rem rgb(1 6 12 / 0.88),
-    inset 0 1px 1px rgb(125 211 252 / 0.16);
-  --neu-shadow-in:
-    inset 0.35rem 0.35rem 0.85rem rgb(1 6 14 / 0.92),
-    inset -0.25rem -0.25rem 0.65rem rgb(56 189 248 / 0.28),
-    0 0 0 1px rgb(56 189 248 / 0.28);
-  --neu-shadow-in-focus:
-    inset 0.35rem 0.35rem 0.85rem rgb(1 6 14 / 0.92),
-    inset -0.25rem -0.25rem 0.65rem rgb(56 189 248 / 0.36),
-    0 0 0 0.125rem rgb(56 189 248 / 0.72),
-    0 0 1.2rem -0.15rem rgb(56 189 248 / 0.45);
-  --neu-shadow-in-error:
-    inset 0.35rem 0.35rem 0.75rem rgb(159 18 57 / 0.5),
-    inset -0.25rem -0.25rem 0.6rem rgb(251 113 133 / 0.3),
-    0 0 0 1px rgb(251 113 133 / 0.55);
-  --neu-btn-shadow:
-    -0.35rem -0.35rem 0.85rem rgb(44 100 146 / 0.24),
-    0.45rem 0.45rem 1rem rgb(2 8 15 / 0.84),
-    inset 0 1px 0 rgb(186 230 253 / 0.14);
-  --neu-btn-shadow-active:
-    inset 0.25rem 0.25rem 0.55rem rgb(2 8 15 / 0.88),
-    inset -0.25rem -0.25rem 0.5rem rgb(44 100 146 / 0.24);
-  --neu-badge-shadow:
-    -0.4rem -0.4rem 0.95rem rgb(44 100 146 / 0.24),
-    0.5rem 0.5rem 1.15rem rgb(2 8 15 / 0.86),
-    inset 0 1px 0 rgb(186 230 253 / 0.15);
+.nic-amber-led {
+  animation: nic-amber-blink 1.35s infinite steps(1, end);
 }
 
-.neu-circle {
-  background: var(--neu-surface);
-  box-shadow: var(--neu-shadow-out);
+/* 2.8-second temporary spotlight ring drawn around the exact resumed step */
+@keyframes resume-spotlight-ring {
+  0% {
+    box-shadow:
+      0 0 0 0 rgba(245, 158, 11, 0.85),
+      0 0 0 0 rgba(56, 189, 248, 0.65);
+  }
+  18% {
+    box-shadow:
+      0 0 0 4px rgba(245, 158, 11, 0.95),
+      0 0 28px 6px rgba(245, 158, 11, 0.45);
+  }
+  55% {
+    box-shadow:
+      0 0 0 4px rgba(56, 189, 248, 0.9),
+      0 0 26px 5px rgba(56, 189, 248, 0.35);
+  }
+  85% {
+    box-shadow:
+      0 0 0 3px rgba(245, 158, 11, 0.5),
+      0 0 14px 2px rgba(245, 158, 11, 0.18);
+  }
+  100% {
+    box-shadow:
+      0 0 0 0 rgba(245, 158, 11, 0),
+      0 0 0 0 rgba(56, 189, 248, 0);
+  }
 }
-.neu-circle-success {
-  background: var(--neu-success-surface);
-  box-shadow: var(--neu-shadow-out);
+
+.resume-spotlight {
+  border-radius: 1rem;
+  animation: resume-spotlight-ring 2.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
-.neu-well {
-  background: var(--neu-well-bg);
-  box-shadow: var(--neu-shadow-in);
-  transition: box-shadow 0.22s ease, background 0.22s ease;
-}
-.neu-well:focus-within {
-  box-shadow: var(--neu-shadow-in-focus);
-}
-.neu-well-error {
-  background: var(--neu-well-error-bg);
-  box-shadow: var(--neu-shadow-in-error);
-}
-.neu-btn {
-  background: var(--neu-surface);
-  box-shadow: var(--neu-btn-shadow);
-  transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.2s ease, opacity 0.2s ease;
-}
-:root[data-theme="dark"] .neu-btn {
-  background: linear-gradient(135deg, #38bdf8 0%, #0284c7 52%, #0369a1 100%);
-  color: #ffffff;
-  box-shadow:
-    -0.25rem -0.25rem 0.75rem rgb(56 189 248 / 0.32),
-    0.4rem 0.45rem 1.05rem rgb(2 8 15 / 0.88),
-    0 0 1.25rem -0.25rem rgb(56 189 248 / 0.5),
-    inset 0 1px 1px rgb(255 255 255 / 0.45);
-}
-.neu-btn:enabled:hover {
-  transform: translateY(-0.08rem);
-}
-:root[data-theme="dark"] .neu-btn:enabled:hover {
-  box-shadow:
-    -0.25rem -0.25rem 0.85rem rgb(125 211 252 / 0.42),
-    0.45rem 0.55rem 1.2rem rgb(2 8 15 / 0.9),
-    0 0 1.6rem -0.15rem rgb(56 189 248 / 0.7),
-    inset 0 1px 1px rgb(255 255 255 / 0.55);
-}
-.neu-btn:enabled:active {
-  transform: scale(0.98);
-  box-shadow: var(--neu-btn-shadow-active);
-}
-:root[data-theme="dark"] .neu-btn:enabled:active {
-  box-shadow:
-    inset 0.25rem 0.25rem 0.6rem rgb(2 8 15 / 0.65),
-    inset -0.2rem -0.2rem 0.5rem rgb(186 230 253 / 0.25);
-}
-.neu-badge {
-  background: var(--neu-surface);
-  box-shadow: var(--neu-badge-shadow);
+
+@media (prefers-reduced-motion: reduce) {
+  .nic-amber-led {
+    animation: none;
+  }
+  .resume-spotlight {
+    animation: none;
+    outline: 3px solid rgb(245 158 11 / 0.85);
+    outline-offset: 2px;
+  }
 }

@@ -112,6 +112,19 @@ export interface GateCodeRow {
   createdAt: Date;
 }
 
+export interface RaiseDraftRow {
+  id: string;
+  userId: string;
+  ticketNo: string;
+  payloadJson: string;
+  lastAnchor: string | null;
+  restartJti: string | null;
+  restartExpiresAt: Date | null;
+  expiresAt: Date;
+  updatedAt: Date;
+  createdAt: Date;
+}
+
 export interface ImsEntityBundle {
   Department: EntitySchema<DepartmentRow>;
   IncidentType: EntitySchema<IncidentTypeRow>;
@@ -120,6 +133,7 @@ export interface ImsEntityBundle {
   Incident: EntitySchema<IncidentRow>;
   VendorAccount: EntitySchema<VendorAccountRow>;
   GateCode: EntitySchema<GateCodeRow>;
+  RaiseDraft: EntitySchema<RaiseDraftRow>;
   all: EntitySchema<unknown>[];
 }
 
@@ -397,6 +411,42 @@ export function createEntities(schema?: string): ImsEntityBundle {
     indices: [{ name: "idx_gate_codes_expires_at", columns: ["expiresAt"] }],
   });
 
+  const RaiseDraft = new EntitySchema<RaiseDraftRow>({
+    name: "RaiseDraft",
+    tableName: "raise_drafts",
+    ...(schema ? { schema } : {}),
+    columns: {
+      id: { type: "varchar", length: 36, primary: true },
+      userId: { name: "user_id", type: "varchar", length: 36, unique: true },
+      ticketNo: { name: "ticket_no", type: "varchar", length: 32 },
+      payloadJson: { name: "payload_json", type: "text" },
+      lastAnchor: { name: "last_anchor", type: "varchar", length: 120, nullable: true },
+      restartJti: { name: "restart_jti", type: "varchar", length: 64, nullable: true },
+      restartExpiresAt: {
+        name: "restart_expires_at",
+        type: "timestamp",
+        nullable: true,
+        transformer: utcDateTransformer,
+      },
+      expiresAt: {
+        name: "expires_at",
+        type: "timestamp",
+        transformer: utcDateTransformer,
+      },
+      updatedAt: {
+        name: "updated_at",
+        type: "timestamp",
+        transformer: utcDateTransformer,
+      },
+      createdAt: {
+        name: "created_at",
+        type: "timestamp",
+        transformer: utcDateTransformer,
+      },
+    },
+    indices: [{ name: "idx_raise_drafts_expires_at", columns: ["expiresAt"] }],
+  });
+
   return {
     Department,
     IncidentType,
@@ -405,6 +455,7 @@ export function createEntities(schema?: string): ImsEntityBundle {
     Incident,
     VendorAccount,
     GateCode,
-    all: [Department, IncidentType, User, AuditEntry, Incident, VendorAccount, GateCode],
+    RaiseDraft,
+    all: [Department, IncidentType, User, AuditEntry, Incident, VendorAccount, GateCode, RaiseDraft],
   };
 }

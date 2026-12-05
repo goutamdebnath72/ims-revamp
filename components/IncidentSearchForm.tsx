@@ -257,7 +257,7 @@ function IncidentSearchForm({
     const finalCriteria: SearchCriteria = { ...criteria };
     if (
       user?.role === "network_amc" ||
-      user?.role === "telecom" ||
+      user?.role === "telecom_user" ||
       user?.role === "etl"
     ) {
       finalCriteria.incidentType = "NETWORK";
@@ -271,7 +271,7 @@ function IncidentSearchForm({
     const commonProps = { criteria, handleChange, handleDateChange, isLoading };
     if (
       user?.role === "network_amc" ||
-      user?.role === "telecom" ||
+      user?.role === "telecom_user" ||
       user?.role === "etl"
     ) {
       return (

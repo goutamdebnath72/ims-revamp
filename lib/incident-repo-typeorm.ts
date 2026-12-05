@@ -50,12 +50,14 @@ function narrowStatus(asked: string[] | null, allowed: string[]): string[] {
 }
 
 function filterByShift<T extends { shiftDate: Date }>(items: T[], shift?: string, ignoreValue = "any"): T[] {
-  if (!shift || shift === ignoreValue) return items;
+  // A shift may arrive lower-cased (the search page lower-cases what it reads from the address).
+  if (!shift || shift.toLowerCase() === ignoreValue.toLowerCase()) return items;
+  const wanted = shift.toUpperCase();
   return items.filter((item) => {
     const hour = DateTime.fromJSDate(item.shiftDate).setZone("Asia/Kolkata").hour;
-    if (shift === "A") return hour >= 6 && hour < 14;
-    if (shift === "B") return hour >= 14 && hour < 22;
-    if (shift === "C") return hour >= 22 || hour < 6;
+    if (wanted === "A") return hour >= 6 && hour < 14;
+    if (wanted === "B") return hour >= 14 && hour < 22;
+    if (wanted === "C") return hour >= 22 || hour < 6;
     return true;
   });
 }
@@ -126,9 +128,11 @@ export function createIncidentRepository(deps: RepoDeps) {
       shift,
     } = filters;
 
-    const pageNum = parseInt(String(page), 10);
+    // The page and the limit come from the address: a missing, negative or non-numeric value must not produce a negative offset or an empty page by accident.
+    const parsedPage = parseInt(String(page), 10);
+    const pageNum = Number.isNaN(parsedPage) || parsedPage < 1 ? 1 : parsedPage;
     const parsedLimit = parseInt(String(limit), 10);
-    const limitNum = Number.isNaN(parsedLimit) ? 20 : parsedLimit;
+    const limitNum = Number.isNaN(parsedLimit) || parsedLimit < 1 ? 20 : Math.min(parsedLimit, 200);
 
     const { dataSource, entities } = await deps.getDb();
     const incidentRepo = dataSource.getRepository(entities.Incident);

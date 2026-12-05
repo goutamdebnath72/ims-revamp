@@ -1,5 +1,6 @@
 "use client";
 
+import { jsonFetcher } from "@/lib/fetcher";
 import * as React from "react";
 import useSWR from "swr";
 import { SettingsContext } from "@/context/SettingsContext";
@@ -66,7 +67,7 @@ const AMC_TOK = {
 };
 const priorities = ["Low", "Medium", "High"] as const;
 
-const fetcher = (url: string) => fetch(url).then((res) => res.json());
+const fetcher = jsonFetcher;
 
 export interface ActionUpdatePayload {
   comment?: string;

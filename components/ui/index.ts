@@ -31,3 +31,4 @@ export { Popover, PopoverTrigger, PopoverClose, PopoverContent } from "./Popover
 export { DatePicker, type DatePickerProps } from "./DatePicker";
 export { TabsRoot, TabsList, TabsTrigger, TabsContent } from "./Tabs";
 export { Tooltip } from "./Tooltip";
+export { KeyCap, WindowsKey } from "./KeyCap";

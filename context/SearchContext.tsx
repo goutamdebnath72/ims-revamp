@@ -1,5 +1,6 @@
 "use client";
 
+import { jsonFetcher } from "@/lib/fetcher";
 import React, {
   createContext,
   useState,
@@ -74,7 +75,7 @@ export const SearchContext = createContext<SearchContextValue>({
   refreshSearch: () => {},
 });
 
-const fetcher = (url: string) => fetch(url).then((res) => res.json());
+const fetcher = jsonFetcher;
 
 export function SearchProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -125,7 +126,7 @@ export function SearchProvider({ children }: { children: React.ReactNode }) {
             if (iso) params.append("startDate", iso);
           }
           if (dr.end) {
-            const iso = dr.end.toISO();
+            const iso = dr.end.endOf("day").toISO(); // the picker gives midnight; the end date must include its whole day
             if (iso) params.append("endDate", iso);
           }
         } else if (typeof value === "string" && value && value.toLowerCase() !== "any") {

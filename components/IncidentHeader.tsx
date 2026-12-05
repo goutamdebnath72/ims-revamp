@@ -1,5 +1,6 @@
 "use client";
 
+import { copyText } from "@/lib/clipboard";
 import React from "react";
 import {
   Box,
@@ -53,14 +54,13 @@ export default function IncidentHeader({ incident }: { incident?: IncidentDTO | 
 
   if (!incident) return null;
 
-  const handleCopyId = () => {
-    navigator.clipboard.writeText(incident.id);
+  const handleCopyId = async () => {
+    const copied = await copyText(incident.id);
     showNotification(
-      {
-        title: "Copied!",
-        message: `Incident ID ${incident.id} copied to clipboard.`,
-      },
-      "success"
+      copied
+        ? { title: "Copied!", message: `Incident ID ${incident.id} copied to clipboard.` }
+        : { title: "Not copied", message: `Your browser blocked copying. The Incident ID is ${incident.id}.` },
+      copied ? "success" : "error"
     );
   };
 

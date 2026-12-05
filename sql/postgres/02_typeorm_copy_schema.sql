@@ -107,6 +107,21 @@ CREATE TABLE IF NOT EXISTS ims_v2.gate_codes (
 
 CREATE INDEX IF NOT EXISTS idx_gate_codes_expires_at ON ims_v2.gate_codes (expires_at);
 
+CREATE TABLE IF NOT EXISTS ims_v2.raise_drafts (
+  id                 varchar(36) PRIMARY KEY,
+  user_id            varchar(36) NOT NULL UNIQUE,
+  ticket_no          varchar(32) NOT NULL,
+  payload_json       text        NOT NULL,
+  last_anchor        varchar(120),
+  restart_jti        varchar(64),
+  restart_expires_at timestamp,
+  expires_at         timestamp   NOT NULL,
+  updated_at         timestamp   NOT NULL,
+  created_at         timestamp   NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_raise_drafts_expires_at ON ims_v2.raise_drafts (expires_at);
+
 -- Copy existing data from `ims` into `ims_v2` (read-only on `ims`).
 INSERT INTO ims_v2.departments (id, code, name, section)
 SELECT id, code, name, section

@@ -1,5 +1,6 @@
 "use client";
 
+import { jsonFetcher } from "@/lib/fetcher";
 import * as React from "react";
 import { useParams } from "next/navigation";
 import { useSession } from "next-auth/react";
@@ -53,7 +54,7 @@ interface IncidentPatchPayload {
   closingReason?: string | null;
 }
 
-const fetcher = (url: string) => fetch(url).then((res) => res.json());
+const fetcher = jsonFetcher;
 
 const updateIncidentAPI = async (
   id: string,

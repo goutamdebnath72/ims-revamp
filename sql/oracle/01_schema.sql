@@ -102,3 +102,18 @@ CREATE TABLE gate_codes (
 );
 
 CREATE INDEX idx_gate_codes_expires_at ON gate_codes (expires_at);
+
+CREATE TABLE raise_drafts (
+  id                 VARCHAR2(36)  PRIMARY KEY,
+  user_id            VARCHAR2(36)  NOT NULL UNIQUE,
+  ticket_no          VARCHAR2(32)  NOT NULL,
+  payload_json       CLOB          NOT NULL,
+  last_anchor        VARCHAR2(120),
+  restart_jti        VARCHAR2(64),
+  restart_expires_at TIMESTAMP,
+  expires_at         TIMESTAMP     NOT NULL,
+  updated_at         TIMESTAMP     NOT NULL,
+  created_at         TIMESTAMP     NOT NULL
+);
+
+CREATE INDEX idx_raise_drafts_expires_at ON raise_drafts (expires_at);

@@ -137,9 +137,9 @@ export default function IncidentDetailsCard({
       ? DateTime.fromJSDate(incident.reportedOn, { zone: "Asia/Kolkata" })
       : DateTime.fromISO(String(incident.reportedOn), { zone: "Asia/Kolkata" });
   const formattedReportedOn = reportedDt.toFormat("dd MMM yyyy, h:mm a");
+  const fullDescription = incident.description ?? "";
   const descriptionPreview =
-    incident.description?.substring(0, 300) +
-    (incident.description?.length > 300 ? "..." : "");
+    fullDescription.substring(0, 300) + (fullDescription.length > 300 ? "..." : "");
 
   return (
     <Box sx={{ width: "99%", mx: "auto" }}>

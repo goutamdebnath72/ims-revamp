@@ -10,10 +10,11 @@ import {
 } from "./postgres/dataSource";
 import { createPostgresEmployeeDirectory } from "./postgres/intranetDirectory";
 import { createPostgresCodeStore } from "./postgres/gateStore";
+import { ensureRaiseDraftsTable } from "./postgres/draftStore";
 import type { EmployeeDirectoryPort } from "./employeeDirectoryPort";
 import type { CodeStore } from "dsp-shared/gateCodes";
 
-export { getImsSchema };
+export { getImsSchema, ensureRaiseDraftsTable };
 export type { ManagedDataSource };
 
 export function getDataSource(schema?: string): Promise<ManagedDataSource> {

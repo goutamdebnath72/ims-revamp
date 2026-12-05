@@ -1,5 +1,6 @@
 "use client";
 
+import { jsonFetcher } from "@/lib/fetcher";
 import React, {
   createContext,
   useState,
@@ -47,7 +48,7 @@ export const DashboardFilterContext = createContext<DashboardFilterContextValue>
   refetchIncidents: () => {},
 });
 
-const fetcher = (url: string) => fetch(url).then((res) => res.json());
+const fetcher = jsonFetcher;
 
 const getCurrentShift = (): "A" | "B" | "C" => {
   const hour = DateTime.local().setZone("Asia/Kolkata").hour;
@@ -119,7 +120,8 @@ export function DashboardFilterProvider({ children }: { children: React.ReactNod
       if (iso) params.append("startDate", iso);
     }
     if (filters.dateRange?.end) {
-      const iso = filters.dateRange.end.toISO();
+      // The picker gives midnight; the end date must include its whole day.
+      const iso = filters.dateRange.end.endOf("day").toISO();
       if (iso) params.append("endDate", iso);
     }
     if (filters.category) {
@@ -146,9 +148,10 @@ export function DashboardFilterProvider({ children }: { children: React.ReactNod
       const currentIncidents = Array.isArray(respData)
         ? respData
         : respData?.incidents || [];
-      if (previousIncidentsRef.current === null || key !== SWR_URL) {
+      // A response for ANOTHER key (shift, dates, category changed) is a new baseline: its "New" incidents are not newly raised.
+      if (previousIncidentsRef.current === null || previousIncidentsRef.current.key !== key) {
         previousIncidentsRef.current = {
-          key: SWR_URL,
+          key,
           incidents: currentIncidents,
         };
         return;
@@ -179,7 +182,7 @@ export function DashboardFilterProvider({ children }: { children: React.ReactNod
         });
       }
       previousIncidentsRef.current = {
-        key: SWR_URL,
+        key,
         incidents: currentIncidents,
       };
     },

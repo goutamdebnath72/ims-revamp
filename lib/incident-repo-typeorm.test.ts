@@ -159,3 +159,21 @@ test("TypeORM updateIncident locks type and uses app-generated UUID for AuditEnt
   assert.equal(audit.action, "Incident Type Changed");
   assert.match(audit.comment, /Incident Type changed from "NETWORK" to "INTRANET"\./);
 });
+
+test("TypeORM getAllIncidents sanitises the page and the limit that come from the address", async () => {
+  const { repo } = makeFakeRepoEnv();
+  const admin = { id: "u1", name: "Admin", role: "sys_admin", ticketNo: "400001" };
+
+  // A negative, zero or non-numeric page is page 1 (never a negative offset); one incident exists, so page 1 returns it.
+  for (const page of ["-3", "0", "abc"]) {
+    const res = await repo.getAllIncidents({ page, limit: "10" }, admin);
+    assert.equal(res.currentPage, 1, `page=${page}`);
+    assert.equal(res.incidents.length, 1, `page=${page}`);
+  }
+
+  // A zero, negative or non-numeric limit falls back to the default of 20; a huge one is capped at 200.
+  assert.equal((await repo.getAllIncidents({ limit: "0" }, admin)).totalPages, 1);
+  assert.equal((await repo.getAllIncidents({ limit: "-5" }, admin)).totalPages, 1);
+  assert.equal((await repo.getAllIncidents({ limit: "xyz" }, admin)).totalPages, 1);
+  assert.equal((await repo.getAllIncidents({ limit: "999999" }, admin)).totalPages, 1);
+});

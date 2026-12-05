@@ -65,9 +65,16 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       const entry = existing.auditTrail?.find((e) => e.id === body.entryId);
       const allowed = canEditAuditEntry(user, existing, entry);
       if (!allowed.ok) return refuse(allowed);
-      if (typeof body.entryId === "string" && typeof body.newComment === "string") {
-        await editAuditComment(body.entryId, body.newComment);
+      // The new wording must be real text of a sane size (the screen sends the whole comment, system line included).
+      if (
+        typeof body.entryId !== "string" ||
+        typeof body.newComment !== "string" ||
+        !body.newComment.trim() ||
+        body.newComment.length > 10_000
+      ) {
+        return NextResponse.json({ message: "A comment of 1 to 10,000 characters is required." }, { status: 400 });
       }
+      await editAuditComment(body.entryId, body.newComment);
       return NextResponse.json(await getIncidentById(id));
     }
 

@@ -5,8 +5,9 @@
 
 import { hasIntranetSailPNo } from "@/lib/employeeDirectory";
 import { findUserBySailPNo } from "@/lib/imsRepoTypeorm";
+import { SAIL_PNO_PATTERN } from "@/lib/raise-rules";
 
-export const SAIL_PNO_PATTERN = /^[A-Za-z]\d{6}$/;
+export { SAIL_PNO_PATTERN };
 
 export function matchesSailPNoPattern(candidate: string): boolean {
   return SAIL_PNO_PATTERN.test(candidate.trim());

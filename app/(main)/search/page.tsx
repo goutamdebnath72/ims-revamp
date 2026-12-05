@@ -2,6 +2,7 @@
 
 "use client";
 
+import { jsonFetcher } from "@/lib/fetcher";
 import React, { useContext, useEffect } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { SearchContext } from "@/context/SearchContext";
@@ -24,7 +25,7 @@ import { DateTime } from "luxon";
 import useSWR from "swr";
 import type { DepartmentDTO, IncidentTypeDTO } from "@/lib/types";
 
-const fetcher = (url: string) => fetch(url).then((res) => res.json());
+const fetcher = jsonFetcher;
 
 export default function SearchPage() {
   const needsHeightAdjustment = useMediaQuery("(min-height: 700px)");
@@ -195,13 +196,21 @@ export default function SearchPage() {
                 >
                   {incidentData?.incidents && (
                     <Typography variant="body2">
-                      Showing{" "}
-                      <strong>
-                        {(incidentData.currentPage - 1) * pageSize + 1}–
-                        {(incidentData.currentPage - 1) * pageSize +
-                          incidentData.incidents.length}
-                      </strong>{" "}
-                      of <strong>{incidentData.totalIncidents}</strong>
+                      {incidentData.incidents.length === 0 ? (
+                        <>
+                          Showing <strong>0</strong> of <strong>0</strong>
+                        </>
+                      ) : (
+                        <>
+                          Showing{" "}
+                          <strong>
+                            {(incidentData.currentPage - 1) * pageSize + 1}–
+                            {(incidentData.currentPage - 1) * pageSize +
+                              incidentData.incidents.length}
+                          </strong>{" "}
+                          of <strong>{incidentData.totalIncidents}</strong>
+                        </>
+                      )}
                     </Typography>
                   )}
                   <Stack direction="row" alignItems="center">
@@ -227,7 +236,7 @@ export default function SearchPage() {
                   </Stack>
                   <Stack direction="row" alignItems="center" spacing={1}>
                     <Typography variant="body2">
-                      Page {incidentData?.currentPage || 0} of{" "}
+                      Page {incidentData?.totalPages ? incidentData.currentPage : 0} of{" "}
                       {incidentData?.totalPages || 0}
                     </Typography>
                     <IconButton

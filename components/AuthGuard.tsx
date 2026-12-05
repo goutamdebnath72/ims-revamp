@@ -1,38 +1,91 @@
 "use client";
 
 import * as React from "react";
-import { useSession } from "next-auth/react";
-import { useRouter, usePathname } from "next/navigation";
+import { signOut, useSession } from "next-auth/react";
+import { usePathname } from "next/navigation";
+import {
+  clearTabSession,
+  registerTabLifecycle,
+  verifyTabSessionDetailed,
+} from "@/lib/tabSession";
 
 export default function AuthGuard({ children }: { children: React.ReactNode }) {
   const { data: session, status } = useSession();
-  const router = useRouter();
   const pathname = usePathname();
+  const [tabCheck, setTabCheck] = React.useState<
+    "checking" | "authorized" | "denied"
+  >("checking");
+  const signingOutRef = React.useRef(false);
 
   const user = session?.user;
+  // The effect depends on WHETHER there is a user, not on the session object: NextAuth hands out a new object on every refetch (window focus), and each re-run would cancel a check that is already in flight (and with it the restart-pass redirect).
+  const hasUser = Boolean(user);
 
   React.useEffect(() => {
-    // If authenticated and on the login page, redirect away
-    if (status === "authenticated" && pathname === "/login") {
-      router.replace("/");
+    if (pathname === "/login") {
+      setTabCheck("authorized");
+      return;
     }
-  }, [status, pathname, router]);
 
-  React.useEffect(() => {
-    // If not authenticated and not already on /login, redirect
-    if (status === "unauthenticated" && pathname !== "/login") {
-      router.push("/login");
+    if (status === "loading") return;
+
+    if (status === "unauthenticated" || !hasUser) {
+      clearTabSession();
+      setTabCheck("denied");
+      if (!signingOutRef.current) {
+        signingOutRef.current = true;
+        window.location.replace("/login");
+      }
+      return;
     }
-  }, [status, pathname, router]);
 
-  // Allow rendering if:
-  // - session is still loading
-  // - user is logged in
-  // - or we're on the login page
-  if (status === "loading" || user || pathname === "/login") {
+    let cancelled = false;
+    let cleanupLifecycle: (() => void) | undefined;
+
+    verifyTabSessionDetailed().then(({ allowed, redirectTo }) => {
+      if (cancelled) return;
+      if (!allowed) {
+        setTabCheck("denied");
+        if (!signingOutRef.current) {
+          signingOutRef.current = true;
+          clearTabSession();
+          signOut({ redirect: false })
+            .catch(() => {})
+            .finally(() => {
+              window.location.replace("/login");
+            });
+        }
+        return;
+      }
+
+      // The pass sends a person who opened the home page to the saved step; a deep link (an incident, the search page) is respected.
+      if (redirectTo && pathname === "/") {
+        window.location.replace(redirectTo);
+        return;
+      }
+
+      setTabCheck("authorized");
+      cleanupLifecycle = registerTabLifecycle(() => {
+        if (!signingOutRef.current) {
+          signingOutRef.current = true;
+          window.location.replace("/login");
+        }
+      });
+    });
+
+    return () => {
+      cancelled = true;
+      cleanupLifecycle?.();
+    };
+  }, [pathname, status, hasUser]);
+
+  if (pathname === "/login") {
     return <>{children}</>;
   }
 
-  // Otherwise (unauthenticated and not on /login), block render
-  return null;
+  if (status === "loading" || tabCheck !== "authorized" || !user) {
+    return null;
+  }
+
+  return <>{children}</>;
 }

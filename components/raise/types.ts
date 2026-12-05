@@ -1,0 +1,106 @@
+import type { UserSummaryDTO } from "@/lib/types";
+
+export interface RaiseIncidentFormData {
+  incidentType: string;
+  affectedTicketNo: string;
+  priority: string;
+  department: string;
+  location: string;
+  contactNumber: string;
+  jobTitle: string;
+  description: string;
+}
+
+export interface RaiseIncidentPayload extends RaiseIncidentFormData {
+  affectedUserId?: string;
+  sapUserMode?: string;
+  sapMultiUserId?: string;
+  sapMultiLockStatus?: string;
+  sapMultiAction?: string;
+}
+
+export interface RaiseIncidentFormProps {
+  onSubmit: (payload: RaiseIncidentPayload) => void;
+  isSubmitting: boolean;
+}
+
+export type SapUserMode = "" | "single" | "multi";
+export type SapMultiLockStatus = "" | "locked" | "not_locked";
+export type SapMultiAction = "" | "unlock_only" | "reset_and_unlock";
+
+export interface FieldValidationContext {
+  isExecutive: boolean;
+  userTicketNo?: string;
+  userSailPNo?: string | null;
+  foundUser: UserSummaryDTO | null;
+  sapUserMode?: SapUserMode;
+}
+
+export interface ConnectivityTriageState {
+  isReadyToProceed: boolean;
+  resolvedByUser: boolean;
+  summaryLines: string[];
+}
+
+export interface ChecklistItem {
+  label: string;
+  done: boolean;
+}
+
+export interface ConnectivityDraftSnapshot {
+  mode: "guided" | "skip_visit";
+  skipConfirmed: boolean;
+  skipNote: string;
+  serviceStatus: {
+    dsp_com: "" | "open" | "not_open" | "not_applicable";
+    sap: "" | "open" | "not_open" | "not_applicable";
+    ilink: "" | "open" | "not_open" | "not_applicable";
+    internet: "" | "open" | "not_open" | "not_applicable";
+  };
+  forcedPartialFromRestart: boolean;
+  restartedBeforePartial: boolean;
+  sapShortcutPresent: "" | "present" | "missing";
+  sapLogonEntriesStatus:
+    | ""
+    | "entries_present"
+    | "entries_missing"
+    | "dialog_not_opening";
+  sapPatchOutcome: "" | "resolved" | "still_missing";
+  sapPatchDownloaded: boolean;
+  sapRestartOutcome: "" | "resolved" | "still_blocked";
+  ilinkShortcutPresent: "" | "present" | "missing";
+  partialOutcome: "" | "resolved" | "proceed";
+  afterRestartOutcome: "" | "resolved" | "partial" | "still_down";
+  lanLightsOutcome: "" | "off" | "blinking_ok";
+  tenMinWaitOutcome: "" | "resolved" | "still_down";
+}
+
+export interface BiometricDraftSnapshot {
+  mode: "guided" | "skip_visit";
+  skipConfirmed: boolean;
+  skipNote: string;
+  issueKind: "" | "portal_not_opening" | "login_fails" | "otp_not_received";
+  winVersion: "" | "win10_11" | "win8" | "win7";
+  portalOutcome: "" | "resolved" | "still_blocked";
+  /** After the last resort (another browser / a fresh Chrome). Older saved drafts do not have it. */
+  lastResortOutcome?: "" | "resolved" | "still_blocked";
+  accountContext: "" | "own_account" | "colleague_account";
+  colleagueTargetTicket: string;
+  resetAdviceAck: boolean;
+  otpStep1: "" | "resolved" | "still_missing";
+  otpStep2: "" | "resolved" | "still_missing";
+}
+
+export interface RaiseDraftSnapshot {
+  raiseFor: "self" | "other";
+  affectedTicketNoInput: string;
+  formData: RaiseIncidentFormData;
+  sapUserMode: SapUserMode;
+  sapMultiUserId: string;
+  sapMultiLockStatus: SapMultiLockStatus;
+  sapMultiAction: SapMultiAction;
+  sapSingleConfirmed: boolean;
+  connectivity?: ConnectivityDraftSnapshot | null;
+  biometric?: BiometricDraftSnapshot | null;
+  lastAnchor?: string | null;
+}
