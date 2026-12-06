@@ -22,6 +22,10 @@ const STEPS: GuideStep[] = [
       "Google Chrome History page (chrome://history) with Delete browsing data highlighted in the left list",
     imageWidth: 1813,
     imageHeight: 800,
+    base: "dark",
+    marks: [
+      { x: 2, y: 226, w: 270, h: 54 },
+    ],
     caption: (
       <>
         With <strong>Google Chrome open</strong>, press <KeyCap size="sm">Ctrl</KeyCap> +{" "}
@@ -43,13 +47,19 @@ const STEPS: GuideStep[] = [
       "Delete browsing data box with All time selected, the six boxes ticked and the Delete data button highlighted",
     imageWidth: 563,
     imageHeight: 647,
+    base: "dark",
+    marks: [
+      { x: 314, y: 61, w: 97, h: 39 },
+      { x: 19, y: 113, w: 514, h: 419, pointer: false },
+      { x: 425, y: 577, w: 122, h: 49 },
+    ],
     caption: (
       <>
         At the top choose{" "}
         <span className="rounded bg-rose-500/18 px-1.5 py-0.5 font-bold text-rose-800 dark:text-rose-300">
           All time
         </span>
-        . Every box inside the orange frame must be ticked: Browsing history, Cookies and other site
+        . Every box inside the red frame must be ticked: Browsing history, Cookies and other site
         data, Cached images and files, Download history, Site settings and Hosted app data. Do not
         tick Passwords or Autofill (they are under Show more). Then click{" "}
         <span className="rounded bg-rose-500/18 px-1.5 py-0.5 font-bold text-rose-800 dark:text-rose-300">

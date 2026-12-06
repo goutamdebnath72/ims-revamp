@@ -2,7 +2,7 @@
 
 // components/raise/guide/StepGuideModal.tsx
 //
-// A reusable pop-up that shows a picture guide: header, optional intro box (keys to press, values to copy), the steps with click-to-zoom, and an optional footer note.
+// A reusable pop-up that shows a picture guide: header, optional intro box (keys to press, values to copy), the steps (shown and zoomed by StepGallery), and an optional footer note.
 // A new guide only needs its list of GuideStep (see ChromeUninstallGuideModal.tsx): no layout code.
 
 import * as React from "react";
@@ -18,15 +18,13 @@ import {
   DialogTitle,
 } from "@/components/ui";
 import { cn } from "@/lib/cn";
-import { StepCard } from "./StepCard";
+import { StepGallery } from "./StepGallery";
 import type { GuideStep } from "./types";
-import { useStepZoom } from "./useStepZoom";
-import { ZoomPanel } from "./ZoomPanel";
 
 export interface StepGuideModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  title: string;
+  title: React.ReactNode;
   description: React.ReactNode;
   steps: GuideStep[];
   /** Icon in the header badge. */
@@ -56,16 +54,8 @@ export function StepGuideModal({
   widthClass = "w-[min(64rem,calc(100vw-1.5rem))]",
   gridClass = "grid-cols-1",
 }: StepGuideModalProps) {
-  const { zoomed, toggle, clear, isZoomed } = useStepZoom();
-
   return (
-    <DialogRoot
-      open={open}
-      onOpenChange={(next) => {
-        if (!next) clear();
-        onOpenChange(next);
-      }}
-    >
+    <DialogRoot open={open} onOpenChange={onOpenChange}>
       <DialogContent className={cn("flex max-h-[94dvh] flex-col overflow-hidden p-5 sm:p-6", widthClass)}>
         <DialogHeader className="mb-3 shrink-0">
           <div className="flex flex-wrap items-center gap-2.5">
@@ -81,20 +71,7 @@ export function StepGuideModal({
 
         {intro && <div className="mb-3.5 shrink-0">{intro}</div>}
 
-        <div className="thin-scroll min-h-0 flex-1 overflow-y-auto pr-1">
-          <ZoomPanel step={zoomed} onClose={clear} />
-          <div className={cn("grid items-start gap-4 pb-1", gridClass)}>
-            {steps.map((item) => (
-              <StepCard
-                key={item.step}
-                item={item}
-                natural={natural}
-                isZoomed={isZoomed(item)}
-                onZoom={() => toggle(item)}
-              />
-            ))}
-          </div>
-        </div>
+        <StepGallery steps={steps} natural={natural} gridClass={gridClass} />
 
         <DialogFooter className="mt-3 shrink-0 items-center justify-between gap-3 border-t border-line/60 pt-3">
           {footerNote ? (

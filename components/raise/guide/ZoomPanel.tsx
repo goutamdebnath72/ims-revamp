@@ -2,10 +2,10 @@
 
 // components/raise/guide/ZoomPanel.tsx
 //
-// The enlarged view of one step (picture + caption) that opens above the step cards.
+// The enlarged view of one step (picture + caption) that opens above the step cards. A click on the enlarged picture zooms back out (the same toggle as the picture in its card).
 
-import Image from "next/image";
 import { X } from "lucide-react";
+import { GuideImage } from "./GuideImage";
 import type { GuideStep } from "./types";
 
 export function ZoomPanel({ step, onClose }: { step: GuideStep | null; onClose: () => void }) {
@@ -25,15 +25,14 @@ export function ZoomPanel({ step, onClose }: { step: GuideStep | null; onClose: 
           Close Zoom
         </button>
       </div>
-      <div className="flex justify-center overflow-auto rounded-xl bg-slate-900 p-2">
-        <Image
-          src={step.imageSrc}
-          alt={step.imageAlt}
-          width={step.imageWidth}
-          height={step.imageHeight}
-          className="h-auto max-h-[62dvh] w-auto max-w-full rounded-lg object-contain"
-        />
-      </div>
+      <button
+        type="button"
+        onClick={onClose}
+        title="Click the picture to zoom out"
+        className="flex w-full cursor-zoom-out justify-center overflow-auto rounded-xl bg-slate-900 p-2"
+      >
+        <GuideImage step={step} fit="zoom" />
+      </button>
       <p className="mt-2.5 text-center text-xs text-slate-200">{step.caption}</p>
     </div>
   );

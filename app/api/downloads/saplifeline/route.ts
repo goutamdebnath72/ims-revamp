@@ -8,5 +8,5 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   const session = await getServerSession(authOptions);
   if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  return serveDownloadByPrefix("saplifeline", "SAPLIFELINE patch file has not been placed in public/downloads/ yet.");
+  return serveDownloadByPrefix("saplifeline", "SAPLIFELINE patch file has not been placed on the server yet. Please ask the C&IT console (PAX 42046).");
 }

@@ -219,7 +219,7 @@ Last executed cleanly on `2026-12-05` after all edits:
 ## 4. Immediate Next Steps & Remaining Modernization Backlog
 
 ### Immediate Actions Before Next Commit
-1. **Supply `SAPLIFELINE` Patch File:** Place the actual binary/archive (`saplifeline*`) in `public/downloads/` (`public/downloads` does not exist yet; `/api/downloads/saplifeline` returns a clean 404 JSON notice until added).
+1. **Downloads (done on the development Mac 2026-12-06):** the SAPLIFELINE patch (`saplifeline*`) and the two Chrome installers (`ChromeStandaloneSetup64*`, `ChromeStandaloneSetup32*`) live in the top-level `downloads/` folder (see `downloads/README.md`), NOT in `public/` and NOT in Git (public repository, large files, internal patch). They must be placed by hand on every machine that runs IMS; the routes return a clean 404 notice until then. A Vercel deployment does not have them.
 2. **Live Browser End-to-End QA on `/raise` (`http://localhost:3000/raise`):**
    - Verify `SAP PASSWORD` single/multi-user flows.
    - Verify `NETWORK`, `INTERNET`, `SAP CONNECTIVITY`, and `iLink` branches + Windows Proxy 5-step modal + vertical RJ-45 LED visual.

@@ -2,12 +2,12 @@
 
 // components/raise/guide/StepCard.tsx
 //
-// One step of a picture guide: badge + title + Zoom button, the screenshot, and the caption.
+// One step of a picture guide: badge + title + Zoom button, the screenshot, and the caption. The picture itself is a toggle: a click zooms in, a click on it again (here or in the enlarged view, ZoomPanel) zooms out.
 // natural = true shows the picture at its own aspect ratio and never larger than its real size; otherwise it sits in a fixed-height frame (good for a row of small cards).
 
-import Image from "next/image";
-import { Maximize2 } from "lucide-react";
+import { Maximize2, Minimize2 } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { GuideImage } from "./GuideImage";
 import type { GuideStep } from "./types";
 
 export function StepCard({
@@ -51,34 +51,28 @@ export function StepCard({
         <button
           type="button"
           onClick={onZoom}
-          title="Enlarge image"
+          title={isZoomed ? "Shrink image" : "Enlarge image"}
           className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-[0.75rem] font-semibold text-primary-600 hover:bg-primary-500/10 dark:text-sky-300"
         >
-          <Maximize2 className="size-3.5" />
-          Zoom
+          {isZoomed ? <Minimize2 className="size-3.5" /> : <Maximize2 className="size-3.5" />}
+          {isZoomed ? "Zoom out" : "Zoom"}
         </button>
       </div>
 
       <button
         type="button"
         onClick={onZoom}
+        title={isZoomed ? "Click the picture to zoom out" : "Click the picture to zoom in"}
         className={cn(
-          "group relative flex w-full cursor-pointer items-center justify-center overflow-hidden rounded-xl border border-slate-300/70 bg-slate-100/90 p-2 dark:border-slate-700 dark:bg-slate-900/70",
+          "group relative flex w-full items-center justify-center overflow-hidden rounded-xl border border-slate-300/70 bg-slate-100/90 p-2 dark:border-slate-700 dark:bg-slate-900/70",
+          isZoomed ? "cursor-zoom-out" : "cursor-zoom-in",
           !natural && "h-[21rem] sm:h-[23rem]"
         )}
       >
-        <Image
-          src={item.imageSrc}
-          alt={item.imageAlt}
-          width={item.imageWidth}
-          height={item.imageHeight}
-          style={natural ? { maxWidth: item.imageWidth } : undefined}
-          className={cn(
-            "rounded-md shadow-sm transition-transform duration-200 group-hover:scale-[1.02]",
-            natural
-              ? "h-auto w-full"
-              : "h-auto max-h-full w-auto max-w-full object-contain"
-          )}
+        <GuideImage
+          step={item}
+          fit={natural ? "natural" : "frame"}
+          className="transition-transform duration-200 group-hover:scale-[1.02]"
         />
       </button>
 

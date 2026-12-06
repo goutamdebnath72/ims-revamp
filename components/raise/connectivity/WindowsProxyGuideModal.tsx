@@ -19,10 +19,8 @@ import {
   WindowsKey,
 } from "@/components/ui";
 import { CopyChip } from "@/components/raise/guide/CopyChip";
-import { StepCard } from "@/components/raise/guide/StepCard";
+import { StepGallery } from "@/components/raise/guide/StepGallery";
 import type { GuideStep } from "@/components/raise/guide/types";
-import { useStepZoom } from "@/components/raise/guide/useStepZoom";
-import { ZoomPanel } from "@/components/raise/guide/ZoomPanel";
 
 const PROXY_STEPS: GuideStep[] = [
   {
@@ -34,6 +32,10 @@ const PROXY_STEPS: GuideStep[] = [
     imageAlt: "Step 1: Windows Run dialog with inetcpl.cpl typed in Open box",
     imageWidth: 564,
     imageHeight: 339,
+    marks: [
+      { x: 90, y: 161, w: 460, h: 38, pointer: false },
+      { x: 157, y: 266, w: 121, h: 43 },
+    ],
     caption: (
       <>
         Clear the Open box, type{" "}
@@ -54,6 +56,9 @@ const PROXY_STEPS: GuideStep[] = [
     imageAlt: "Step 2: Internet Properties window showing Connections tab at top",
     imageWidth: 607,
     imageHeight: 775,
+    marks: [
+      { x: 278, y: 57, w: 96, h: 28 },
+    ],
     caption: (
       <>
         Click the{" "}
@@ -73,6 +78,9 @@ const PROXY_STEPS: GuideStep[] = [
     imageAlt: "Step 3: Connections tab highlighting LAN settings button at bottom right",
     imageWidth: 603,
     imageHeight: 772,
+    marks: [
+      { x: 416, y: 567, w: 156, h: 40 },
+    ],
     caption: (
       <>
         At the bottom right, click{" "}
@@ -92,6 +100,9 @@ const PROXY_STEPS: GuideStep[] = [
     imageAlt: "Step 4: LAN Settings dialog with proxy server, port 3128, and Advanced button",
     imageWidth: 567,
     imageHeight: 501,
+    marks: [
+      { x: 425, y: 345, w: 112, h: 32 },
+    ],
     caption: (
       <>
         Tick <strong>Automatically detect</strong>,{" "}
@@ -116,6 +127,9 @@ const PROXY_STEPS: GuideStep[] = [
     imageAlt: "Step 5: Proxy Settings dialog showing Exceptions field",
     imageWidth: 595,
     imageHeight: 631,
+    marks: [
+      { x: 95, y: 455, w: 466, h: 66 },
+    ],
     caption: (
       <>
         Under{" "}
@@ -159,6 +173,10 @@ const FIREFOX_STEPS: GuideStep[] = [
       "Firefox menu opened from the three-line button at the top right, with Settings highlighted at the bottom",
     imageWidth: 441,
     imageHeight: 1002,
+    base: "dark",
+    marks: [
+      { x: 34, y: 948, w: 376, h: 44 },
+    ],
     caption: (
       <>
         Open Firefox and click the{" "}
@@ -183,6 +201,10 @@ const FIREFOX_STEPS: GuideStep[] = [
       "Firefox Settings with proxy typed in the search box and Advanced settings shown in the results",
     imageWidth: 1420,
     imageHeight: 612,
+    base: "dark",
+    marks: [
+      { x: 482, y: 444, w: 830, h: 77 },
+    ],
     caption: (
       <>
         In <strong>Find in Settings</strong> type{" "}
@@ -208,6 +230,10 @@ const FIREFOX_STEPS: GuideStep[] = [
     imageAlt: "Firefox Proxy settings card with the Configure proxy button",
     imageWidth: 1401,
     imageHeight: 534,
+    base: "dark",
+    marks: [
+      { x: 484, y: 378, w: 830, h: 109 },
+    ],
     caption: (
       <>
         Scroll to the <strong>Proxy settings</strong> card and click{" "}
@@ -228,6 +254,11 @@ const FIREFOX_STEPS: GuideStep[] = [
       "Firefox Connection Settings dialog: Manual proxy configuration, proxydc.saildsp.co.in port 3128, the No proxy for box filled with the exceptions text, and the OK button",
     imageWidth: 1127,
     imageHeight: 1258,
+    base: "dark",
+    marks: [
+      { x: 40, y: 853, w: 1066, h: 87, pointer: false },
+      { x: 815, y: 1191, w: 142, h: 48 },
+    ],
     caption: (
       <>
         Choose <strong>Manual proxy configuration</strong>. HTTP Proxy{" "}
@@ -262,34 +293,19 @@ export function WindowsProxyGuideModal({
   onOpenChange,
   initialTab = "windows",
 }: WindowsProxyGuideModalProps) {
-  const { zoomed: zoomedStep, toggle: toggleZoom, clear: clearZoom, isZoomed } = useStepZoom();
   const [tab, setTab] = React.useState<ProxyGuideTab>(initialTab);
 
   // Every time the guide is opened it starts on the tab the caller asked for.
   React.useEffect(() => {
-    if (open) {
-      setTab(initialTab);
-      clearZoom();
-    }
-  }, [open, initialTab, clearZoom]);
-
-  const zoomPanel = <ZoomPanel step={zoomedStep} onClose={clearZoom} />;
+    if (open) setTab(initialTab);
+  }, [open, initialTab]);
 
   return (
-    <DialogRoot
-      open={open}
-      onOpenChange={(nextOpen) => {
-        if (!nextOpen) clearZoom();
-        onOpenChange(nextOpen);
-      }}
-    >
+    <DialogRoot open={open} onOpenChange={onOpenChange}>
       <DialogContent className="flex max-h-[94dvh] w-[min(84rem,calc(100vw-1.5rem))] flex-col overflow-hidden p-5 sm:p-6">
         <TabsRoot
           value={tab}
-          onValueChange={(v) => {
-            setTab(v as ProxyGuideTab);
-            clearZoom();
-          }}
+          onValueChange={(v) => setTab(v as ProxyGuideTab)}
           className="flex min-h-0 flex-1 flex-col"
         >
           <DialogHeader className="mb-3 shrink-0">
@@ -366,20 +382,7 @@ export function WindowsProxyGuideModal({
               </div>
             </div>
 
-            {/* Dedicated Vertical Scroll Pane for Large Dialog Screenshots */}
-            <div className="thin-scroll min-h-0 flex-1 overflow-y-auto pr-1">
-              {zoomPanel}
-              <div className="grid grid-cols-1 gap-4 pb-1 md:grid-cols-2 lg:grid-cols-3">
-                {PROXY_STEPS.map((item) => (
-                  <StepCard
-                    key={item.step}
-                    item={item}
-                    isZoomed={isZoomed(item)}
-                    onZoom={() => toggleZoom(item)}
-                  />
-                ))}
-              </div>
-            </div>
+            <StepGallery steps={PROXY_STEPS} natural={false} gridClass="grid-cols-1 items-stretch md:grid-cols-2 lg:grid-cols-3" />
           </TabsContent>
 
           {/* ───────────── Mozilla Firefox ───────────── */}
@@ -407,25 +410,11 @@ export function WindowsProxyGuideModal({
               </div>
             </div>
 
-            <div className="thin-scroll min-h-0 flex-1 overflow-y-auto pr-1">
-              {zoomPanel}
-              <div className="grid grid-cols-1 items-start gap-4 pb-1 lg:grid-cols-2">
-                {FIREFOX_STEPS.map((item) => (
-                  <StepCard
-                    key={item.step}
-                    item={item}
-                    natural
-                    isZoomed={isZoomed(item)}
-                    onZoom={() => toggleZoom(item)}
-                    className={
-                      item.step === 4
-                        ? "lg:col-start-2 lg:row-span-3 lg:row-start-1"
-                        : undefined
-                    }
-                  />
-                ))}
-              </div>
-            </div>
+            <StepGallery
+              steps={FIREFOX_STEPS}
+              gridClass="grid-cols-1 lg:grid-cols-2"
+              cardClassName={(item) => (item.step === 4 ? "lg:col-start-2 lg:row-span-3 lg:row-start-1" : undefined)}
+            />
           </TabsContent>
         </TabsRoot>
 

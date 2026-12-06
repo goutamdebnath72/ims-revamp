@@ -3,7 +3,9 @@
 // components/login/NeuLoginCard.tsx
 //
 // The embossed round sign-in card (the circle with the SAIL logo, "SIGN IN", two fields and a Login button), and the green "Welcome Back!" side it flips to when sign-in succeeds.
-// It is ONLY the look and the small interface habits: the eye that shows the password, the Caps Lock warning, the wobble on a mistake, the spinner on the button, the flip on success.
+// It is ONLY the look and the small interface habits: the eye that shows the password, the Caps Lock warning, the wobble on a mistake, the flip.
+// THE FLIP STARTS AT THE CLICK: the moment the person presses Login the card turns over (status "submitting"), no spinner, no waiting on the front. The back says "Signing in" while the server answers; on success the tick draws itself (status "success"), on a mistake the card turns back
+// and the fields wobble (status "idle" with an error).
 // It knows nothing about NextAuth, password rules, redirects or who the user is. The page that uses it keeps the values, calls the server, and tells the card what to show through the props below.
 //
 // SIZES: nothing inside the circle has a size of its own. Every size is a multiple of --u (one 29.5th of the circle's diameter, set by .neu-card in neu-login.css), so changing only --neu-diameter (neu-login.css) makes the whole card grow or shrink in step.
@@ -13,20 +15,24 @@
 // Used by: app/login/page.tsx.
 
 import * as React from "react";
-import { Eye, EyeOff, Loader2, LockKeyhole, UserRound } from "lucide-react";
+import { Eye, EyeOff, LockKeyhole, UserRound } from "lucide-react";
 import { cx } from "./cx";
 import NeuField from "./NeuField";
 import SailLogoBadge from "./SailLogoBadge";
 import NeuTick from "./NeuTick";
 
-/** The card's timing in milliseconds, in ONE place (the CSS reads these through variables on the outer box, the pages read NEU_SUCCESS_MS).
- *  The card turns over in FLIP; the tick starts to draw as the green side comes into view (DRAW_DELAY) and takes DRAW; the pages then wait HOLD more so the finished tick is seen, and only then go on. */
+/** The card's timing in milliseconds, in ONE place (the CSS reads these through variables on the outer box, the pages read neuSuccessHoldMs).
+ *  The card turns over in FLIP, starting at the click; the tick starts to draw once the green side is half in view (HALF_TURN after the click, or at once if the server answers later than that) and takes DRAW; the pages then wait HOLD more so the finished tick is seen, and only then go on. */
 export const NEU_FLIP_MS = 700;
-export const NEU_DRAW_DELAY_MS = 350;
+export const NEU_HALF_TURN_MS = 350;
 export const NEU_DRAW_MS = 750;
 export const NEU_HOLD_MS = 100;
-/** How long a page should keep the green side on screen after sign-in succeeds, before it opens the next page: the turn, the drawing and a short hold. The drawing fills what used to be a still wait. */
-export const NEU_SUCCESS_MS = NEU_DRAW_DELAY_MS + NEU_DRAW_MS + NEU_HOLD_MS;
+
+/** How long a page should keep the green side on screen once sign-in has succeeded, before it opens the next page. `sinceClickMs` is how long ago the person pressed Login: the tick never starts before the half turn,
+ *  so a fast answer waits for the rest of it, a slow answer starts drawing at once. Then the drawing and a short hold. */
+export function neuSuccessHoldMs(sinceClickMs: number): number {
+  return Math.max(0, NEU_HALF_TURN_MS - sinceClickMs) + NEU_DRAW_MS + NEU_HOLD_MS;
+}
 
 
 export type NeuLoginStatus = "idle" | "submitting" | "success";
@@ -49,7 +55,7 @@ export interface NeuLoginCardProps {
   password: string;
   onPasswordChange: (value: string) => void;
 
-  /** idle = ready, submitting = the button spins and everything waits, success = the card flips to the green side. */
+  /** idle = ready (the front), submitting = the card has turned over and waits for the answer ("Signing in" on the back), success = the tick draws itself on the back. A change from submitting back to idle is a mistake: the card turns back. */
   status: NeuLoginStatus;
   /** What went wrong, or null. Both fields turn red while it is not null. */
   error: React.ReactNode | null;
@@ -59,8 +65,9 @@ export interface NeuLoginCardProps {
   onSubmit: () => void;
 
   submitLabel?: string;
-  submittingLabel?: string;
-  /** The green side. */
+  /** The back while the server answers (the tick has not been drawn yet). */
+  pending?: { title: string; subtitle: string; note: string };
+  /** The back once sign-in has succeeded. */
   success: { title: string; subtitle: string; note: string };
   /** Something small below the Login button (for example a "Not you?" link). */
   footer?: React.ReactNode;
@@ -84,16 +91,49 @@ export default function NeuLoginCard({
   shakeKey,
   onSubmit,
   submitLabel = "Login",
-  submittingLabel = "Signing in...",
+  pending = { title: "Signing in", subtitle: "Checking your credentials", note: "Please wait..." },
   success,
   footer,
   className,
 }: NeuLoginCardProps) {
   const [showPw, setShowPw] = React.useState(false);
   const [capsLock, setCapsLock] = React.useState(false);
-  const isSubmitting = status === "submitting";
   const isSuccess = status === "success";
+  /** The card is turned over from the click on (waiting for the answer, or signed in). */
+  const flipped = status !== "idle";
   const invalid = error !== null;
+  const formRef = React.useRef<HTMLFormElement>(null);
+
+  // The tick is drawn when sign-in has succeeded AND the green side is half in view (the answer may come before the turn is half done, or long after it).
+  const [turned, setTurned] = React.useState(false);
+  React.useEffect(() => {
+    if (!flipped) return;
+    const timer = window.setTimeout(() => setTurned(true), NEU_HALF_TURN_MS);
+    return () => {
+      window.clearTimeout(timer);
+      setTurned(false);
+    };
+  }, [flipped]);
+  const tickDrawn = isSuccess && turned;
+
+  // After a mistake the card turns back; the cursor goes to the password (it was cleared) as the front comes into view.
+  const wasFlipped = React.useRef(false);
+  React.useEffect(() => {
+    if (flipped) {
+      wasFlipped.current = true;
+      return;
+    }
+    if (!wasFlipped.current) return;
+    wasFlipped.current = false;
+    const timer = window.setTimeout(() => formRef.current?.querySelector<HTMLInputElement>("#password")?.focus(), NEU_HALF_TURN_MS);
+    return () => window.clearTimeout(timer);
+  }, [flipped]);
+
+  // A wobble that comes together with the card turning back waits until the front is half in view (otherwise it would be spent on the hidden side); a wobble without a turn (a field left empty) starts at once.
+  const [seen, setSeen] = React.useState({ status, shakeKey, late: false });
+  if (seen.status !== status || seen.shakeKey !== shakeKey) {
+    setSeen({ status, shakeKey, late: seen.status !== "idle" && status === "idle" });
+  }
 
   const handleKeyState = (e: React.KeyboardEvent<HTMLInputElement>) => {
     setCapsLock(e.getModifierState("CapsLock"));
@@ -102,21 +142,22 @@ export default function NeuLoginCard({
   return (
     <div
       className={cx("neu-card-box shrink-0", className)}
-      style={{ "--neu-flip-ms": `${NEU_FLIP_MS}ms`, "--neu-draw-delay": `${NEU_DRAW_DELAY_MS}ms`, "--neu-draw-ms": `${NEU_DRAW_MS}ms` } as React.CSSProperties}
+      style={{ "--neu-flip-ms": `${NEU_FLIP_MS}ms`, "--neu-half-turn": `${NEU_HALF_TURN_MS}ms`, "--neu-draw-ms": `${NEU_DRAW_MS}ms` } as React.CSSProperties}
     >
       <div className="neu-card">
       <div
         className={cx(
           "relative aspect-square w-full transition-transform [transition-duration:var(--neu-flip-ms)] [transform-style:preserve-3d] [transition-timing-function:cubic-bezier(0.22,1.12,0.36,1)]",
-          isSuccess && "[transform:rotateY(180deg)]"
+          flipped && "[transform:rotateY(180deg)]"
         )}
       >
         {/* Front surface: the embossed circular Sign In card */}
         <div
-          aria-hidden={isSuccess}
+          aria-hidden={flipped}
+          inert={flipped}
           className={cx(
             "neu-circle absolute inset-0 flex flex-col items-center justify-center rounded-full px-8 py-6 [backface-visibility:hidden] [-webkit-backface-visibility:hidden]",
-            isSuccess && "pointer-events-none"
+            flipped && "pointer-events-none"
           )}
         >
           <div className="flex w-full max-w-[calc(17.25*var(--u))] flex-col items-center">
@@ -126,6 +167,7 @@ export default function NeuLoginCard({
             <p className="mt-0.5 text-[length:calc(0.75*var(--u))] font-semibold tracking-wide text-ink-soft">{subtitle}</p>
 
             <form
+              ref={formRef}
               onSubmit={(event) => {
                 event.preventDefault();
                 onSubmit();
@@ -133,7 +175,7 @@ export default function NeuLoginCard({
               className="mt-4 w-full"
               noValidate
             >
-              <div key={shakeKey} className={cx("space-y-3", shakeKey > 0 && "neu-tilt")}>
+              <div key={shakeKey} className={cx("space-y-3", shakeKey > 0 && cx("neu-tilt", seen.late && "neu-tilt-late"))}>
                 {identity ?? (
                   <NeuField
                     icon={<UserRound />}
@@ -192,24 +234,17 @@ export default function NeuLoginCard({
 
               <button
                 type="submit"
-                disabled={isSubmitting || isSuccess}
+                disabled={flipped}
                 className="neu-btn flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full font-heading text-[length:calc(0.9375*var(--u))] font-bold tracking-[0.02em] text-primary-700 disabled:cursor-not-allowed disabled:opacity-60 dark:text-white"
               >
-                {isSubmitting ? (
-                  <>
-                    <Loader2 className="size-4 animate-spin" />
-                    <span>{submittingLabel}</span>
-                  </>
-                ) : (
-                  <span>{submitLabel}</span>
-                )}
+                <span>{submitLabel}</span>
               </button>
               {footer}
             </form>
           </div>
         </div>
 
-        {/* Opposite surface: flips 180deg smoothly on successful sign-in */}
+        {/* Opposite surface: the card turns over to it at the click ("Signing in"), and the tick draws itself on it when sign-in succeeds */}
         <div
           aria-live="polite"
           className="neu-circle-success absolute inset-0 flex flex-col items-center justify-center rounded-full px-10 text-center [backface-visibility:hidden] [-webkit-backface-visibility:hidden] [transform:rotateY(180deg)]"
@@ -222,20 +257,34 @@ export default function NeuLoginCard({
                 isSuccess ? "opacity-100" : "opacity-0"
               )}
             />
-            <div className={cx("neu-badge relative grid size-full place-items-center rounded-full", isSuccess && "neu-pop")}>
-              <NeuTick drawn={isSuccess} className="size-11" />
+            {/* While the answer is awaited a thin arc turns around the badge, so the back never looks idle; it fades as the tick starts to draw. */}
+            <span aria-hidden className={cx("neu-wait-arc pointer-events-none absolute text-emerald-500 transition-opacity duration-300 dark:text-emerald-400", flipped && "neu-wait-on", isSuccess ? "opacity-0" : "opacity-100")} />
+            <div className={cx("neu-badge relative grid size-full place-items-center rounded-full", flipped && "neu-pop")}>
+              <NeuTick drawn={tickDrawn} className="size-11" />
             </div>
           </div>
 
-          <h2 className="mt-5 font-heading text-[length:calc(1.65*var(--u))] font-extrabold tracking-tight text-ink">{success.title}</h2>
-          <p className="mt-1 text-[length:calc(0.95*var(--u))] font-semibold text-ink-soft">{success.subtitle}</p>
-
-          <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3.5 py-1 text-[length:calc(0.75*var(--u))] font-semibold text-emerald-700 dark:border-emerald-400/30 dark:bg-emerald-400/15 dark:text-emerald-300">
-            <span className="size-2 animate-pulse rounded-full bg-emerald-500 dark:bg-emerald-400" />
-            <span>{success.note}</span>
+          {/* The two texts sit in the same place and cross-fade, so the card does not change size when the answer comes. */}
+          <div className="mt-5 grid justify-items-center">
+            <BackText text={pending} shown={!isSuccess} />
+            <BackText text={success} shown={isSuccess} />
           </div>
         </div>
       </div>
+      </div>
+    </div>
+  );
+}
+
+/** One of the two texts of the back (title, line, small green pill). Both are laid in the same grid cell; only the shown one is visible. */
+function BackText({ text, shown }: { text: { title: string; subtitle: string; note: string }; shown: boolean }) {
+  return (
+    <div aria-hidden={!shown} className={cx("col-start-1 row-start-1 flex flex-col items-center transition-opacity duration-300", shown ? "opacity-100" : "opacity-0")}>
+      <h2 className="font-heading text-[length:calc(1.65*var(--u))] font-extrabold tracking-tight text-ink">{text.title}</h2>
+      <p className="mt-1 text-[length:calc(0.95*var(--u))] font-semibold text-ink-soft">{text.subtitle}</p>
+      <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3.5 py-1 text-[length:calc(0.75*var(--u))] font-semibold text-emerald-700 dark:border-emerald-400/30 dark:bg-emerald-400/15 dark:text-emerald-300">
+        <span className="size-2 animate-pulse rounded-full bg-emerald-500 dark:bg-emerald-400" />
+        <span>{text.note}</span>
       </div>
     </div>
   );

@@ -5,6 +5,7 @@ import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
+import ImageGuard from "@/components/ImageGuard"; // no picture or icon can be saved: right-click and drag are refused on them
 import ThemeRegistry from "./ThemeRegistry";
 import { AppProviders } from "./providers";
 import { THEME_COOKIE, THEME_INIT_SCRIPT, parseTheme } from "@/lib/theme";
@@ -42,6 +43,7 @@ export default async function RootLayout({
         )}
       </head>
       <body className="min-h-dvh font-sans antialiased">
+        <ImageGuard />
         <ThemeRegistry>
           <Suspense fallback={<div className="p-6 text-sm text-ink-soft">Loading...</div>}>
             <AppProviders session={session}>{children}</AppProviders>

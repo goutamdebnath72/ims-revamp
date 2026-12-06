@@ -332,10 +332,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="relative flex min-h-dvh">
-      <Aurora />
+      <Aurora variant="app" />
 
       {/* Desktop persistent glass sidebar */}
-      <aside className="relative z-20 hidden w-[17.25rem] shrink-0 flex-col overflow-hidden border-r border-sky-500/20 bg-gradient-to-b from-sky-50/92 via-white/90 to-cyan-50/88 shadow-[inset_-1px_0_0_rgb(255_255_255/0.8),0.5rem_0_2rem_-1rem_rgb(3_105_161/0.15)] backdrop-blur-xl lg:flex dark:border-sky-400/20 dark:bg-gradient-to-b dark:from-[#0b1f33]/96 dark:via-[#081726]/95 dark:to-[#05101b]/98 dark:shadow-[inset_-1px_0_0_rgb(56_189_248/0.12),1rem_0_2.5rem_-1rem_rgb(0_0_0/0.6)]">
+      <aside className="relative z-20 hidden w-[17.25rem] shrink-0 flex-col overflow-hidden border-r border-sky-500/20 bg-gradient-to-b from-sky-50/92 via-white/90 to-cyan-50/88 shadow-[inset_-1px_0_0_rgb(255_255_255/0.8),0.5rem_0_2rem_-1rem_rgb(3_105_161/0.15)] backdrop-blur-xl lg:flex dark:border-sky-400/20 dark:bg-gradient-to-b dark:from-[#0b1f33]/62 dark:via-[#081726]/58 dark:to-[#05101b]/62 dark:shadow-[inset_-1px_0_0_rgb(56_189_248/0.12),1rem_0_2.5rem_-1rem_rgb(0_0_0/0.6)]">
         <span
           aria-hidden
           className="pointer-events-none absolute -left-16 -top-16 size-48 rounded-full bg-sky-400 opacity-15 blur-3xl dark:opacity-25"

@@ -913,12 +913,12 @@ export function BiometricTroubleshooter({
                           <DownloadButton
                             href="/api/downloads/chrome?arch=x64"
                             label="Download Google Chrome (64-bit)"
-                            fallbackFilename="chrome-x64.exe"
+                            fallbackFilename="ChromeStandaloneSetup64.exe"
                           />
                           <DownloadButton
                             href="/api/downloads/chrome?arch=x86"
                             label="Download Google Chrome (32-bit)"
-                            fallbackFilename="chrome-x86.exe"
+                            fallbackFilename="ChromeStandaloneSetup32.exe"
                           />
                         </div>
                         <div className="mt-3">

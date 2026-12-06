@@ -2,7 +2,7 @@
 //
 // The green tick of the "Welcome Back!" side: a solid shape with two SHARP ends that is thickest at the corner and thins toward both tips (not a line of even thickness), and that DRAWS ITSELF from the short tip to the long tip.
 // The drawing is a mask: a thick stroke along the middle of the tick is revealed by its dash offset (neu-login.css, .neu-tick-reveal), so the shape appears as if written by a pen. Until `drawn` is true nothing of it shows.
-// When and how long it draws come from the CSS variables --neu-draw-delay and --neu-draw-ms, which NeuLoginCard sets from its timing constants.
+// It starts to draw when `drawn` turns true (NeuLoginCard decides when: success and the half turn passed) and takes --neu-draw-ms, which NeuLoginCard sets from its timing constants.
 // Its size is the size of the box it is given (it fills it); its colour is emerald (a lighter emerald on the dark theme).
 
 import * as React from "react";

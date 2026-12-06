@@ -2,11 +2,12 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { signIn, signOut, useSession } from "next-auth/react";
+import { signOut, useSession } from "next-auth/react";
 import toast from "react-hot-toast";
 import LoginInfoPanel from "@/components/LoginInfoPanel";
 import { Aurora, BrandMark, ThemeToggle } from "@/components/ui";
-import { NeuLoginCard, NEU_SUCCESS_MS, type NeuLoginStatus } from "@/components/login";
+import { NeuLoginCard, neuSuccessHoldMs, type NeuLoginStatus } from "@/components/login";
+import { announceSignIn, signInWithCredentials, warmSignIn } from "@/lib/directSignIn";
 import {
   TAB_AUTH_KEY,
   clearTabSession,
@@ -24,9 +25,15 @@ export default function LoginPage() {
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [isSuccess, setIsSuccess] = React.useState(false);
   const [, startNavigation] = React.useTransition();
+  // Resolved by the effect below when SessionProvider has fetched the new session (see announceSignIn).
+  const sessionKnown = React.useRef<(() => void) | null>(null);
+  React.useEffect(() => {
+    if (status === "authenticated") sessionKnown.current?.();
+  }, [status]);
 
   React.useEffect(() => {
     router.prefetch("/");
+    warmSignIn(); // the CSRF token is fetched while the person types, so the click sends only the password check
     // The timer behind the green side is deliberately NOT cleared here: the transition that opens the next page waits for it, and a transition that never ends would hold every later navigation.
   }, [router]);
 
@@ -66,28 +73,26 @@ export default function LoginPage() {
       return;
     }
 
+    // The card turns over at this very click (status "submitting"); how long ago that was decides how long the tick still has to wait for the half turn.
+    const clickedAt = performance.now();
     setIsSubmitting(true);
     setErrorMessage(null);
 
     try {
-      const result = await signIn("credentials", {
-        redirect: false,
-        ticketNo: userId.trim(),
-        password,
-      });
+      const result = await signInWithCredentials({ ticketNo: userId.trim(), password });
 
-      if (result?.error) {
+      if (result.error) {
         setPassword("");
         triggerTiltError("Invalid User ID or password.");
         setIsSubmitting(false);
-      } else if (result?.ok) {
+      } else if (result.ok) {
         markTabSessionAuthorized();
         setIsSuccess(true);
-        // The green side stays for as long as the card says (the turn, the tick drawing itself, a short hold), and the next page is loaded BEHIND it, so it appears the moment that time is up.
+        // The green side stays for as long as the card says (the rest of the half turn, the tick drawing itself, a short hold), and the next page is loaded BEHIND it, so it appears the moment that time is up.
         // The navigation to the dashboard starts at once, in parallel with the saved-draft check (a database read that takes about half a second): waiting for the check first put the whole page load (request, code, render) after it and made the dashboard late.
         // React keeps the old page (the card) on screen while a transition is open, and shows the new page when it closes. If the check finds a draft to resume, the navigation is pointed at that step before the transition closes, so the dashboard is never seen.
         // The action also waits for the check, so a slow check holds the card longer rather than flashing the wrong page.
-        const shownFor = new Promise<void>((resolve) => window.setTimeout(resolve, NEU_SUCCESS_MS));
+        const shownFor = new Promise<void>((resolve) => window.setTimeout(resolve, neuSuccessHoldMs(performance.now() - clickedAt)));
         const draftCheck = fetch("/api/raise-draft", {
           credentials: "same-origin",
         })
@@ -97,7 +102,13 @@ export default function LoginPage() {
             return body?.draft?.resumable ? "/raise?resume=1" : null;
           })
           .catch(() => null);
-        await updateSession();
+        // The session provider of this page still believes nobody is signed in: tell it to fetch the session, and wait for it (the dashboard's guard would send a person it thinks is signed out back here). A limit keeps a failed fetch from holding the card.
+        const sessionFetched = new Promise<void>((resolve) => {
+          sessionKnown.current = resolve;
+          window.setTimeout(resolve, 3000);
+        });
+        announceSignIn();
+        await sessionFetched;
         startNavigation(async () => {
           router.replace("/");
           const resumePath = await draftCheck;

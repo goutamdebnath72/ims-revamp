@@ -99,15 +99,19 @@ export function createImsUserRepository(getDb: () => Promise<ManagedDataSource>)
     const userRepo = dataSource.getRepository(entities.User);
     const ticketNo = String(row.ticketNo);
 
+    // The department and the person are two independent reads: asked together, a sign-in waits for the slower one instead of both (each is a round trip to the database).
+    const hasDepartment =
+      row.departmentCode !== null && row.departmentCode !== undefined && Number.isInteger(Number(row.departmentCode));
+    const [foundDepartment, existing] = await Promise.all([
+      hasDepartment ? deptRepo.findOne({ where: { code: Number(row.departmentCode) } }) : Promise.resolve(null),
+      findImsUser(ticketNo),
+    ]);
+
     let departmentId: string | null = null;
-    if (
-      row.departmentCode !== null &&
-      row.departmentCode !== undefined &&
-      Number.isInteger(Number(row.departmentCode))
-    ) {
+    if (hasDepartment) {
       const code = Number(row.departmentCode);
       const name = String(row.departmentName ?? code);
-      let dep: DepartmentRow | null = await deptRepo.findOne({ where: { code } });
+      let dep: DepartmentRow | null = foundDepartment;
       if (dep) {
         if (dep.name !== name) {
           await deptRepo.update({ id: dep.id }, { name });
@@ -134,7 +138,6 @@ export function createImsUserRepository(getDb: () => Promise<ManagedDataSource>)
       departmentId,
     };
 
-    const existing = await findImsUser(ticketNo);
     if (existing) {
       const changed = Object.fromEntries(
         Object.entries(profile).filter(

@@ -53,3 +53,7 @@ next-env.d.ts
 
 # local terminal session logs (written by scripts/watch-terminal.sh)
 .terminal-logs/
+
+# the installers and patch the raise page offers for download (public repository, large files, internal patch): placed by hand on each machine, see downloads/README.md
+/downloads/*
+!/downloads/README.md

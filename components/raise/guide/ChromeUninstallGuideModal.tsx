@@ -22,6 +22,10 @@ const STEPS: GuideStep[] = [
     imageAlt: "Windows Run box with appwiz.cpl typed in the Open field",
     imageWidth: 571,
     imageHeight: 345,
+    marks: [
+      { x: 92, y: 164, w: 459, h: 40, pointer: false },
+      { x: 160, y: 269, w: 122, h: 43 },
+    ],
     caption: (
       <>
         Press <WindowsKey size="sm" /> + <KeyCap size="sm">R</KeyCap> together, type{" "}
@@ -41,6 +45,9 @@ const STEPS: GuideStep[] = [
     imageAlt: "Uninstall or change a program window with Google Chrome visible in the list of installed programs",
     imageWidth: 1600,
     imageHeight: 692,
+    marks: [
+      { x: 236, y: 354, w: 1190, h: 30 },
+    ],
     caption: (
       <>
         The <strong>Uninstall or change a program</strong> window opens with the list of programs
@@ -61,6 +68,9 @@ const STEPS: GuideStep[] = [
     imageAlt: "Right-clicking Google Chrome in the programs list shows a small Uninstall option",
     imageWidth: 1390,
     imageHeight: 702,
+    marks: [
+      { x: 106, y: 395, w: 228, h: 44 },
+    ],
     caption: (
       <>
         <strong>Right-click</strong> on <strong>Google Chrome</strong> and select{" "}

@@ -59,7 +59,7 @@ interface CardVisualTheme {
 const cardThemes: Record<string, CardVisualTheme> = {
   warning: {
     surface:
-      "bg-gradient-to-br from-amber-50/90 via-white/85 to-white/95 dark:from-amber-950/65 dark:via-[#0d2236]/90 dark:to-[#071522]/95",
+      "bg-gradient-to-br from-amber-50/90 via-white/85 to-white/95 dark:from-amber-950/50 dark:via-[#0d2236]/55 dark:to-[#071522]/60",
     border:
       "border-amber-500/25 hover:border-amber-500/60 dark:border-amber-400/25 dark:hover:border-amber-400/65",
     topBeam: "via-amber-400/75",
@@ -72,7 +72,7 @@ const cardThemes: Record<string, CardVisualTheme> = {
   },
   info: {
     surface:
-      "bg-gradient-to-br from-sky-50/90 via-white/85 to-white/95 dark:from-sky-950/75 dark:via-[#0d2236]/90 dark:to-[#071522]/95",
+      "bg-gradient-to-br from-sky-50/90 via-white/85 to-white/95 dark:from-sky-950/50 dark:via-[#0d2236]/55 dark:to-[#071522]/60",
     border:
       "border-sky-500/25 hover:border-sky-500/60 dark:border-sky-400/25 dark:hover:border-sky-400/65",
     topBeam: "via-sky-400/80",
@@ -85,7 +85,7 @@ const cardThemes: Record<string, CardVisualTheme> = {
   },
   secondary: {
     surface:
-      "bg-gradient-to-br from-violet-50/90 via-white/85 to-white/95 dark:from-violet-950/65 dark:via-[#0d2236]/90 dark:to-[#071522]/95",
+      "bg-gradient-to-br from-violet-50/90 via-white/85 to-white/95 dark:from-violet-950/50 dark:via-[#0d2236]/55 dark:to-[#071522]/60",
     border:
       "border-violet-500/25 hover:border-violet-500/60 dark:border-violet-400/25 dark:hover:border-violet-400/65",
     topBeam: "via-violet-400/80",
@@ -98,7 +98,7 @@ const cardThemes: Record<string, CardVisualTheme> = {
   },
   cyan: {
     surface:
-      "bg-gradient-to-br from-cyan-50/90 via-white/85 to-white/95 dark:from-cyan-950/65 dark:via-[#0d2236]/90 dark:to-[#071522]/95",
+      "bg-gradient-to-br from-cyan-50/90 via-white/85 to-white/95 dark:from-cyan-950/50 dark:via-[#0d2236]/55 dark:to-[#071522]/60",
     border:
       "border-cyan-500/25 hover:border-cyan-500/60 dark:border-cyan-400/25 dark:hover:border-cyan-400/65",
     topBeam: "via-cyan-400/80",
@@ -111,7 +111,7 @@ const cardThemes: Record<string, CardVisualTheme> = {
   },
   rose: {
     surface:
-      "bg-gradient-to-br from-rose-50/90 via-white/85 to-white/95 dark:from-rose-950/60 dark:via-[#0d2236]/90 dark:to-[#071522]/95",
+      "bg-gradient-to-br from-rose-50/90 via-white/85 to-white/95 dark:from-rose-950/50 dark:via-[#0d2236]/55 dark:to-[#071522]/60",
     border:
       "border-rose-500/25 hover:border-rose-500/60 dark:border-rose-400/25 dark:hover:border-rose-400/65",
     topBeam: "via-rose-400/80",
@@ -124,7 +124,7 @@ const cardThemes: Record<string, CardVisualTheme> = {
   },
   primary: {
     surface:
-      "bg-gradient-to-br from-primary-50/90 via-white/85 to-white/95 dark:from-primary-950/75 dark:via-[#0d2236]/90 dark:to-[#071522]/95",
+      "bg-gradient-to-br from-primary-50/90 via-white/85 to-white/95 dark:from-primary-950/50 dark:via-[#0d2236]/55 dark:to-[#071522]/60",
     border:
       "border-primary-500/25 hover:border-primary-500/60 dark:border-primary-400/25 dark:hover:border-primary-400/65",
     topBeam: "via-primary-400/80",
@@ -137,7 +137,7 @@ const cardThemes: Record<string, CardVisualTheme> = {
   },
   success: {
     surface:
-      "bg-gradient-to-br from-emerald-50/90 via-white/85 to-white/95 dark:from-emerald-950/65 dark:via-[#0d2236]/90 dark:to-[#071522]/95",
+      "bg-gradient-to-br from-emerald-50/90 via-white/85 to-white/95 dark:from-emerald-950/50 dark:via-[#0d2236]/55 dark:to-[#071522]/60",
     border:
       "border-emerald-500/25 hover:border-emerald-500/60 dark:border-emerald-400/25 dark:hover:border-emerald-400/65",
     topBeam: "via-emerald-400/80",
@@ -150,7 +150,7 @@ const cardThemes: Record<string, CardVisualTheme> = {
   },
   default: {
     surface:
-      "bg-gradient-to-br from-slate-100/90 via-white/85 to-white/95 dark:from-slate-800/70 dark:via-[#0d2236]/90 dark:to-[#071522]/95",
+      "bg-gradient-to-br from-slate-100/90 via-white/85 to-white/95 dark:from-slate-800/50 dark:via-[#0d2236]/55 dark:to-[#071522]/60",
     border:
       "border-slate-400/30 hover:border-slate-400/65 dark:border-slate-400/25 dark:hover:border-slate-300/55",
     topBeam: "via-slate-300/60",
@@ -353,25 +353,25 @@ export default function GenericDashboard({
   > = {
     "Bar Chart": {
       surface:
-        "border-sky-500/25 bg-gradient-to-br from-sky-50/90 via-white/90 to-white/95 dark:border-sky-400/25 dark:from-sky-950/70 dark:via-[#0d2236]/92 dark:to-[#071522]/95",
+        "border-sky-500/25 bg-gradient-to-br from-sky-50/90 via-white/90 to-white/95 dark:border-sky-400/25 dark:from-sky-950/50 dark:via-[#0d2236]/55 dark:to-[#071522]/60",
       beam: "via-sky-400/80",
       glow: "bg-sky-400",
     },
     "Pie Chart": {
       surface:
-        "border-violet-500/25 bg-gradient-to-br from-violet-50/90 via-white/90 to-white/95 dark:border-violet-400/25 dark:from-violet-950/65 dark:via-[#0d2236]/92 dark:to-[#071522]/95",
+        "border-violet-500/25 bg-gradient-to-br from-violet-50/90 via-white/90 to-white/95 dark:border-violet-400/25 dark:from-violet-950/50 dark:via-[#0d2236]/55 dark:to-[#071522]/60",
       beam: "via-violet-400/80",
       glow: "bg-violet-400",
     },
     "RA card": {
       surface:
-        "border-cyan-500/25 bg-gradient-to-br from-cyan-50/90 via-white/90 to-white/95 dark:border-cyan-400/25 dark:from-cyan-950/65 dark:via-[#0d2236]/92 dark:to-[#071522]/95",
+        "border-cyan-500/25 bg-gradient-to-br from-cyan-50/90 via-white/90 to-white/95 dark:border-cyan-400/25 dark:from-cyan-950/50 dark:via-[#0d2236]/55 dark:to-[#071522]/60",
       beam: "via-cyan-400/80",
       glow: "bg-cyan-400",
     },
     "TA card": {
       surface:
-        "border-amber-500/25 bg-gradient-to-br from-amber-50/90 via-white/90 to-white/95 dark:border-amber-400/25 dark:from-amber-950/60 dark:via-[#0d2236]/92 dark:to-[#071522]/95",
+        "border-amber-500/25 bg-gradient-to-br from-amber-50/90 via-white/90 to-white/95 dark:border-amber-400/25 dark:from-amber-950/50 dark:via-[#0d2236]/55 dark:to-[#071522]/60",
       beam: "via-amber-400/80",
       glow: "bg-amber-400",
     },
