@@ -101,20 +101,7 @@ export function LanPortVisual() {
                   {/* Vertical socket + right-exiting attached cable */}
                   <div className="flex shrink-0 items-center">
                     <div className="relative flex h-11 w-9 items-center justify-end rounded border border-slate-400 bg-slate-900 pr-0.5 shadow-inner">
-                      {/* Two tiny round LEDs stacked vertically on left side: Green UP, Amber DOWN */}
-                      <span
-                        aria-label={
-                          isHealthy
-                            ? "Green link light fixed"
-                            : "Green link light off"
-                        }
-                        className={cn(
-                          "absolute top-2 left-1.5 size-1.5 rounded-full transition",
-                          isHealthy
-                            ? "bg-emerald-400 shadow-[0_0_6px_#22c55e]"
-                            : "bg-slate-600"
-                        )}
-                      />
+                      {/* Two tiny round LEDs stacked vertically on the left side: Amber BLINKING on top, Green FIXED below (the usual pair; a few PCs differ, see the legend) */}
                       <span
                         aria-label={
                           isHealthy
@@ -122,9 +109,22 @@ export function LanPortVisual() {
                             : "Amber activity light off"
                         }
                         className={cn(
-                          "absolute bottom-2 left-1.5 size-1.5 rounded-full transition",
+                          "absolute top-2 left-1.5 size-1.5 rounded-full transition",
                           isHealthy
                             ? "nic-amber-led bg-amber-400 shadow-[0_0_6px_#f59e0b]"
+                            : "bg-slate-600"
+                        )}
+                      />
+                      <span
+                        aria-label={
+                          isHealthy
+                            ? "Green link light fixed"
+                            : "Green link light off"
+                        }
+                        className={cn(
+                          "absolute bottom-2 left-1.5 size-1.5 rounded-full transition",
+                          isHealthy
+                            ? "bg-emerald-400 shadow-[0_0_6px_#22c55e]"
                             : "bg-slate-600"
                         )}
                       />
@@ -142,7 +142,7 @@ export function LanPortVisual() {
                     </span>
                     <span className="text-[0.5625rem] text-slate-300">
                       {isHealthy
-                        ? "Up: Green solid · Down: Amber blink"
+                        ? "Top: Amber blink · Bottom: Green solid"
                         : "Both LEDs unlit / dead"}
                     </span>
                     <span className="mt-0.5 font-mono text-[0.5rem] text-sky-300">
@@ -184,41 +184,41 @@ export function LanPortVisual() {
             <div className="mt-3 flex items-center justify-center py-1">
               <div className="flex items-center">
                 <div className="relative flex h-36 w-32 items-center justify-between rounded-lg border-2 border-slate-500 bg-gradient-to-r from-slate-700 to-slate-800 py-2.5 pr-2 pl-2.5 shadow-inner">
-                  {/* Left vertical column: Green LED UP, Amber LED DOWN */}
+                  {/* Left vertical column: Amber LED (blinks) on TOP, Green LED (fixed) at the BOTTOM */}
                   <div className="flex h-full flex-col items-center justify-between py-2">
                     <div className="flex flex-col items-center gap-1">
                       <span
                         aria-label={
                           isHealthy
-                            ? "Green link light glowing fixed at top"
-                            : "Green link light off at top"
-                        }
-                        className={cn(
-                          "inline-block size-3.5 rounded-full border border-black/40 transition-all",
-                          isHealthy
-                            ? "bg-emerald-400 shadow-[0_0_12px_3px_rgba(34,197,94,0.85)]"
-                            : "bg-slate-900/90"
-                        )}
-                      />
-                      <span className="font-mono text-[0.5625rem] font-bold text-emerald-300">
-                        {isHealthy ? "FIXED" : "OFF"}
-                      </span>
-                    </div>
-
-                    <div className="flex flex-col items-center gap-1">
-                      <span className="font-mono text-[0.5625rem] font-bold text-amber-300">
-                        {isHealthy ? "BLINK" : "OFF"}
-                      </span>
-                      <span
-                        aria-label={
-                          isHealthy
-                            ? "Amber activity light blinking at bottom"
-                            : "Amber activity light off at bottom"
+                            ? "Amber activity light blinking at top"
+                            : "Amber activity light off at top"
                         }
                         className={cn(
                           "inline-block size-3.5 rounded-full border border-black/40 transition-all",
                           isHealthy
                             ? "nic-amber-led bg-amber-400 shadow-[0_0_12px_3px_rgba(245,158,11,0.85)]"
+                            : "bg-slate-900/90"
+                        )}
+                      />
+                      <span className="font-mono text-[0.5625rem] font-bold text-amber-300">
+                        {isHealthy ? "BLINK" : "OFF"}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-col items-center gap-1">
+                      <span className="font-mono text-[0.5625rem] font-bold text-emerald-300">
+                        {isHealthy ? "FIXED" : "OFF"}
+                      </span>
+                      <span
+                        aria-label={
+                          isHealthy
+                            ? "Green link light glowing fixed at bottom"
+                            : "Green link light off at bottom"
+                        }
+                        className={cn(
+                          "inline-block size-3.5 rounded-full border border-black/40 transition-all",
+                          isHealthy
+                            ? "bg-emerald-400 shadow-[0_0_12px_3px_rgba(34,197,94,0.85)]"
                             : "bg-slate-900/90"
                         )}
                       />
@@ -257,24 +257,30 @@ export function LanPortVisual() {
 
             {/* Clear legend bullets */}
             <div className="mt-2 space-y-1.5 rounded-lg bg-slate-950/60 p-2.5 text-[0.75rem]">
-              <div className="flex items-center gap-2">
-                <span className="inline-block size-2.5 shrink-0 rounded-full bg-emerald-400 shadow-[0_0_8px_#22c55e]" />
-                <span>
-                  <strong className="text-emerald-300">
-                    Green Light (Up):
-                  </strong>{" "}
-                  Stays <strong>fixed (steady)</strong> continuously.
-                </span>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="nic-amber-led inline-block size-2.5 shrink-0 rounded-full bg-amber-400 shadow-[0_0_8px_#f59e0b]" />
+              <div className="flex items-start gap-2">
+                <span className="nic-amber-led mt-1 inline-block size-2.5 shrink-0 rounded-full bg-amber-400 shadow-[0_0_8px_#f59e0b]" />
                 <span>
                   <strong className="text-amber-300">
-                    Amber / Orange (Down):
+                    Amber / Orange (Top):
                   </strong>{" "}
                   <strong>Blinks</strong> repeatedly for data activity.
                 </span>
               </div>
+              <div className="flex items-start gap-2">
+                <span className="mt-1 inline-block size-2.5 shrink-0 rounded-full bg-emerald-400 shadow-[0_0_8px_#22c55e]" />
+                <span>
+                  <strong className="text-emerald-300">
+                    Green Light (Bottom):
+                  </strong>{" "}
+                  Stays <strong>fixed (steady)</strong> continuously.
+                </span>
+              </div>
+              <p className="text-[0.6875rem] text-slate-300">
+                On a few PCs the colours differ (green may blink and orange stay
+                fixed, or other colours). What always holds:{" "}
+                <strong>one light at the top, one at the bottom</strong>, and{" "}
+                <strong>one stays fixed while the other blinks</strong>.
+              </p>
               <p className="border-t border-slate-800 pt-1.5 text-[0.6875rem] text-slate-300">
                 Most PCs have only <strong>1 LAN port</strong>. Only if yours is
                 one of the very few PCs with <strong>2 LAN cards</strong>,

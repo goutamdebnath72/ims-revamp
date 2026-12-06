@@ -495,7 +495,7 @@ export function NetworkTroubleshooter({
             "=== Guided Connectivity Self-Check (Sequential Log) ===",
             step1Line,
             "2. PC Restart & 30s Wait: Performed — no service restored after reboot.",
-            "3. Rear LAN Port LEDs: Confirmed Green (Fixed) & Amber (Blinking) glowing properly.",
+            "3. Rear LAN Port LEDs: Confirmed one light fixed and the other blinking (usually Amber blinking, Green fixed) - glowing properly.",
             "4. 10-Min Wait & Second Restart: Performed — still offline (C&IT Console PAX 42046 notified; forward to Network Team).",
           ],
         };
@@ -1221,8 +1221,8 @@ export function NetworkTroubleshooter({
                           Lights NOT Glowing / Dead
                         </span>
                         <span className="block text-[0.7rem] text-ink-soft">
-                          Fixed Green or Blinking Amber is missing (even after
-                          reseating cable)
+                          The fixed light or the blinking light is missing (even
+                          after reseating cable)
                         </span>
                       </button>
 
@@ -1240,7 +1240,7 @@ export function NetworkTroubleshooter({
                           Both Lights Glowing Properly
                         </span>
                         <span className="block text-[0.7rem] text-ink-soft">
-                          Green is fixed steady AND Amber/Orange is blinking
+                          One light is fixed steady AND the other is blinking (usually Amber/Orange blinks, Green fixed)
                         </span>
                       </button>
                     </div>
@@ -1295,7 +1295,7 @@ export function NetworkTroubleshooter({
                           Restart Again
                         </p>
                         <p className="mt-0.5 text-ink-soft">
-                          Fixed Green + Blinking Amber confirms your LAN port is
+                          One fixed light + one blinking light confirms your LAN port is
                           receiving signal cleanly. In most such cases,{" "}
                           <code>10.141.x.x</code> connectivity restores within{" "}
                           <strong>10 minutes</strong> after one more PC restart.
