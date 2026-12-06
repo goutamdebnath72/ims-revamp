@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import Image from "next/image";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
 import {
@@ -20,10 +19,13 @@ import {
 import { SettingsContext } from "@/context/SettingsContext";
 import { useLoading } from "@/context/LoadingContext";
 import { SearchContext } from "@/context/SearchContext";
+import { AVATAR_ENDPOINT } from "dsp-shared/avatarPicture";
+import { isOutsideAccount } from "dsp-shared/outsideAccounts";
 import { getCurrentShift } from "@/lib/date-helpers";
 import { cn } from "@/lib/cn";
 import { clearServerRestartPass, clearTabSession } from "@/lib/tabSession";
 import {
+  AccountMenu,
   Aurora,
   Badge,
   BrandMark,
@@ -31,12 +33,8 @@ import {
   DialogContent,
   DialogRoot,
   DialogTitle,
-  DropdownMenu,
-  DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-  ThemeToggle,
+  HeaderActions,
   Tooltip,
 } from "@/components/ui";
 
@@ -225,10 +223,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     return pathname === href;
   };
 
-  const usesSailPhotoAvatar =
-    user.role !== undefined &&
-    ["admin", "sys_admin", "standard"].includes(user.role);
-
   const roleLabel =
     (user.role && ROLE_DISPLAY[user.role]) || "Authorized User";
 
@@ -335,7 +329,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <Aurora variant="app" />
 
       {/* Desktop persistent glass sidebar */}
-      <aside className="relative z-20 hidden w-[17.25rem] shrink-0 flex-col overflow-hidden border-r border-sky-500/20 bg-gradient-to-b from-sky-50/92 via-white/90 to-cyan-50/88 shadow-[inset_-1px_0_0_rgb(255_255_255/0.8),0.5rem_0_2rem_-1rem_rgb(3_105_161/0.15)] backdrop-blur-xl lg:flex dark:border-sky-400/20 dark:bg-gradient-to-b dark:from-[#0b1f33]/62 dark:via-[#081726]/58 dark:to-[#05101b]/62 dark:shadow-[inset_-1px_0_0_rgb(56_189_248/0.12),1rem_0_2.5rem_-1rem_rgb(0_0_0/0.6)]">
+      <aside className="relative z-20 hidden w-[var(--app-sidebar-w)] shrink-0 flex-col overflow-hidden border-r border-sky-500/20 bg-gradient-to-b from-sky-50/92 via-white/90 to-cyan-50/88 shadow-[inset_-1px_0_0_rgb(255_255_255/0.8),0.5rem_0_2rem_-1rem_rgb(3_105_161/0.15)] backdrop-blur-xl lg:flex dark:border-sky-400/20 dark:bg-gradient-to-b dark:from-[#0b1f33]/62 dark:via-[#081726]/58 dark:to-[#05101b]/62 dark:shadow-[inset_-1px_0_0_rgb(56_189_248/0.12),1rem_0_2.5rem_-1rem_rgb(0_0_0/0.6)]">
         <span
           aria-hidden
           className="pointer-events-none absolute -left-16 -top-16 size-48 rounded-full bg-sky-400 opacity-15 blur-3xl dark:opacity-25"
@@ -344,7 +338,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           aria-hidden
           className="pointer-events-none absolute inset-y-8 -right-px w-px bg-gradient-to-b from-transparent via-sky-400/50 to-transparent"
         />
-        <div className="relative flex h-[4.5rem] items-center border-b border-sky-500/15 px-5 dark:border-sky-400/15">
+        <div className="relative flex h-[var(--app-header-h)] items-center border-b border-sky-500/15 px-5 dark:border-sky-400/15">
           <BrandMark title="IMS" subtitle="Durgapur Steel Plant" />
         </div>
         <div className="thin-scroll relative flex-1 overflow-y-auto">
@@ -356,11 +350,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       {/* Mobile slide-over drawer */}
       <DialogRoot open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
         <DialogContent
-          className="!left-0 !top-0 flex !h-dvh !max-h-dvh !w-[17.25rem] flex-col !translate-x-0 !translate-y-0 !rounded-none !rounded-r-3xl !p-0 bg-gradient-to-b from-sky-50/95 via-white/95 to-cyan-50/92 dark:from-[#0b1f33]/98 dark:via-[#081726]/98 dark:to-[#05101b]"
+          className="!left-0 !top-0 flex !h-dvh !max-h-dvh !w-[var(--app-sidebar-w)] flex-col !translate-x-0 !translate-y-0 !rounded-none !rounded-r-3xl !p-0 bg-gradient-to-b from-sky-50/95 via-white/95 to-cyan-50/92 dark:from-[#0b1f33]/98 dark:via-[#081726]/98 dark:to-[#05101b]"
           showClose
         >
           <DialogTitle className="sr-only">Navigation Menu</DialogTitle>
-          <div className="flex h-[4.5rem] items-center border-b border-sky-500/15 px-5 dark:border-sky-400/15">
+          <div className="flex h-[var(--app-header-h)] items-center border-b border-sky-500/15 px-5 dark:border-sky-400/15">
             <BrandMark title="IMS" subtitle="Durgapur Steel Plant" />
           </div>
           <div className="thin-scroll flex-1 overflow-y-auto">
@@ -372,7 +366,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
       {/* Main workspace column */}
       <div className="relative z-10 flex min-w-0 flex-1 flex-col">
-        <header className="glass sticky top-0 z-20 flex h-[4.5rem] items-center justify-between gap-3 rounded-none border-x-0 border-t-0 px-4 sm:px-6 lg:px-8">
+        <header className="glass sticky top-0 z-20 flex h-[var(--app-header-h)] items-center justify-between gap-3 rounded-none border-x-0 border-t-0 pl-4 pr-[var(--app-header-pr)] sm:pl-6 lg:pl-8">
           {isLoading && (
             <div className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 overflow-hidden bg-primary-500/20">
               <div className="h-full w-1/2 animate-[sweep_1.2s_ease-in-out_infinite] bg-gradient-to-r from-transparent via-primary-500 to-transparent" />
@@ -407,100 +401,34 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-3.5 sm:gap-4">
-            <ThemeToggle variant="vivid" />
-
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button
-                  type="button"
-                  className="press flex h-11 cursor-pointer items-center justify-between gap-3 rounded-2xl border border-sky-500/25 bg-white/85 pl-1.5 pr-3.5 text-left shadow-[0_1px_0_rgb(255_255_255/0.9)_inset,0_0.35rem_1rem_-0.4rem_rgb(3_105_161/0.18)] backdrop-blur-md transition hover:border-primary-500/50 hover:bg-white focus-visible:outline-2 focus-visible:outline-primary-500 sm:min-w-[13.5rem] sm:pl-2 sm:pr-4 dark:border-sky-400/25 dark:bg-gradient-to-r dark:from-sky-950/75 dark:to-[#0b1f33]/90 dark:shadow-[0_1px_0_rgb(255_255_255/0.1)_inset,0_0.5rem_1.25rem_-0.4rem_rgb(0_0_0/0.55)] dark:hover:border-sky-400/55"
-                >
-                  <div className="flex min-w-0 items-center gap-3">
-                    {usesSailPhotoAvatar ? (
-                      <span className="size-8 shrink-0 overflow-hidden rounded-xl border border-line bg-white">
-                        <Image
-                          src="/purple_more_thicker.png"
-                          alt={user.name || "User"}
-                          width={40}
-                          height={40}
-                          className="size-full object-cover"
-                        />
-                      </span>
-                    ) : (
-                      <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-primary-400 to-primary-700 font-heading text-base font-bold text-white">
-                        {user.name ? user.name.charAt(0).toUpperCase() : "?"}
-                      </span>
-                    )}
-                    <span className="hidden max-w-[14rem] sm:block">
-                      <span className="block truncate text-[0.6875rem] font-medium leading-tight text-ink-soft">
-                        Welcome
-                      </span>
-                      <span className="block truncate text-[0.875rem] font-semibold leading-tight text-ink">
-                        {user.name?.toUpperCase()}
-                      </span>
-                    </span>
-                  </div>
-                  <ChevronDown className="size-4 shrink-0 text-ink-soft" />
-                </button>
-              </DropdownMenuTrigger>
-
-              <DropdownMenuContent className="w-64">
-                <div className="border-b border-line px-3 pb-2.5 pt-1.5">
-                  <p className="truncate text-sm font-semibold text-ink">
-                    {user.name || "Employee"}
-                  </p>
-                  {user.ticketNo && (
-                    <p className="font-mono text-xs text-ink-soft">
-                      Ticket {user.ticketNo}
-                    </p>
-                  )}
-                </div>
-
-                <Tooltip content={spellCheckTooltipContent} side="left">
-                  <DropdownMenuItem
-                    onSelect={(e) => {
-                      e.preventDefault();
-                      toggleSpellcheck();
-                    }}
-                    className="mt-1 justify-between"
-                  >
-                    <span className="flex items-center gap-2.5">
-                      <SpellCheck className="size-4 text-ink-soft" />
-                      Spell Check
-                    </span>
-                    <span
-                      role="switch"
-                      aria-checked={isSpellcheckEnabled}
-                      className={cn(
-                        "inline-flex h-5 w-9 items-center rounded-full p-0.5 transition-colors",
-                        isSpellcheckEnabled
-                          ? "bg-primary-600"
-                          : "bg-neutral-400/50"
-                      )}
-                    >
-                      <span
-                        className={cn(
-                          "size-4 rounded-full bg-white shadow transition-transform",
-                          isSpellcheckEnabled && "translate-x-4"
-                        )}
-                      />
-                    </span>
-                  </DropdownMenuItem>
-                </Tooltip>
-
-                <DropdownMenuSeparator />
-
+          <HeaderActions>
+            <AccountMenu name={user.name} ticketNo={user.ticketNo} pictureEndpoint={isOutsideAccount(user) ? null : AVATAR_ENDPOINT} onSignOut={logout}>
+              <Tooltip content={spellCheckTooltipContent} side="left">
                 <DropdownMenuItem
-                  onSelect={logout}
-                  className="text-red-600 dark:text-red-300 data-[highlighted]:bg-red-500/10 data-[highlighted]:text-red-700 dark:data-[highlighted]:text-red-200"
+                  onSelect={(e) => {
+                    e.preventDefault();
+                    toggleSpellcheck();
+                  }}
+                  className="justify-between"
                 >
-                  <LogOut className="size-4" />
-                  Logout
+                  <span className="flex items-center gap-2.5">
+                    <SpellCheck className="size-4 text-ink-soft" />
+                    Spell Check
+                  </span>
+                  <span
+                    role="switch"
+                    aria-checked={isSpellcheckEnabled}
+                    className={cn(
+                      "inline-flex h-5 w-9 items-center rounded-full p-0.5 transition-colors",
+                      isSpellcheckEnabled ? "bg-primary-600" : "bg-neutral-400/50"
+                    )}
+                  >
+                    <span className={cn("size-4 rounded-full bg-white shadow transition-transform", isSpellcheckEnabled && "translate-x-4")} />
+                  </span>
                 </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
+              </Tooltip>
+            </AccountMenu>
+          </HeaderActions>
         </header>
 
         <main className="mx-auto w-full max-w-[84rem] flex-1 px-4 py-6 sm:px-6 lg:px-8">

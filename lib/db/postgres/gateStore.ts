@@ -5,6 +5,7 @@
 
 import { DateTime } from "luxon";
 import type { CodeStore } from "dsp-shared/gateCodes";
+import { rowsOf } from "dsp-shared/queryRows";
 import { newId } from "../transformers";
 import type { ManagedDataSource } from "./dataSource";
 
@@ -22,7 +23,8 @@ export function createPostgresCodeStore(getDb: () => Promise<ManagedDataSource>)
     async consume(codeHash, now) {
       const { dataSource, schema } = await getDb();
       const nowUtc = now.toUTC().toJSDate();
-      const rows = (await dataSource.query(
+      // TypeORM answers an UPDATE ... RETURNING with [rows, count]; rowsOf() reads it either way (reading it as plain rows made every code "used or expired")
+      const rows = rowsOf<{ ticket_no: string }>(await dataSource.query(
         `UPDATE ${schema}.gate_codes
             SET used_at = $2
           WHERE code_hash = $1
@@ -30,7 +32,7 @@ export function createPostgresCodeStore(getDb: () => Promise<ManagedDataSource>)
             AND expires_at > $2
           RETURNING ticket_no`,
         [codeHash, nowUtc]
-      )) as Array<{ ticket_no: string }>;
+      ));
       return rows[0]?.ticket_no ?? null;
     },
 

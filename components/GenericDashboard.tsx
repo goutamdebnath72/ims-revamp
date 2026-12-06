@@ -17,6 +17,7 @@ import {
 import { DashboardFilterContext } from "@/context/DashboardFilterContext";
 import type { IncidentDTO } from "@/lib/types";
 import { cn } from "@/lib/cn";
+import { DARK_BEAM, DARK_CARD, DARK_CARD_HOVER, DARK_GLOW } from "@/components/ui/surface";
 import StatusChart, { type StatusDatum } from "./StatusChart";
 import PriorityChart, { type PriorityDatum } from "./PriorityChart";
 import RecentIncidentsCard from "./RecentIncidentsCard";
@@ -59,11 +60,11 @@ interface CardVisualTheme {
 const cardThemes: Record<string, CardVisualTheme> = {
   warning: {
     surface:
-      "bg-gradient-to-br from-amber-50/90 via-white/85 to-white/95 dark:from-amber-950/50 dark:via-[#0d2236]/55 dark:to-[#071522]/60",
+      "bg-gradient-to-br from-amber-50/90 via-white/85 to-white/95",
     border:
-      "border-amber-500/25 hover:border-amber-500/60 dark:border-amber-400/25 dark:hover:border-amber-400/65",
+      "border-amber-500/25 hover:border-amber-500/60",
     topBeam: "via-amber-400/75",
-    glow: "bg-amber-400",
+    glow: "bg-amber-400 dark:bg-amber-500",
     iconBox:
       "bg-amber-500/15 text-amber-700 ring-amber-500/35 dark:bg-amber-400/20 dark:text-amber-300 dark:ring-amber-400/40",
     valueText: "text-amber-700 dark:text-amber-300",
@@ -72,11 +73,11 @@ const cardThemes: Record<string, CardVisualTheme> = {
   },
   info: {
     surface:
-      "bg-gradient-to-br from-sky-50/90 via-white/85 to-white/95 dark:from-sky-950/50 dark:via-[#0d2236]/55 dark:to-[#071522]/60",
+      "bg-gradient-to-br from-sky-50/90 via-white/85 to-white/95",
     border:
-      "border-sky-500/25 hover:border-sky-500/60 dark:border-sky-400/25 dark:hover:border-sky-400/65",
+      "border-sky-500/25 hover:border-sky-500/60",
     topBeam: "via-sky-400/80",
-    glow: "bg-sky-400",
+    glow: "bg-sky-400 dark:bg-sky-500",
     iconBox:
       "bg-sky-500/15 text-sky-700 ring-sky-500/35 dark:bg-sky-400/20 dark:text-sky-300 dark:ring-sky-400/40",
     valueText: "text-sky-700 dark:text-sky-300",
@@ -85,11 +86,11 @@ const cardThemes: Record<string, CardVisualTheme> = {
   },
   secondary: {
     surface:
-      "bg-gradient-to-br from-violet-50/90 via-white/85 to-white/95 dark:from-violet-950/50 dark:via-[#0d2236]/55 dark:to-[#071522]/60",
+      "bg-gradient-to-br from-violet-50/90 via-white/85 to-white/95",
     border:
-      "border-violet-500/25 hover:border-violet-500/60 dark:border-violet-400/25 dark:hover:border-violet-400/65",
+      "border-violet-500/25 hover:border-violet-500/60",
     topBeam: "via-violet-400/80",
-    glow: "bg-violet-400",
+    glow: "bg-violet-400 dark:bg-violet-500",
     iconBox:
       "bg-violet-500/15 text-violet-700 ring-violet-500/35 dark:bg-violet-400/20 dark:text-violet-300 dark:ring-violet-400/40",
     valueText: "text-violet-700 dark:text-violet-300",
@@ -98,11 +99,11 @@ const cardThemes: Record<string, CardVisualTheme> = {
   },
   cyan: {
     surface:
-      "bg-gradient-to-br from-cyan-50/90 via-white/85 to-white/95 dark:from-cyan-950/50 dark:via-[#0d2236]/55 dark:to-[#071522]/60",
+      "bg-gradient-to-br from-cyan-50/90 via-white/85 to-white/95",
     border:
-      "border-cyan-500/25 hover:border-cyan-500/60 dark:border-cyan-400/25 dark:hover:border-cyan-400/65",
+      "border-cyan-500/25 hover:border-cyan-500/60",
     topBeam: "via-cyan-400/80",
-    glow: "bg-cyan-400",
+    glow: "bg-cyan-400 dark:bg-cyan-500",
     iconBox:
       "bg-cyan-500/15 text-cyan-700 ring-cyan-500/35 dark:bg-cyan-400/20 dark:text-cyan-300 dark:ring-cyan-400/40",
     valueText: "text-cyan-700 dark:text-cyan-300",
@@ -111,11 +112,11 @@ const cardThemes: Record<string, CardVisualTheme> = {
   },
   rose: {
     surface:
-      "bg-gradient-to-br from-rose-50/90 via-white/85 to-white/95 dark:from-rose-950/50 dark:via-[#0d2236]/55 dark:to-[#071522]/60",
+      "bg-gradient-to-br from-rose-50/90 via-white/85 to-white/95",
     border:
-      "border-rose-500/25 hover:border-rose-500/60 dark:border-rose-400/25 dark:hover:border-rose-400/65",
+      "border-rose-500/25 hover:border-rose-500/60",
     topBeam: "via-rose-400/80",
-    glow: "bg-rose-400",
+    glow: "bg-rose-400 dark:bg-rose-500",
     iconBox:
       "bg-rose-500/15 text-rose-700 ring-rose-500/35 dark:bg-rose-400/20 dark:text-rose-300 dark:ring-rose-400/40",
     valueText: "text-rose-700 dark:text-rose-300",
@@ -124,11 +125,11 @@ const cardThemes: Record<string, CardVisualTheme> = {
   },
   primary: {
     surface:
-      "bg-gradient-to-br from-primary-50/90 via-white/85 to-white/95 dark:from-primary-950/50 dark:via-[#0d2236]/55 dark:to-[#071522]/60",
+      "bg-gradient-to-br from-primary-50/90 via-white/85 to-white/95",
     border:
-      "border-primary-500/25 hover:border-primary-500/60 dark:border-primary-400/25 dark:hover:border-primary-400/65",
+      "border-primary-500/25 hover:border-primary-500/60",
     topBeam: "via-primary-400/80",
-    glow: "bg-primary-400",
+    glow: "bg-primary-400 dark:bg-primary-500",
     iconBox:
       "bg-primary-500/15 text-primary-700 ring-primary-500/35 dark:bg-primary-400/20 dark:text-primary-300 dark:ring-primary-400/40",
     valueText: "text-primary-700 dark:text-primary-300",
@@ -137,11 +138,11 @@ const cardThemes: Record<string, CardVisualTheme> = {
   },
   success: {
     surface:
-      "bg-gradient-to-br from-emerald-50/90 via-white/85 to-white/95 dark:from-emerald-950/50 dark:via-[#0d2236]/55 dark:to-[#071522]/60",
+      "bg-gradient-to-br from-emerald-50/90 via-white/85 to-white/95",
     border:
-      "border-emerald-500/25 hover:border-emerald-500/60 dark:border-emerald-400/25 dark:hover:border-emerald-400/65",
+      "border-emerald-500/25 hover:border-emerald-500/60",
     topBeam: "via-emerald-400/80",
-    glow: "bg-emerald-400",
+    glow: "bg-emerald-400 dark:bg-emerald-500",
     iconBox:
       "bg-emerald-500/15 text-emerald-700 ring-emerald-500/35 dark:bg-emerald-400/20 dark:text-emerald-300 dark:ring-emerald-400/40",
     valueText: "text-emerald-700 dark:text-emerald-300",
@@ -150,11 +151,11 @@ const cardThemes: Record<string, CardVisualTheme> = {
   },
   default: {
     surface:
-      "bg-gradient-to-br from-slate-100/90 via-white/85 to-white/95 dark:from-slate-800/50 dark:via-[#0d2236]/55 dark:to-[#071522]/60",
+      "bg-gradient-to-br from-slate-100/90 via-white/85 to-white/95",
     border:
-      "border-slate-400/30 hover:border-slate-400/65 dark:border-slate-400/25 dark:hover:border-slate-300/55",
+      "border-slate-400/30 hover:border-slate-400/65",
     topBeam: "via-slate-300/60",
-    glow: "bg-slate-400",
+    glow: "bg-slate-400 dark:bg-slate-500",
     iconBox:
       "bg-slate-500/15 text-slate-700 ring-slate-400/35 dark:bg-slate-400/20 dark:text-slate-200 dark:ring-slate-400/40",
     valueText: "text-slate-700 dark:text-slate-200",
@@ -200,7 +201,8 @@ function StatCard({
       className={cn(
         "press group relative flex min-h-[8.5rem] w-full cursor-pointer flex-col justify-between gap-2 overflow-hidden rounded-[1.5rem] border p-3.5 text-left backdrop-blur-xl transition-all duration-200 hover:-translate-y-1 sm:px-4 sm:py-3.5",
         "shadow-[0_1px_0_rgb(255_255_255/0.85)_inset,0_1.1rem_2.5rem_-1rem_rgb(3_105_161/0.22)]",
-        "dark:shadow-[0_1px_0_rgb(255_255_255/0.12)_inset,0_1.35rem_3rem_-1rem_rgb(0_0_0/0.75)]",
+        DARK_CARD,
+        DARK_CARD_HOVER,
         theme.surface,
         theme.border
       )}
@@ -209,6 +211,7 @@ function StatCard({
         aria-hidden
         className={cn(
           "pointer-events-none absolute inset-x-6 -top-px h-px bg-gradient-to-r from-transparent to-transparent",
+          DARK_BEAM,
           theme.topBeam
         )}
       />
@@ -216,7 +219,8 @@ function StatCard({
       <span
         aria-hidden
         className={cn(
-          "pointer-events-none absolute -right-10 -top-10 size-32 rounded-full opacity-25 blur-2xl transition-opacity duration-300 group-hover:opacity-45 dark:opacity-35 dark:group-hover:opacity-55",
+          "pointer-events-none absolute -right-10 -top-10 size-32 rounded-full opacity-25 blur-2xl transition-opacity duration-300 group-hover:opacity-45",
+          DARK_GLOW,
           theme.glow
         )}
       />
@@ -353,27 +357,27 @@ export default function GenericDashboard({
   > = {
     "Bar Chart": {
       surface:
-        "border-sky-500/25 bg-gradient-to-br from-sky-50/90 via-white/90 to-white/95 dark:border-sky-400/25 dark:from-sky-950/50 dark:via-[#0d2236]/55 dark:to-[#071522]/60",
+        "border-sky-500/25 bg-gradient-to-br from-sky-50/90 via-white/90 to-white/95",
       beam: "via-sky-400/80",
-      glow: "bg-sky-400",
+      glow: "bg-sky-400 dark:bg-sky-500",
     },
     "Pie Chart": {
       surface:
-        "border-violet-500/25 bg-gradient-to-br from-violet-50/90 via-white/90 to-white/95 dark:border-violet-400/25 dark:from-violet-950/50 dark:via-[#0d2236]/55 dark:to-[#071522]/60",
+        "border-violet-500/25 bg-gradient-to-br from-violet-50/90 via-white/90 to-white/95",
       beam: "via-violet-400/80",
-      glow: "bg-violet-400",
+      glow: "bg-violet-400 dark:bg-violet-500",
     },
     "RA card": {
       surface:
-        "border-cyan-500/25 bg-gradient-to-br from-cyan-50/90 via-white/90 to-white/95 dark:border-cyan-400/25 dark:from-cyan-950/50 dark:via-[#0d2236]/55 dark:to-[#071522]/60",
+        "border-cyan-500/25 bg-gradient-to-br from-cyan-50/90 via-white/90 to-white/95",
       beam: "via-cyan-400/80",
-      glow: "bg-cyan-400",
+      glow: "bg-cyan-400 dark:bg-cyan-500",
     },
     "TA card": {
       surface:
-        "border-amber-500/25 bg-gradient-to-br from-amber-50/90 via-white/90 to-white/95 dark:border-amber-400/25 dark:from-amber-950/50 dark:via-[#0d2236]/55 dark:to-[#071522]/60",
+        "border-amber-500/25 bg-gradient-to-br from-amber-50/90 via-white/90 to-white/95",
       beam: "via-amber-400/80",
-      glow: "bg-amber-400",
+      glow: "bg-amber-400 dark:bg-amber-500",
     },
   };
 
@@ -385,7 +389,7 @@ export default function GenericDashboard({
     const panelSurface = cn(
       "relative h-[21.5rem] overflow-hidden rounded-[2rem] border backdrop-blur-xl transition-colors duration-200",
       "shadow-[0_1px_0_rgb(255_255_255/0.85)_inset,0_1.1rem_2.5rem_-1rem_rgb(3_105_161/0.22)]",
-      "dark:shadow-[0_1px_0_rgb(255_255_255/0.12)_inset,0_1.35rem_3rem_-1rem_rgb(0_0_0/0.75)]",
+      DARK_CARD,
       visuals.surface
     );
 
@@ -396,13 +400,15 @@ export default function GenericDashboard({
             aria-hidden
             className={cn(
               "pointer-events-none absolute inset-x-8 -top-px h-px bg-gradient-to-r from-transparent to-transparent",
+              DARK_BEAM,
               visuals.beam
             )}
           />
           <span
             aria-hidden
             className={cn(
-              "pointer-events-none absolute -right-12 -top-12 size-44 rounded-full opacity-25 blur-3xl dark:opacity-35",
+              "pointer-events-none absolute -right-12 -top-12 size-44 rounded-full opacity-25 blur-3xl",
+              DARK_GLOW,
               visuals.glow
             )}
           />
@@ -418,13 +424,15 @@ export default function GenericDashboard({
           aria-hidden
           className={cn(
             "pointer-events-none absolute inset-x-8 -top-px h-px bg-gradient-to-r from-transparent to-transparent",
+            DARK_BEAM,
             visuals.beam
           )}
         />
         <span
           aria-hidden
           className={cn(
-            "pointer-events-none absolute -right-12 -top-12 size-44 rounded-full opacity-25 blur-3xl dark:opacity-35",
+            "pointer-events-none absolute -right-12 -top-12 size-44 rounded-full opacity-25 blur-3xl",
+            DARK_GLOW,
             visuals.glow
           )}
         />

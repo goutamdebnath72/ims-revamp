@@ -1,7 +1,3 @@
-import { clsx, type ClassValue } from "clsx";
-import { twMerge } from "tailwind-merge";
-
-/** Merge Tailwind CSS classes conditionally while resolving utility conflicts cleanly. */
-export function cn(...inputs: ClassValue[]): string {
-  return twMerge(clsx(inputs));
-}
+// lib/cn.ts
+// IMS's own name for the shared class joiner: the real one lives in dsp-shared (one place for every app).
+export { cn } from "dsp-shared/cn";

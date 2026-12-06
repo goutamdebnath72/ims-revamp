@@ -1,7 +1,11 @@
 export { default as Aurora } from "./Aurora";
 export { default as BrandMark } from "./BrandMark";
-export { default as ThemeToggle } from "./ThemeToggle";
-export { Button, type ButtonProps } from "./Button";
+// Shared by every app, kept in ONE place: dsp-shared (no copy of these lives in IMS).
+export { default as ThemeToggle } from "dsp-shared/ThemeToggle";
+export { default as HeaderActions } from "dsp-shared/HeaderActions";
+export { default as AccountMenu } from "dsp-shared/AccountMenu";
+export { default as UserAvatar } from "dsp-shared/UserAvatar";
+export { Button, type ButtonProps } from "dsp-shared/Button";
 export { Input, type InputProps } from "./Input";
 export { Textarea, type TextareaProps } from "./Textarea";
 export { Card, Section, type CardProps } from "./Card";
@@ -16,7 +20,7 @@ export {
   DialogTitle,
   DialogDescription,
   DialogFooter,
-} from "./Dialog";
+} from "dsp-shared/Dialog";
 export { Select, type SelectOption, type SelectProps } from "./Select";
 export {
   DropdownMenu,
@@ -26,7 +30,7 @@ export {
   DropdownMenuSeparator,
   DropdownMenuContent,
   DropdownMenuItem,
-} from "./DropdownMenu";
+} from "dsp-shared/DropdownMenu";
 export { Popover, PopoverTrigger, PopoverClose, PopoverContent } from "./Popover";
 export { DatePicker, type DatePickerProps } from "./DatePicker";
 export { TabsRoot, TabsList, TabsTrigger, TabsContent } from "./Tabs";

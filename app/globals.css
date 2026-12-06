@@ -1,6 +1,8 @@
 /* app/globals.css
    Tailwind v4 visual base aligned with DSP ESS / Intranet light & dark tokens. */
 @import "tailwindcss";
+/* dsp-shared (the pieces every app shares: light/dark button, account menu, dropdown) is TypeScript source in node_modules, which Tailwind does not scan by itself. */
+@source "../node_modules/dsp-shared/src";
 @import "../components/login/neu-login.css";
 
 /* Follow the data-theme attribute on <html> so manual header toggle and OS preference both drive dark: utilities. */
@@ -19,6 +21,22 @@ html {
 .page {
   width: min(100% - 2 * var(--page-gutter), calc(92rem / var(--size-scale)));
   margin-inline: auto;
+}
+
+/* The signed-in shell's frame, named once so the pieces that must line up read the same figure.
+   --app-header-h: the header strip, the same 5.75rem as ESS's home header (1.25rem, a 3.25rem row, 1.25rem), so the light/dark button sits at the same height in both apps.
+   --app-sidebar-w: the sidebar's width.
+   --app-header-pr: the header's right padding: below the lg width the page gutter; from the lg width (where the sidebar shows) the gap that ESS's .page column leaves at the right of the screen (the window's width is this header's width plus the sidebar),
+   so the button at the right end of the header is the same distance from the right edge of the screen as ESS's. The 1px taken off is the header's own side border (.glass draws one on every side). Used by components/AppLayout.tsx. */
+:root {
+  --app-header-h: 5.75rem;
+  --app-sidebar-w: 17.25rem;
+  --app-header-pr: calc(var(--page-gutter) - 1px);
+}
+@media (min-width: 64rem) {
+  :root {
+    --app-header-pr: calc(max(var(--page-gutter), calc((100% + var(--app-sidebar-w) - 92rem / var(--size-scale)) / 2)) - 1px);
+  }
 }
 
 /* Self-hosted fonts (served from /public/fonts when present, with system fallbacks). */
