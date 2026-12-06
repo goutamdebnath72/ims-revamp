@@ -5,7 +5,7 @@ import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
-import ImageGuard from "@/components/ImageGuard"; // no picture or icon can be saved: right-click and drag are refused on them
+import ImageGuard from "dsp-shared/ImageGuard"; // no picture or icon can be saved: right-click and drag are refused on them
 import ThemeRegistry from "./ThemeRegistry";
 import { AppProviders } from "./providers";
 import { THEME_COOKIE, THEME_INIT_SCRIPT, parseTheme } from "dsp-shared/theme";
