@@ -9,7 +9,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { fingerprintOf } from "./lockFingerprint";
 
-const LOCKED_FINGERPRINT = "8bd5403c6f1adaab";
+const LOCKED_FINGERPRINT = "ed15d35f4a7728fc";
 
 const TSX = [
   "app/login/page.tsx",

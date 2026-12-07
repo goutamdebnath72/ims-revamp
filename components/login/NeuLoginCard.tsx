@@ -73,6 +73,8 @@ export interface NeuLoginCardProps {
   footer?: React.ReactNode;
   /** Extra classes for the card's outer box (its place in the page: order, alignment). They go HERE and not on a wrapper, because the card's width is a percentage of its own parent. */
   className?: string;
+  /** Extra inline style for the same outer box (for example the arrival settle of dsp-shared/loginSettle). Same reason as className: not on a wrapper. */
+  style?: React.CSSProperties;
 }
 
 export default function NeuLoginCard({
@@ -95,6 +97,7 @@ export default function NeuLoginCard({
   success,
   footer,
   className,
+  style,
 }: NeuLoginCardProps) {
   const [showPw, setShowPw] = React.useState(false);
   const [capsLock, setCapsLock] = React.useState(false);
@@ -142,7 +145,7 @@ export default function NeuLoginCard({
   return (
     <div
       className={cx("neu-card-box shrink-0", className)}
-      style={{ "--neu-flip-ms": `${NEU_FLIP_MS}ms`, "--neu-half-turn": `${NEU_HALF_TURN_MS}ms`, "--neu-draw-ms": `${NEU_DRAW_MS}ms` } as React.CSSProperties}
+      style={{ ...style, "--neu-flip-ms": `${NEU_FLIP_MS}ms`, "--neu-half-turn": `${NEU_HALF_TURN_MS}ms`, "--neu-draw-ms": `${NEU_DRAW_MS}ms` } as React.CSSProperties}
     >
       <div className="neu-card">
       <div

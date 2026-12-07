@@ -7,6 +7,7 @@ import toast from "react-hot-toast";
 import LoginInfoPanel from "@/components/LoginInfoPanel";
 import { Aurora, BrandMark, ThemeToggle } from "@/components/ui";
 import { NeuLoginCard, neuSuccessHoldMs, type NeuLoginStatus } from "@/components/login";
+import { LoginSettleStyle, loginSettleStyle } from "dsp-shared/loginSettle";
 import { announceSignIn, signInWithCredentials, warmSignIn } from "@/lib/directSignIn";
 import {
   TAB_AUTH_KEY,
@@ -133,6 +134,7 @@ export default function LoginPage() {
   return (
     <div className="relative flex min-h-dvh flex-col">
       <Aurora />
+      <LoginSettleStyle />
 
       <header className="page relative z-10 flex items-center justify-between py-5">
         <BrandMark title="IMS" subtitle="Durgapur Steel Plant" />
@@ -141,12 +143,13 @@ export default function LoginPage() {
 
       <main className="page relative z-10 flex flex-1 items-center py-4 lg:py-6">
         <div className="flex w-full flex-col items-center justify-between gap-8 lg:flex-row lg:items-center lg:px-4 xl:pl-14 xl:pr-16">
-          <div className="order-2 flex w-full min-w-0 flex-1 max-w-[46.5rem] lg:order-1">
+          <div className="order-2 flex w-full min-w-0 flex-1 max-w-[46.5rem] lg:order-1" style={loginSettleStyle()}>
             <LoginInfoPanel />
           </div>
 
           <NeuLoginCard
             className="order-1 lg:order-2"
+            style={loginSettleStyle()}
             subtitle="IMS · Durgapur Steel Plant"
             userId={userId}
             onUserIdChange={(value) => {
