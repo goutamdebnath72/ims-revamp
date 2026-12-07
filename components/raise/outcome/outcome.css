@@ -1,0 +1,37 @@
+/* components/raise/outcome/outcome.css
+   The thin, slowly turning colour border that invites a choice. It sits on the buttons of an <OutcomeGroup> ONLY while the question in that group is still unanswered (data-awaiting="true"); the moment one is chosen, or the group is not asked, the border is gone.
+   One ring, one pixel thin, drawn over the button's own border (so nothing moves or resizes): a conic gradient whose start angle is animated (--outcome-angle, a registered property, so the browser turns it smoothly with no script).
+   The ring is not drawn on a disabled button, and under "reduce motion" it stays but does not turn. The sizes are rem; the colours are the app's own signals (success, info, violet, failure, caution).
+   Imported once by app/globals.css, next to the other component stylesheets. The exit button (ResolvedExitCard) is deliberately NOT given this ring: it is the one solid, still, clean button. */
+
+@property --outcome-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes outcome-turn {
+  to { --outcome-angle: 360deg; }
+}
+
+[data-outcome-group][data-awaiting="true"] > button:not(:disabled) {
+  position: relative;
+}
+
+[data-outcome-group][data-awaiting="true"] > button:not(:disabled)::before {
+  content: "";
+  position: absolute;
+  inset: -0.0625rem;
+  padding: 0.0625rem;
+  border-radius: inherit;
+  pointer-events: none;
+  background: conic-gradient(from var(--outcome-angle), #10b981, #0ea5e9, #8b5cf6, #f43f5e, #f59e0b, #10b981);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: outcome-turn var(--outcome-turn-ms, 3.2s) linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-outcome-group][data-awaiting="true"] > button:not(:disabled)::before { animation: none; }
+}

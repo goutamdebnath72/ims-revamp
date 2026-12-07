@@ -4,6 +4,7 @@
 /* dsp-shared (the pieces every app shares: light/dark button, account menu, dropdown) is TypeScript source in node_modules, which Tailwind does not scan by itself. */
 @source "../node_modules/dsp-shared/src";
 @import "../components/login/neu-login.css";
+@import "../components/raise/outcome/outcome.css";
 
 /* Follow the data-theme attribute on <html> so manual header toggle and OS preference both drive dark: utilities. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));

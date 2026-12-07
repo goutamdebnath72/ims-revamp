@@ -4,7 +4,6 @@ import * as React from "react";
 import {
   AlertCircle,
   ArrowRight,
-  CheckCircle2,
   Clock,
   Globe,
   Info,
@@ -12,7 +11,6 @@ import {
   MonitorCheck,
   PhoneCall,
   RefreshCw,
-  RotateCcw,
   ShieldAlert,
   Sparkles,
   UserCheck,
@@ -20,6 +18,7 @@ import {
   Wrench,
 } from "lucide-react";
 import { Badge, Button } from "@/components/ui";
+import { OutcomeGroup, ResolvedExitCard } from "@/components/raise/outcome";
 import { LanPortVisual } from "@/components/raise/connectivity/LanPortVisual";
 import { WindowsProxyGuideModal } from "@/components/raise/connectivity/WindowsProxyGuideModal";
 import { SapIlinkClientChecks } from "@/components/raise/connectivity/SapIlinkClientChecks";
@@ -1050,7 +1049,7 @@ export function NetworkTroubleshooter({
                       before proceeding.
                     </p>
                   )}
-                  <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <OutcomeGroup value={partialOutcome} className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
                     <button
                       type="button"
                       onClick={() => setPartialOutcome("resolved")}
@@ -1076,7 +1075,7 @@ export function NetworkTroubleshooter({
                     >
                       No, still failing — Proceed to raise incident
                     </button>
-                  </div>
+                  </OutcomeGroup>
                 </div>
               ) : (
                 !(
@@ -1144,7 +1143,7 @@ export function NetworkTroubleshooter({
 
                 <ResumeHint />
 
-                <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
+                <OutcomeGroup value={afterRestartOutcome} className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
                   <button
                     type="button"
                     onClick={() => setAfterRestartOutcome("resolved")}
@@ -1185,7 +1184,7 @@ export function NetworkTroubleshooter({
                   >
                     Still Down — Nothing Opens
                   </button>
-                </div>
+                </OutcomeGroup>
               </div>
 
               {afterRestartOutcome === "still_down" && (
@@ -1315,7 +1314,7 @@ export function NetworkTroubleshooter({
 
                     <ResumeHint />
 
-                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <OutcomeGroup value={tenMinWaitOutcome} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                       <button
                         type="button"
                         onClick={() => setTenMinWaitOutcome("resolved")}
@@ -1340,7 +1339,7 @@ export function NetworkTroubleshooter({
                       >
                         Still down after 10 min — Forward to Network Team
                       </button>
-                    </div>
+                    </OutcomeGroup>
 
                     {tenMinWaitOutcome === "still_down" &&
                       recommendedTypeName && (
@@ -1367,46 +1366,19 @@ export function NetworkTroubleshooter({
           )}
 
           {isResolvedByUser && (
-            <div className="space-y-3 rounded-xl border border-emerald-500/40 bg-emerald-500/12 p-4 dark:border-emerald-400/35 dark:bg-emerald-950/40">
-              <div className="flex items-start gap-3">
-                <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-600 dark:text-emerald-300" />
-                <div>
-                  <p className="text-[0.875rem] font-bold text-ink">
-                    Great! Your connectivity is back up
-                  </p>
-                  <p className="mt-0.5 text-[0.75rem] leading-relaxed text-ink-soft">
-                    Thank you for your co-operation. Since your issue was
-                    resolved during troubleshooting, you do not need to submit
-                    an incident.
-                  </p>
-                </div>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={onResetForm}
-                  className="gap-1.5"
-                >
-                  <RotateCcw className="size-3.5" />
-                  Clear &amp; Reset Form
-                </Button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPartialOutcome("");
-                    setSapPatchOutcome("");
-                    setSapRestartOutcome("");
-                    setAfterRestartOutcome("");
-                    setTenMinWaitOutcome("");
-                  }}
-                  className="cursor-pointer px-2 py-1 text-[0.75rem] font-semibold text-ink-soft underline hover:text-ink"
-                >
-                  Wait — It stopped working again
-                </button>
-              </div>
-            </div>
+            <ResolvedExitCard
+              title="Great! Your connectivity is back up"
+              onExit={onResetForm}
+              onUndo={() => {
+                setPartialOutcome("");
+                setSapPatchOutcome("");
+                setSapRestartOutcome("");
+                setAfterRestartOutcome("");
+                setTenMinWaitOutcome("");
+              }}
+            >
+              Thank you for your co-operation. Since your issue was resolved during troubleshooting, you do not need to submit an incident.
+            </ResolvedExitCard>
           )}
         </div>
       )}

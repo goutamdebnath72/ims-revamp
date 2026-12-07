@@ -147,6 +147,8 @@ export default function RaiseIncidentForm({
   const lastAnchorRef = React.useRef<string>("raise-anchor-card-1");
   const lastSavedJsonRef = React.useRef<string>("");
   const debounceSaveTimerRef = React.useRef<number | null>(null);
+  // The save that is on its way to the server (if any): a reset waits for it, so that a late save can never bring back a draft the person has just cleared.
+  const inFlightSaveRef = React.useRef<Promise<unknown> | null>(null);
   // The server's `updated_at` of the draft as this screen last saw it (loaded, or returned by its own save): the draft's version.
   const knownUpdatedAtRef = React.useRef<string | null>(null);
   const savesInFlightRef = React.useRef(0);
@@ -589,7 +591,7 @@ export default function RaiseIncidentForm({
       debounceSaveTimerRef.current = null;
       savesInFlightRef.current += 1;
       setSaveState("saving");
-      fetch("/api/raise-draft", {
+      inFlightSaveRef.current = fetch("/api/raise-draft", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         credentials: "same-origin",
@@ -859,10 +861,16 @@ export default function RaiseIncidentForm({
     setLookupError("");
     setErrors({});
 
-    fetch("/api/raise-draft", {
-      method: "DELETE",
-      credentials: "same-origin",
-    }).catch(() => {});
+    // The draft kept on the server is deleted (after any save still on its way has landed), so nothing the person selected is kept and the next sign-in does not bring him back here.
+    void (inFlightSaveRef.current ?? Promise.resolve())
+      .catch(() => {})
+      .then(() =>
+        fetch("/api/raise-draft", {
+          method: "DELETE",
+          credentials: "same-origin",
+        })
+      )
+      .catch(() => {});
   };
 
   const isSapCard1Ready =

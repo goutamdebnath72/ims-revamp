@@ -5,6 +5,7 @@ import { Download, Loader2, RefreshCw } from "lucide-react";
 import { ResumeAssurance } from "@/components/raise/resume/ResumeAssurance";
 import { Button } from "@/components/ui";
 import { cn } from "@/lib/cn";
+import { OutcomeGroup, ResolvedExitCard } from "@/components/raise/outcome";
 
 export interface SapIlinkClientChecksProps {
   showSap: boolean;
@@ -219,7 +220,7 @@ export function SapIlinkClientChecks({
                     </p>
                   )}
 
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <OutcomeGroup value={sapPatchOutcome} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     <button
                       type="button"
                       onClick={() => onSelectSapPatchOutcome("resolved")}
@@ -244,7 +245,7 @@ export function SapIlinkClientChecks({
                     >
                       No — Still empty / failing (Proceed to raise)
                     </button>
-                  </div>
+                  </OutcomeGroup>
                 </div>
               )}
 
@@ -283,7 +284,7 @@ export function SapIlinkClientChecks({
                     anchorId="raise-anchor-sap-check-3-restart"
                   />
 
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <OutcomeGroup value={sapRestartOutcome} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     <button
                       type="button"
                       onClick={() => onSelectSapRestartOutcome("resolved")}
@@ -310,7 +311,7 @@ export function SapIlinkClientChecks({
                     >
                       Still does not open after PC restart
                     </button>
-                  </div>
+                  </OutcomeGroup>
                 </div>
               )}
             </div>

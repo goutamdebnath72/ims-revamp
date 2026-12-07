@@ -15,7 +15,6 @@ import {
   LogOut,
   MessageSquareWarning,
   RefreshCw,
-  RotateCcw,
   ShieldAlert,
   Smartphone,
   Sparkles,
@@ -43,6 +42,7 @@ import type {
 import { clearServerRestartPass, clearTabSession } from "@/lib/tabSession";
 import { cn } from "@/lib/cn";
 import { copyText } from "@/lib/clipboard";
+import { OutcomeGroup, ResolvedExitCard } from "@/components/raise/outcome";
 
 const PROXY_EXCEPTIONS_VALUE = "10.*;128.*;www.dsp.com;*.saildsp.co.*";
 
@@ -209,6 +209,7 @@ export function BiometricTroubleshooter({
   const isResolvedByUser =
     mode === "guided" &&
     (portalOutcome === "resolved" ||
+      lastResortOutcome === "resolved" ||
       otpStep1 === "resolved" ||
       otpStep2 === "resolved");
 
@@ -775,7 +776,7 @@ export function BiometricTroubleshooter({
                       After setting the Proxy Exceptions and clearing the
                       history, did the Biometric login page open?
                     </p>
-                    <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <OutcomeGroup value={portalOutcome} className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
                       <button
                         type="button"
                         onClick={() => {
@@ -803,7 +804,7 @@ export function BiometricTroubleshooter({
                       >
                         No — Still not opening (show me the last option)
                       </button>
-                    </div>
+                    </OutcomeGroup>
                   </div>
 
                   {/* Step E: the last resort, only after a failed check */}
@@ -934,7 +935,7 @@ export function BiometricTroubleshooter({
                           After trying one of these, did the Biometric login
                           page open?
                         </p>
-                        <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        <OutcomeGroup value={lastResortOutcome} className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
                           <button
                             type="button"
                             onClick={() => setLastResortOutcome("resolved")}
@@ -959,7 +960,7 @@ export function BiometricTroubleshooter({
                           >
                             No — Still not opening (Proceed to raise incident)
                           </button>
-                        </div>
+                        </OutcomeGroup>
                       </div>
                     </div>
                   )}
@@ -1180,7 +1181,7 @@ export function BiometricTroubleshooter({
                   </div>
                 </div>
 
-                <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <OutcomeGroup value={otpStep1} className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <button
                     type="button"
                     onClick={() => setOtpStep1("resolved")}
@@ -1208,7 +1209,7 @@ export function BiometricTroubleshooter({
                   >
                     No — OTP still not received
                   </button>
-                </div>
+                </OutcomeGroup>
               </div>
 
               {/* OTP Step 2: Check Spam and Blocked in Google Messages */}
@@ -1255,7 +1256,7 @@ export function BiometricTroubleshooter({
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <OutcomeGroup value={otpStep2} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     <button
                       type="button"
                       onClick={() => setOtpStep2("resolved")}
@@ -1280,7 +1281,7 @@ export function BiometricTroubleshooter({
                     >
                       Not in Spam either — Proceed <ArrowRight className="inline size-3.5" />
                     </button>
-                  </div>
+                  </OutcomeGroup>
                 </div>
               )}
             </div>
@@ -1288,43 +1289,18 @@ export function BiometricTroubleshooter({
 
           {/* Celebratory Self-Solved State */}
           {isResolvedByUser && (
-            <div className="space-y-3 rounded-xl border border-emerald-500/40 bg-emerald-500/12 p-4 dark:border-emerald-400/35 dark:bg-emerald-950/40">
-              <div className="flex items-start gap-3">
-                <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-600 dark:text-emerald-300" />
-                <div>
-                  <p className="text-[0.875rem] font-bold text-ink">
-                    Great! Your Biometric issue is resolved
-                  </p>
-                  <p className="mt-0.5 text-[0.75rem] leading-relaxed text-ink-soft">
-                    Thank you for your co-operation. Since the troubleshooting
-                    steps resolved it, you do not need to submit an incident.
-                  </p>
-                </div>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={onResetForm}
-                  className="gap-1.5"
-                >
-                  <RotateCcw className="size-3.5" />
-                  Clear &amp; Reset Form
-                </Button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPortalOutcome("");
-                    setOtpStep1("");
-                    setOtpStep2("");
-                  }}
-                  className="cursor-pointer px-2 py-1 text-[0.75rem] font-semibold text-ink-soft underline hover:text-ink"
-                >
-                  Wait — It stopped working again
-                </button>
-              </div>
-            </div>
+            <ResolvedExitCard
+              title="Great! Your Biometric issue is resolved"
+              onExit={onResetForm}
+              onUndo={() => {
+                setPortalOutcome("");
+                setLastResortOutcome("");
+                setOtpStep1("");
+                setOtpStep2("");
+              }}
+            >
+              Thank you for your co-operation. Since the troubleshooting steps resolved it, you do not need to submit an incident.
+            </ResolvedExitCard>
           )}
         </div>
       )}
