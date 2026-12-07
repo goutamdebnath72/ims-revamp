@@ -3,18 +3,18 @@
 // components/raise/guide/StepGallery.tsx
 //
 // THE ONE PLACE where a picture guide's steps are shown AND behave. Every guide (proxy, Firefox, history, uninstall, SMS, and any later one) puts its list of GuideStep into this and gets the same thing:
-//   - its own scroll pane, the step cards in a grid, and the enlarged view (ZoomPanel) above them;
-//   - the click behaviour of every picture, the same for the first card and the last: a click zooms in, a click on the picture again (in its card or in the enlarged view) zooms out;
-//   - the scrolling that belongs to that behaviour: the enlarged view sits at the top of the pane, so a card lower down brings the pane to the top to show it, and zooming out brings the pane back to where it was.
-// A guide never owns zoom state, a scroll pane or a ZoomPanel of its own; if it did, a card the person clicked far down the page would open its enlarged view out of sight.
-// The pane and the state live inside the pop-up's content, so they start fresh every time the pop-up (or the tab holding the gallery) is opened.
+//   - its own scroll pane and the step cards in a grid;
+//   - the click behaviour of every picture, the same for the first card and the last: a click opens the picture ENLARGED in a modal above the screen (dsp-shared PictureModal: as large as the screen allows, always in the picture's own
+//     aspect ratio, the red marks drawn on it as in the card); a click on the picture again, a click outside it, the cross or Escape closes it, and the pane is exactly where it was (nothing in the pane moves).
+// A guide never owns enlarging state, a scroll pane or a modal of its own. The modal is opened from inside the guide's pop-up, so the two are layered correctly (Escape closes the picture only).
+// The state lives inside the pop-up's content, so it starts fresh every time the pop-up (or the tab holding the gallery) is opened.
 
 import * as React from "react";
+import { PictureModal } from "dsp-shared/PictureModal";
 import { cn } from "@/lib/cn";
+import { GuideImage } from "./GuideImage";
 import { StepCard } from "./StepCard";
 import type { GuideStep } from "./types";
-import { useStepZoom } from "./useStepZoom";
-import { ZoomPanel } from "./ZoomPanel";
 
 export interface StepGalleryProps {
   steps: GuideStep[];
@@ -27,41 +27,31 @@ export interface StepGalleryProps {
 }
 
 export function StepGallery({ steps, natural = true, gridClass = "grid-cols-1", cardClassName }: StepGalleryProps) {
-  const { zoomed, toggle, clear, isZoomed } = useStepZoom();
-  const paneRef = React.useRef<HTMLDivElement>(null);
-  const before = React.useRef<{ zoomed: GuideStep | null; top: number }>({ zoomed: null, top: 0 });
-
-  // The position is taken at the click, before the enlarged view is put in (it would push the pane's content down, and the browser would move the scroll position with it).
-  const onZoom = (item: GuideStep) => {
-    if (!zoomed && paneRef.current) before.current.top = paneRef.current.scrollTop;
-    toggle(item);
-  };
-
-  // Zoomed in (or to another picture): bring the enlarged view, at the top of the pane, into sight. Zoomed out: go back to where the pane was.
-  React.useLayoutEffect(() => {
-    const pane = paneRef.current;
-    if (!pane) return;
-    const behavior: ScrollBehavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
-    if (zoomed) pane.scrollTo({ top: 0, behavior });
-    else if (before.current.zoomed) pane.scrollTo({ top: before.current.top, behavior });
-    before.current.zoomed = zoomed;
-  }, [zoomed]);
+  const [open, setOpen] = React.useState<GuideStep | null>(null);
+  // The step stays in `shown` while the modal fades out, so that the picture does not vanish before the layer does.
+  const shown = React.useRef<GuideStep | null>(null);
+  if (open) shown.current = open;
+  const step = open ?? shown.current;
 
   return (
-    <div ref={paneRef} className="thin-scroll min-h-0 flex-1 overflow-y-auto pr-1 [overflow-anchor:none]">
-      <ZoomPanel step={zoomed} onClose={clear} />
+    <div className="thin-scroll min-h-0 flex-1 overflow-y-auto pr-1 [overflow-anchor:none]">
       <div className={cn("grid items-start gap-4 pb-1", gridClass)}>
         {steps.map((item) => (
-          <StepCard
-            key={item.step}
-            item={item}
-            natural={natural}
-            isZoomed={isZoomed(item)}
-            onZoom={() => onZoom(item)}
-            className={cardClassName?.(item)}
-          />
+          <StepCard key={item.step} item={item} natural={natural} onOpen={() => setOpen(item)} className={cardClassName?.(item)} />
         ))}
       </div>
+      {step && (
+        <PictureModal
+          open={open !== null}
+          onOpenChange={(o) => { if (!o) setOpen(null); }}
+          width={step.imageWidth}
+          height={step.imageHeight}
+          title={`Step ${step.step}: ${step.title}`}
+          caption={step.caption}
+        >
+          <GuideImage step={step} fit="modal" />
+        </PictureModal>
+      )}
     </div>
   );
 }

@@ -10,6 +10,7 @@ import { Eraser, Info } from "lucide-react";
 import { KeyCap } from "@/components/ui";
 import { StepGuideModal } from "./StepGuideModal";
 import type { GuideStep } from "./types";
+import { ENLARGE_HINT } from "./hints";
 
 const STEPS: GuideStep[] = [
   {
@@ -84,7 +85,7 @@ export function ChromeHistoryGuideModal({
       onOpenChange={onOpenChange}
       title="Clear Chrome History Completely"
       icon={<Eraser className="size-5" />}
-      description="Follow the 2 visual steps below. Click any picture to zoom."
+      description={`Follow the 2 visual steps below. ${ENLARGE_HINT}`}
       steps={STEPS}
       widthClass="w-[min(72rem,calc(100vw-1.5rem))]"
       intro={

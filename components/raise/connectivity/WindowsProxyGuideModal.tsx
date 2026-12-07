@@ -21,6 +21,7 @@ import {
 import { CopyChip } from "@/components/raise/guide/CopyChip";
 import { StepGallery } from "@/components/raise/guide/StepGallery";
 import type { GuideStep } from "@/components/raise/guide/types";
+import { ENLARGE_HINT } from "@/components/raise/guide/hints";
 
 const PROXY_STEPS: GuideStep[] = [
   {
@@ -319,8 +320,8 @@ export function WindowsProxyGuideModal({
                 </DialogTitle>
                 <DialogDescription>
                   {tab === "windows"
-                    ? "Follow the 5 visual steps below on your Windows PC (they also fix Google Chrome and Microsoft Edge). Scroll down to inspect every dialog clearly, or click any image to zoom."
-                    : "Mozilla Firefox keeps its own proxy settings. Follow the 4 visual steps below. Click any image to zoom."}
+                    ? `Follow the 5 visual steps below on your Windows PC (they also fix Google Chrome and Microsoft Edge). Scroll down to inspect every dialog clearly. ${ENLARGE_HINT}`
+                    : `Mozilla Firefox keeps its own proxy settings. Follow the 4 visual steps below. ${ENLARGE_HINT}`}
                 </DialogDescription>
               </div>
             </div>

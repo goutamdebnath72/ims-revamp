@@ -11,6 +11,7 @@ import { KeyCap, WindowsKey } from "@/components/ui";
 import { CopyChip } from "./CopyChip";
 import { StepGuideModal } from "./StepGuideModal";
 import type { GuideStep } from "./types";
+import { ENLARGE_HINT } from "./hints";
 
 const STEPS: GuideStep[] = [
   {
@@ -97,7 +98,7 @@ export function ChromeUninstallGuideModal({
       onOpenChange={onOpenChange}
       title="Uninstall Google Chrome"
       icon={<Trash2 className="size-5" />}
-      description="Follow the 3 visual steps below. They work on Windows 7, 8, 10 and 11 (the pictures are from Windows 11, yours may look a little different). Click any picture to zoom."
+      description={`Follow the 3 visual steps below. They work on Windows 7, 8, 10 and 11 (the pictures are from Windows 11, yours may look a little different). ${ENLARGE_HINT}`}
       steps={STEPS}
       intro={
         <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-panel/70 px-3.5 py-2.5">

@@ -8,6 +8,7 @@ import * as React from "react";
 import { MessageSquareWarning } from "lucide-react";
 import { StepGuideModal } from "@/components/raise/guide/StepGuideModal";
 import type { GuideStep } from "@/components/raise/guide/types";
+import { ENLARGE_HINT } from "@/components/raise/guide/hints";
 
 const OTP_STEPS: GuideStep[] = [
   {
@@ -72,7 +73,7 @@ export function OtpSpamGuideModal({ open, onOpenChange }: OtpSpamGuideModalProps
       onOpenChange={onOpenChange}
       title={<>Find Missing OTP in SMS &ldquo;Spam and blocked&rdquo;</>}
       icon={<MessageSquareWarning className="size-5" />}
-      description="Follow the 2 visual steps below inside Google Messages on your mobile phone (click any screenshot to enlarge)."
+      description={`Follow the 2 visual steps below inside Google Messages on your mobile phone. ${ENLARGE_HINT}`}
       steps={OTP_STEPS}
       natural={false}
       gridClass="grid-cols-1 sm:grid-cols-2"
