@@ -444,7 +444,7 @@ export default function GenericDashboard({
   return (
     <div className="space-y-6">
       {statCards && statCards.length > 0 && (
-        <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 md:grid-cols-4 xl:grid-flow-col xl:auto-cols-fr xl:grid-cols-none">
+        <div className="grid grid-cols-2 gap-3.5 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-flow-col xl:auto-cols-fr xl:grid-cols-none">
           {statCards.map((card) => (
             <StatCard
               key={card.title}

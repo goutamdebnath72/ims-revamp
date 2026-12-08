@@ -113,7 +113,7 @@ export default function PriorityChart({
                 cx="50%"
                 cy="50%"
                 labelLine={false}
-                outerRadius="88%"
+                outerRadius="68%"
                 fill="#38bdf8"
                 dataKey="value"
                 nameKey="name"
@@ -135,6 +135,7 @@ export default function PriorityChart({
                 {data.map((entry, index) => (
                   <Cell
                     key={`cell-${index}`}
+                    aria-label={`${entry.name} priority: ${entry.value} open incidents`}
                     fill={COLORS[entry.name] || "url(#priorityGrad-low)"}
                     stroke="rgb(255 255 255 / 0.2)"
                     strokeWidth={1.5}

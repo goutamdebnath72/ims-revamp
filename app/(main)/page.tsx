@@ -5,10 +5,8 @@ import { Loader2 } from "lucide-react";
 import { useSession } from "next-auth/react";
 import AdminDashboard from "@/components/AdminDashboard";
 import StandardUserDashboard from "@/components/StandardUserDashboard";
-import NetworkAMCDashboard from "@/components/NetworkAMCDashboard";
-import BiometricAMCDashboard from "@/components/BiometricAMCDashboard";
-import TelecomDashboard from "@/components/TelecomDashboard";
-import ETLDashboard from "@/components/ETLDashboard";
+import RoleDashboard from "@/components/dashboard/RoleDashboard";
+import { roleDashboardKey } from "@/lib/role-dashboards";
 import { USER_ROLES } from "@/lib/constants";
 
 export default function DashboardPage() {
@@ -34,18 +32,13 @@ export default function DashboardPage() {
 
   const role = session?.user?.role;
 
+  const team = roleDashboardKey(role);
+  if (team) return <RoleDashboard team={team} />;
+
   switch (role) {
     case USER_ROLES.ADMIN:
     case USER_ROLES.SYS_ADMIN:
       return <AdminDashboard />;
-    case USER_ROLES.NETWORK_AMC:
-      return <NetworkAMCDashboard />;
-    case USER_ROLES.TELECOM_USER:
-      return <TelecomDashboard />;
-    case USER_ROLES.ETL:
-      return <ETLDashboard />;
-    case USER_ROLES.BIOMETRIC_AMC:
-      return <BiometricAMCDashboard />;
     case USER_ROLES.STANDARD:
     default:
       return <StandardUserDashboard />;
