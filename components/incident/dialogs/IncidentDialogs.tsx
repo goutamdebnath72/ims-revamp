@@ -1,0 +1,32 @@
+"use client";
+
+// components/incident/dialogs/IncidentDialogs.tsx
+// ALL THE DIALOGS OF AN INCIDENT'S PAGE, behind one value: which one is open (`open`), or none. Only one can be open at a time, so one value says it all. The page opens one with `onOpen` and each dialog closes itself through `onClose`.
+import * as React from "react";
+import type { IncidentDTO } from "@/lib/types";
+import { ETL_REFERRAL, TELECOM_REFERRAL, type ReferralSubmitPayload } from "@/lib/referral-tasks";
+import type { ResolutionInput } from "@/lib/incident-update";
+import { DescriptionDialog } from "./DescriptionDialog";
+import { ReferralDialog } from "./ReferralDialog";
+import { ResetEssDialog } from "./ResetEssDialog";
+import { ResetSapDialog } from "./ResetSapDialog";
+import { ResolutionDialog } from "./ResolutionDialog";
+
+export type OpenDialog = { kind: "resolve"; context: string } | { kind: "ess" | "sap" | "description" | "telecom" | "etl" } | null;
+
+export function IncidentDialogs({ open, onClose, incident, onResolve, onReferral, onPasswordReset }: {
+  open: OpenDialog; onClose: () => void; incident: IncidentDTO;
+  onResolve: (p: ResolutionInput) => void; onReferral: (team: "telecom" | "etl", p: ReferralSubmitPayload) => void; onPasswordReset: () => void;
+}) {
+  const done = () => { onClose(); onPasswordReset(); };
+  return (
+    <>
+      <ResolutionDialog open={open?.kind === "resolve"} onClose={onClose} onConfirm={onResolve} context={open?.kind === "resolve" ? open.context : ""} />
+      <ResetEssDialog open={open?.kind === "ess"} onClose={onClose} onSuccess={done} incident={incident} />
+      <ResetSapDialog open={open?.kind === "sap"} onClose={onClose} onSuccess={done} incident={incident} />
+      <DescriptionDialog open={open?.kind === "description"} onClose={onClose} description={incident.description} />
+      <ReferralDialog team={TELECOM_REFERRAL} open={open?.kind === "telecom"} onClose={onClose} onSubmit={(p) => onReferral("telecom", p)} />
+      <ReferralDialog team={ETL_REFERRAL} open={open?.kind === "etl"} onClose={onClose} onSubmit={(p) => onReferral("etl", p)} />
+    </>
+  );
+}

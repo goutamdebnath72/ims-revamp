@@ -1,0 +1,73 @@
+"use client";
+
+// components/incident/dialogs/AdminResetDialog.tsx
+// THE SHELL OF A PASSWORD RESET THAT AN ADMIN CONFIRMS WITH THEIR OWN PASSWORD: the explanation, the facts about the person (given), the admin's password with an eye button, the error, and the button that posts. The ESS and SAP dialogs only say what to post and what to show. A dialog cannot be closed while the request is on its way. Starts afresh each time it opens.
+import * as React from "react";
+import { Alert, Button, DialogRoot, DialogContent, DialogDescription, DialogHeader, DialogTitle, PasswordInput } from "@/components/ui";
+
+export function AdminResetDialog({ open, onClose, onSuccess, title, description, endpoint, body, canSubmit, submitLabel, passwordFirst, children }: {
+  open: boolean; onClose: () => void; onSuccess: () => void; title: string; description: string; endpoint: string;
+  /** What to post, besides the admin's password. */
+  body: () => Record<string, unknown>;
+  /** Whether the rest of the form is complete (the password is checked here). */
+  canSubmit: boolean; submitLabel: string;
+  /** The password box gets the cursor first (when everything above it is already filled in). */
+  passwordFirst?: boolean;
+  children?: React.ReactNode;
+}) {
+  const [password, setPassword] = React.useState("");
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState("");
+
+  // a dialog that is opened again starts with an empty password and no old error
+  React.useEffect(() => { if (!open) { setPassword(""); setError(""); } }, [open]);
+
+  const submit = async () => {
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ adminPassword: password, ...body() }) });
+      const result = (await response.json()) as { error?: string };
+      if (!response.ok) throw new Error(result.error || "An unknown error occurred.");
+      onSuccess();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "An unknown error occurred.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <DialogRoot open={open} onOpenChange={(o) => { if (!o && !busy) onClose(); }}>
+      <DialogContent className="w-[min(30rem,calc(100vw-2rem))]">
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription>{description}</DialogDescription>
+        </DialogHeader>
+        <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (canSubmit && password && !busy) void submit(); }}>
+          {error && <Alert tone="error">{error}</Alert>}
+          {children}
+          <PasswordInput label="Enter your password to confirm" required value={password} onChange={(e) => setPassword(e.target.value)} disabled={busy} autoFocus={passwordFirst} />
+          <div className="flex flex-wrap justify-end gap-2.5 pt-1">
+            <Button variant="ghost" onClick={onClose} disabled={busy}>Cancel</Button>
+            <Button type="submit" variant="danger" loading={busy} disabled={!password || !canSubmit}>{submitLabel}</Button>
+          </div>
+        </form>
+      </DialogContent>
+    </DialogRoot>
+  );
+}
+
+/** A small table of facts about the person whose password is reset. */
+export function PersonFacts({ rows }: { rows: Array<[string, React.ReactNode]> }) {
+  return (
+    <dl className="tile divide-y divide-line rounded-2xl text-sm">
+      {rows.map(([k, v]) => (
+        <div key={k} className="grid grid-cols-[minmax(6rem,38%)_minmax(0,1fr)] gap-x-3 px-3.5 py-2">
+          <dt className="font-semibold text-ink-soft">{k}</dt>
+          <dd className="min-w-0 break-words font-medium text-ink">{v}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}

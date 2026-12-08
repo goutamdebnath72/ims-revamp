@@ -23,6 +23,7 @@ import { AVATAR_ENDPOINT } from "dsp-shared/avatarPicture";
 import { isOutsideAccount } from "dsp-shared/outsideAccounts";
 import { getCurrentShift } from "@/lib/date-helpers";
 import { cn } from "@/lib/cn";
+import { noteNavigation } from "@/lib/back-nav";
 import { clearServerRestartPass, clearTabSession } from "@/lib/tabSession";
 import {
   AccountMenu,
@@ -152,6 +153,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     const params = searchParams.toString();
     return params ? `${pathname}?${params}` : pathname;
   }, [pathname, searchParams]);
+
+  // the back buttons of the pages need to know whether an earlier page of the app exists (lib/back-nav.ts)
+  React.useEffect(() => { noteNavigation(currentUrl); }, [currentUrl]);
 
   const handleLinkClick = (href: string) => {
     setMobileNavOpen(false);

@@ -14,7 +14,8 @@ import { NotificationContext } from "@/context/NotificationContext";
 import RaiseIncidentForm, {
   type RaiseIncidentPayload,
 } from "@/components/RaiseIncidentForm";
-import { Button } from "@/components/ui";
+import { BackButton, Button } from "@/components/ui";
+import useBack from "@/hooks/useBack";
 import useSound from "@/hooks/useSound";
 import { isSystemIncident } from "@/lib/incident-helpers";
 import { useLoading } from "@/context/LoadingContext";
@@ -32,6 +33,7 @@ export default function RaiseIncidentPage() {
   >(null);
   const [wasEssReset, setWasEssReset] = React.useState(false);
   const { setIsLoading } = useLoading();
+  const goBack = useBack("/");
 
   const playNotificationSound = useSound("/notification.mp3");
 
@@ -120,6 +122,7 @@ export default function RaiseIncidentPage() {
       {/* Modern Page Header */}
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
+          <BackButton onClick={goBack} />
           <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-sky-400 to-blue-600 text-white shadow-[0_0.5rem_1.5rem_-0.35rem_rgb(14_165_233/0.65)] ring-1 ring-white/25">
             <FilePlus2 className="size-6" />
           </span>

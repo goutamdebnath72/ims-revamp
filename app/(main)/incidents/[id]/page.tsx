@@ -1,595 +1,95 @@
+// app/(main)/incidents/[id]/page.tsx
+//
+// THE PAGE OF ONE INCIDENT. It only puts its pieces together; each has one job and its own file:
+//   components/incident/useIncidentPage.ts        fetch, update, resolve, edit a comment (what is sent: lib/incident-update.ts)
+//   lib/incident-view-rules.ts                    who may see and do what (pure, tested)
+//   components/incident/details/*                 the top (IncidentHero), the history (AuditThread), the facts (DetailsPanel)
+//   components/incident/action/*                  the "take action" card and the requestor's confirmation
+//   components/incident/dialogs/*                 every dialog, behind one value (IncidentDialogs)
+// Wide screens (the page's own width, 56 rem, a container query) show the history and the form on the left and the facts beside them; narrower ones show one of the two at a time, chosen with a switch.
 "use client";
 
-import { jsonFetcher } from "@/lib/fetcher";
 import * as React from "react";
 import { useParams } from "next/navigation";
-import { useSession } from "next-auth/react";
-import useSWR from "swr";
-import { NotificationContext } from "@/context/NotificationContext";
-import { useLoading } from "@/context/LoadingContext";
-import IncidentHeader from "@/components/IncidentHeader";
-import IncidentDetailsCard from "@/components/IncidentDetailsCard";
-import IncidentAuditTrail, {
-  type IncidentAuditTrailHandle,
-} from "@/components/IncidentAuditTrail";
-import IncidentActionForm, {
-  type ActionUpdatePayload,
-} from "@/components/IncidentActionForm";
-import ResolutionDialog, {
-  type ResolutionConfirmPayload,
-} from "@/components/ResolutionDialog";
-import ResetPasswordModal from "@/components/ResetPasswordModal";
-import SapPasswordResetModal from "@/components/SapPasswordResetModal";
-import DescriptionModal from "@/components/DescriptionModal";
-import TelecomReferralModal from "@/components/TelecomReferralModal";
-import EtlReferralModal, {
-  type ReferralSubmitPayload,
-} from "@/components/EtlReferralModal";
-import { Box, Stack, Typography, Alert, Paper, Tabs, Tab } from "@mui/material";
-import {
-  INCIDENT_STATUS,
-  USER_ROLES,
-  AUDIT_ACTIONS,
-  INCIDENT_TYPES,
-  DIALOG_CONTEXTS,
-  RESOLUTION_ACTIONS,
-  TEAMS,
-} from "@/lib/constants";
-import type {
-  AuditEntryDTO,
-  IncidentDTO,
-  IncidentTypeDTO,
-} from "@/lib/types";
+import { FileQuestion, TriangleAlert } from "lucide-react";
+import { Button, EmptyState, SegmentedControl, Skeleton } from "@/components/ui";
+import { IncidentHero } from "@/components/incident/details/IncidentHero";
+import { AuditThread } from "@/components/incident/details/AuditThread";
+import { DetailsPanel } from "@/components/incident/details/DetailsPanel";
+import { ActionPanel } from "@/components/incident/action/ActionPanel";
+import { ConfirmResolutionCard } from "@/components/incident/action/ConfirmResolutionCard";
+import { IncidentDialogs, type OpenDialog } from "@/components/incident/dialogs/IncidentDialogs";
+import { useIncidentPage } from "@/components/incident/useIncidentPage";
+import useBack from "@/hooks/useBack";
+import { cn } from "@/lib/cn";
+import { DIALOG_CONTEXTS, INCIDENT_STATUS } from "@/lib/constants";
+import { actionFormKind, formDisabled, viewerFlags } from "@/lib/incident-view-rules";
+import type { ReferralSubmitPayload } from "@/lib/referral-tasks";
 
-interface IncidentPatchPayload {
-  action?: string;
-  comment?: string;
-  newType?: string | null;
-  newPriority?: string | null;
-  status?: string;
-  assignedTeam?: string;
-  telecomTasks?: string[];
-  etlTasks?: string[];
-  rating?: number | null;
-  closingReason?: string | null;
-}
-
-const fetcher = jsonFetcher;
-
-const updateIncidentAPI = async (
-  id: string,
-  data: IncidentPatchPayload
-): Promise<IncidentDTO> => {
-  const response = await fetch(`/api/incidents/${id}`, {
-    method: "PATCH",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  });
-  if (!response.ok) {
-    const error = await response.json();
-    throw new Error(error.message || "Failed to update incident");
-  }
-  return response.json();
-};
-
-const editCommentAPI = async (
-  id: string,
-  entryId: string,
-  newComment: string
-): Promise<IncidentDTO> => {
-  const response = await fetch(`/api/incidents/${id}`, {
-    method: "PATCH",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      action: AUDIT_ACTIONS.EDIT_COMMENT,
-      entryId,
-      newComment,
-    }),
-  });
-  if (!response.ok) {
-    const error = await response.json();
-    throw new Error(error.message || "Failed to edit comment");
-  }
-  return response.json();
-};
-
-interface TabPanelProps {
-  children?: React.ReactNode;
-  value: number;
-  index: number;
-}
-
-function TabPanel(props: TabPanelProps) {
-  const { children, value, index, ...other } = props;
-  return (
-    <div
-      role="tabpanel"
-      hidden={value !== index}
-      id={`incident-tabpanel-${index}`}
-      aria-labelledby={`incident-tab-${index}`}
-      {...other}
-    >
-      {value === index && <Box>{children}</Box>}
-    </div>
-  );
-}
+type Side = "activity" | "details";
 
 export default function IncidentDetailsPage() {
   const params = useParams<{ id: string }>();
-  const { showNotification } = React.useContext(NotificationContext);
-  const { setIsLoading } = useLoading();
-  const { data: session } = useSession();
-  const user = session?.user;
-  const [activeTab, setActiveTab] = React.useState(0);
+  const goBack = useBack("/search");
+  const { user, incident, error, isLoading, resolvingNow, trailRef, update, resolve, editComment, afterPasswordReset } = useIncidentPage(params.id);
+  const [dialog, setDialog] = React.useState<OpenDialog>(null);
+  const [side, setSide] = React.useState<Side>("activity");
 
-  const {
-    data: incidentData,
-    error,
-    isLoading: isSWR_Loading,
-    mutate,
-  } = useSWR<IncidentDTO>(
-    params.id ? `/api/incidents/${params.id}` : null,
-    fetcher,
-    {
-      refreshInterval:
-        user?.role === "admin" || user?.role === "sys_admin" ? 15000 : 0,
-      revalidateOnFocus: !(
-        user?.role === "admin" || user?.role === "sys_admin"
-      ),
-    }
-  );
-  React.useEffect(() => {
-    setIsLoading(isSWR_Loading);
-  }, [isSWR_Loading, setIsLoading]);
-
-  const [isDialogOpen, setDialogOpen] = React.useState(false);
-  const [isResetModalOpen, setIsResetModalOpen] = React.useState(false);
-  const [isSapResetModalOpen, setIsSapResetModalOpen] = React.useState(false);
-  const [isOptimisticallyResolved, setOptimisticallyResolved] =
-    React.useState(false);
-  const [isDescriptionModalOpen, setDescriptionModalOpen] =
-    React.useState(false);
-  const [dialogContext, setDialogContext] = React.useState("");
-  const [isTelecomReferralModalOpen, setTelecomReferralModalOpen] =
-    React.useState(false);
-  const auditTrailRef = React.useRef<IncidentAuditTrailHandle | null>(null);
-  const [isEtlReferralModalOpen, setEtlReferralModalOpen] =
-    React.useState(false);
-  React.useEffect(() => {
-    setTimeout(() => {
-      auditTrailRef.current?.scrollToBottom();
-    }, 0);
-  }, [incidentData?.auditTrail?.length]);
-  const handleTabChange = (
-    _event: React.SyntheticEvent,
-    newValue: number
-  ) => {
-    setActiveTab(newValue);
-  };
-
-  if (isSWR_Loading) {
-    return null;
+  if (isLoading) {
+    return (
+      <div role="status" aria-label="Loading the incident" className="space-y-6">
+        <Skeleton className="h-44 w-full rounded-3xl" />
+        <div className="grid gap-6 @4xl:grid-cols-[minmax(0,1fr)_minmax(20rem,28rem)]">
+          <Skeleton className="h-96 w-full rounded-3xl" />
+          <Skeleton className="h-96 w-full rounded-3xl" />
+        </div>
+      </div>
+    );
   }
-
   if (error) {
-    return (
-      <Alert severity="error" sx={{ m: 4 }}>
-        Failed to load incident details.
-      </Alert>
-    );
+    return <EmptyState tone="amber" icon={<TriangleAlert />} title="The incident could not be loaded" level={2} actions={<Button variant="outline" onClick={goBack}>Go back</Button>}>Something went wrong while loading it. Please try again.</EmptyState>;
   }
-  if (!incidentData) {
-    return (
-      <Box sx={{ textAlign: "center", mt: 10 }}>
-        <Typography variant="h4" color="error">
-          Incident Not Found
-        </Typography>
-        <Typography>
-          The incident with ID &quot;{params.id}&quot; could not be found.
-        </Typography>
-      </Box>
-    );
+  if (!incident) {
+    return <EmptyState icon={<FileQuestion />} title="Incident not found" level={2} actions={<Button variant="outline" onClick={goBack}>Go back</Button>}>{`The incident with ID "${params.id}" could not be found.`}</EmptyState>;
   }
 
-  const incident = incidentData;
-  const isAdmin =
-    user?.role === USER_ROLES.ADMIN || user?.role === USER_ROLES.SYS_ADMIN;
-  const isRequestor = user?.ticketNo === incident?.requestor?.ticketNo;
-  const isTelecomUser = user?.role === USER_ROLES.TELECOM_USER;
-  const isEtlUser = user?.role === USER_ROLES.ETL;
-  const isAssignedTelecomUser =
-    user?.department === TEAMS.TELECOM &&
-    incident?.assignedTeam === TEAMS.TELECOM;
-  const isNetworkAMC =
-    user?.role === USER_ROLES.NETWORK_AMC &&
-    incident.incidentType?.name?.toLowerCase() ===
-      INCIDENT_TYPES.NETWORK?.toLowerCase();
-  const isBiometricAMC =
-    user?.role === USER_ROLES.BIOMETRIC_AMC &&
-    incident.incidentType?.name?.toLowerCase() === "BIOMETRIC".toLowerCase();
-  const isAssignedAMC =
-    (isNetworkAMC || isBiometricAMC) &&
-    incident.status?.toLowerCase() !== INCIDENT_STATUS.NEW?.toLowerCase();
-  const showActionArea =
-    isAdmin ||
-    isRequestor ||
-    isAssignedTelecomUser ||
-    isAssignedAMC ||
-    isTelecomUser ||
-    isEtlUser;
-  const isResolved =
-    incident.status === INCIDENT_STATUS.RESOLVED ||
-    incident.status === INCIDENT_STATUS.CLOSED ||
-    isOptimisticallyResolved;
-  const hasBeenReset =
-    incident.auditTrail?.some(
-      (entry) =>
-        entry.action === AUDIT_ACTIONS.PASSWORD_RESET ||
-        entry.action === "SAP Password Reset"
-    ) ?? false;
-  const showResetButton =
-    isAdmin &&
-    !isResolved &&
-    incident?.incidentType?.name?.toLowerCase() ===
-      INCIDENT_TYPES.ESS_PASSWORD.toLowerCase() &&
-    incident?.status !== INCIDENT_STATUS.NEW &&
-    !hasBeenReset;
-  const showSapResetButton =
-    isAdmin &&
-    !isResolved &&
-    Boolean(
-      incident?.incidentType?.name?.toLowerCase().includes("sap password")
-    ) &&
-    incident?.status !== INCIDENT_STATUS.NEW &&
-    !hasBeenReset;
+  const flags = viewerFlags(user, incident, resolvingNow);
+  const kind = actionFormKind(flags);
+  const held = formDisabled(flags, incident);
+  const open = (d: OpenDialog) => setDialog(d);
+  const referral = (team: "telecom" | "etl", p: ReferralSubmitPayload) => update(team === "telecom" ? { telecomTasks: p.tasks, comment: p.comment } : { etlTasks: p.tasks, comment: p.comment });
 
-  const canUserConfirm =
-    isRequestor && incident.status === INCIDENT_STATUS.RESOLVED;
-
-  const canUserClose =
-    isRequestor &&
-    !canUserConfirm &&
-    incident.status === INCIDENT_STATUS.PROCESSED;
-
-  const wasReopened =
-    incident.auditTrail?.some(
-      (entry) => entry.action === RESOLUTION_ACTIONS.RE_OPEN
-    ) ?? false;
-
-  const isDisabled =
-    isRequestor &&
-    !isAdmin &&
-    (incident.status === INCIDENT_STATUS.NEW ||
-      (incident.status === INCIDENT_STATUS.PROCESSED && wasReopened));
-
-  const handlePasswordResetSuccess = () => {
-    setIsResetModalOpen(false);
-    setIsSapResetModalOpen(false);
-    mutate();
-    showNotification(
-      {
-        title: "Success",
-        message: "Password has been reset successfully.",
-      },
-      "success"
-    );
-  };
-
-  const handleOpenDialog = (context: string) => {
-    setDialogContext(context);
-    setDialogOpen(true);
-  };
-
-  const handleUpdate = async (
-    updateData: ActionUpdatePayload & {
-      telecomTasks?: string[];
-      etlTasks?: string[];
-      assignedTeam?: string;
-      status?: string;
-    }
-  ) => {
-    if (
-      !updateData.comment &&
-      !updateData.telecomTasks &&
-      !updateData.etlTasks &&
-      updateData.action !== "UNLOCK_TYPE" &&
-      !updateData.newType
-    ) {
-      return;
-    }
-
-    setIsLoading(true);
-    const payload: IncidentPatchPayload = { ...updateData };
-    if (incident?.status === INCIDENT_STATUS.NEW && !payload.status) {
-      payload.status = INCIDENT_STATUS.PROCESSED;
-    }
-    if (updateData.telecomTasks) {
-      payload.assignedTeam = TEAMS.TELECOM;
-      payload.status = INCIDENT_STATUS.PENDING_TELECOM_ACTION;
-      payload.comment = `Referred to Telecom with tasks:\n- ${updateData.telecomTasks.join(
-        "\n- "
-      )}\n\n---\n${updateData.comment}`;
-    } else if (updateData.etlTasks) {
-      payload.assignedTeam = TEAMS.ETL;
-      payload.status = INCIDENT_STATUS.PENDING_ETL;
-      payload.comment = `Referred to ETL with tasks:\n- ${updateData.etlTasks.join(
-        "\n- "
-      )}\n\n---\n${updateData.comment}`;
-    }
-    const optimisticType: IncidentTypeDTO | null | undefined = payload.newType
-      ? { id: incident.incidentType?.id ?? "", name: payload.newType }
-      : incident.incidentType;
-    const optimisticAuditEntry: AuditEntryDTO = {
-      id: "optimistic-" + Math.random(),
-      author: user?.name ?? "Unknown",
-      action: payload.action || AUDIT_ACTIONS.ACTION_TAKEN,
-      comment:
-        payload.comment || `Incident Type changed to "${payload.newType}".`,
-      timestamp: new Date().toISOString(),
-      isEdited: false,
-      incidentId: incident.id,
-    };
-    mutate(
-      (currentData) => {
-        if (!currentData) return currentData;
-        return {
-          ...currentData,
-          status: payload.status || currentData.status,
-          incidentType: optimisticType,
-          isTypeLocked: payload.newType ? true : currentData.isTypeLocked,
-          auditTrail: [...(currentData.auditTrail ?? []), optimisticAuditEntry],
-        };
-      },
-      false
-    );
-    setTimeout(() => auditTrailRef.current?.scrollToBottom(), 0);
-
-    try {
-      const updatedIncident = await updateIncidentAPI(params.id, payload);
-      showNotification(
-        { title: "Success", message: "Incident updated successfully." },
-        "success"
-      );
-      mutate(updatedIncident, false);
-    } catch (err) {
-      showNotification(
-        {
-          title: "Update Failed",
-          message: err instanceof Error ? err.message : "Update failed",
-        },
-        "error"
-      );
-      mutate();
-    } finally {
-      setIsLoading(false);
-    }
-  };
-  const handleTelecomReferralSubmit = (
-    dataFromModal: ReferralSubmitPayload
-  ) => {
-    handleUpdate({
-      telecomTasks: dataFromModal.tasks,
-      comment: dataFromModal.comment,
-    });
-    setTelecomReferralModalOpen(false);
-  };
-  const handleEtlReferralSubmit = (dataFromModal: ReferralSubmitPayload) => {
-    handleUpdate({
-      etlTasks: dataFromModal.tasks,
-      comment: dataFromModal.comment,
-    });
-    setEtlReferralModalOpen(false);
-  };
-
-  const handleConfirmResolve = async (
-    resolutionData: ResolutionConfirmPayload
-  ) => {
-    setIsLoading(true);
-    const payload: IncidentPatchPayload = { ...resolutionData };
-    switch (resolutionData.action) {
-      case RESOLUTION_ACTIONS.ACCEPT_CLOSE:
-        payload.status = INCIDENT_STATUS.CLOSED;
-        break;
-      case RESOLUTION_ACTIONS.RE_OPEN:
-        payload.status = INCIDENT_STATUS.PROCESSED;
-        payload.rating = null;
-        break;
-      case RESOLUTION_ACTIONS.CLOSE:
-        payload.status = INCIDENT_STATUS.CLOSED;
-        break;
-      case RESOLUTION_ACTIONS.RESOLVE:
-        payload.status = INCIDENT_STATUS.RESOLVED;
-        break;
-      default:
-        setIsLoading(false);
-        return;
-    }
-    if (resolutionData.action !== RESOLUTION_ACTIONS.RE_OPEN) {
-      setOptimisticallyResolved(true);
-    }
-
-    try {
-      const updatedIncident = await updateIncidentAPI(params.id, payload);
-      showNotification(
-        { title: "Success", message: "Incident updated successfully." },
-        "success"
-      );
-      mutate(updatedIncident, false);
-    } catch (err) {
-      showNotification(
-        {
-          title: "Update Failed",
-          message: err instanceof Error ? err.message : "Update failed",
-        },
-        "error"
-      );
-      mutate();
-    } finally {
-      setOptimisticallyResolved(false);
-      setIsLoading(false);
-    }
-  };
-  const handleCommentEdit = async (entryId: string, newComment: string) => {
-    if (!incident) return;
-    setIsLoading(true);
-    try {
-      await editCommentAPI(incident.id, entryId, newComment);
-      mutate();
-    } catch (err) {
-      showNotification(
-        {
-          title: "Edit Failed",
-          message: err instanceof Error ? err.message : "Edit failed",
-        },
-        "error"
-      );
-    } finally {
-      setIsLoading(false);
-    }
-  };
   return (
-    <>
-      <Paper
-        sx={{
-          pt: 1.4,
-          px: 3,
-          pb: 1.4,
-          display: "flex",
-          flexDirection: "column",
-        }}
-      >
-        <Box sx={{ flexShrink: 0, bgcolor: "background.paper" }}>
-          <IncidentHeader incident={incident} />
-          <Box
-            sx={{
-              borderBottom: 1,
-              borderColor: "divider",
-              width: "99%",
-              mx: "auto",
-            }}
-          >
-            <Tabs
-              value={activeTab}
-              onChange={handleTabChange}
-              aria-label="incident detail tabs"
-            >
-              <Tab label="Audit Trail & Actions" id="incident-tab-0" />
-              <Tab label="Full Details" id="incident-tab-1" />
-            </Tabs>
-          </Box>
-        </Box>
-        <Box
-          sx={{
-            flexGrow: 1,
-            overflowY: "auto",
-            py: 2,
-            mx: "auto",
-            width: "99%",
-          }}
-        >
-          <TabPanel value={activeTab} index={0}>
-            <Stack spacing={3}>
-              <Box>
-                <IncidentAuditTrail
-                  ref={auditTrailRef}
-                  auditTrail={incident.auditTrail || []}
-                  incident={incident}
-                  onCommentEdit={handleCommentEdit}
-                />
-              </Box>
-              {showActionArea && incident.status !== INCIDENT_STATUS.CLOSED && (
-                <Box>
-                  {canUserConfirm ? (
-                    <Paper
-                      elevation={3}
-                      sx={{ p: 3, width: "99%", mx: "auto" }}
-                    >
-                      <ResolutionDialog
-                        inline={true}
-                        onConfirm={handleConfirmResolve}
-                        context={DIALOG_CONTEXTS.USER_CONFIRM_RESOLUTION}
-                      />
-                    </Paper>
-                  ) : (
-                    <IncidentActionForm
-                      incident={incident}
-                      onUpdate={handleUpdate}
-                      onOpenResolveDialog={() =>
-                        handleOpenDialog(DIALOG_CONTEXTS.ADMIN_RESOLVE_CLOSE)
-                      }
-                      showResetButton={showResetButton}
-                      onOpenResetDialog={() => setIsResetModalOpen(true)}
-                      showSapResetButton={showSapResetButton}
-                      onOpenSapResetDialog={() => setIsSapResetModalOpen(true)}
-                      isRequestor={isRequestor}
-                      canUserClose={canUserClose}
-                      onUserClose={() =>
-                        handleOpenDialog(DIALOG_CONTEXTS.USER_CLOSE)
-                      }
-                      canUserConfirm={canUserConfirm}
-                      onUserConfirm={() =>
-                        handleOpenDialog(
-                          DIALOG_CONTEXTS.USER_CONFIRM_RESOLUTION
-                        )
-                      }
-                      isDisabled={isDisabled}
-                      onOpenTelecomReferralDialog={() =>
-                        setTelecomReferralModalOpen(true)
-                      }
-                      onOpenEtlReferralDialog={() => {
-                        setEtlReferralModalOpen(true);
-                      }}
-                      isAdmin={isAdmin}
-                      isAssignedAMC={isAssignedAMC}
-                      isTelecomUser={isTelecomUser}
-                      isEtlUser={isEtlUser}
-                    />
-                  )}
-                </Box>
-              )}
-            </Stack>
-          </TabPanel>
-          <TabPanel value={activeTab} index={1}>
-            <IncidentDetailsCard
-              incident={incident}
-              onOpenDescriptionModal={() => setDescriptionModalOpen(true)}
-            />
-          </TabPanel>
-        </Box>
-      </Paper>
-      <ResolutionDialog
-        open={isDialogOpen}
-        onClose={() => setDialogOpen(false)}
-        onConfirm={handleConfirmResolve}
-        context={dialogContext}
-      />
-      <ResetPasswordModal
-        open={isResetModalOpen}
-        onClose={() => setIsResetModalOpen(false)}
-        incident={incident}
-        onSuccess={handlePasswordResetSuccess}
-      />
-      <SapPasswordResetModal
-        open={isSapResetModalOpen}
-        onClose={() => setIsSapResetModalOpen(false)}
-        incident={incident}
-        onSuccess={handlePasswordResetSuccess}
-      />
-      <DescriptionModal
-        open={isDescriptionModalOpen}
-        onClose={() => setDescriptionModalOpen(false)}
-        description={incident?.description ?? ""}
-      />
-      <TelecomReferralModal
-        open={isTelecomReferralModalOpen}
-        onClose={() => setTelecomReferralModalOpen(false)}
-        onSubmit={handleTelecomReferralSubmit}
-      />
-      <EtlReferralModal
-        open={isEtlReferralModalOpen}
-        onClose={() => setEtlReferralModalOpen(false)}
-        onSubmit={handleEtlReferralSubmit}
-      />
-    </>
+    <div className="@container space-y-6">
+      <IncidentHero incident={incident} onBack={goBack} />
+
+      <SegmentedControl<Side> label="Show" value={side} onChange={setSide} className="@4xl:hidden" options={[{ value: "activity", label: "Audit trail & actions" }, { value: "details", label: "Full details" }]} />
+
+      <div className="grid gap-6 @4xl:grid-cols-[minmax(0,1fr)_minmax(20rem,28rem)] @4xl:items-start">
+        <div className={cn("min-w-0 space-y-6", side === "details" && "hidden @4xl:block @4xl:space-y-6")}>
+          <AuditThread ref={trailRef} incident={incident} trail={incident.auditTrail ?? []} onCommentEdit={editComment} />
+          {flags.showActionArea && incident.status !== INCIDENT_STATUS.CLOSED && kind && (
+            flags.canUserConfirm ? (
+              <ConfirmResolutionCard onConfirm={resolve} />
+            ) : (
+              <ActionPanel
+                incident={incident} kind={kind} held={held}
+                showResetButton={flags.showResetButton} showSapResetButton={flags.showSapResetButton} canUserClose={flags.canUserClose}
+                onUpdate={update}
+                onOpenResolve={() => open({ kind: "resolve", context: DIALOG_CONTEXTS.ADMIN_RESOLVE_CLOSE })}
+                onUserClose={() => open({ kind: "resolve", context: DIALOG_CONTEXTS.USER_CLOSE })}
+                onOpenReset={() => open({ kind: "ess" })} onOpenSapReset={() => open({ kind: "sap" })}
+                onOpenTelecomReferral={() => open({ kind: "telecom" })} onOpenEtlReferral={() => open({ kind: "etl" })}
+              />
+            )
+          )}
+        </div>
+        <aside aria-label="Full details" className={cn("min-w-0 @4xl:thin-scroll @4xl:sticky @4xl:top-24 @4xl:max-h-[calc(100dvh-7rem)] @4xl:overflow-y-auto @4xl:pr-1", side === "activity" && "hidden @4xl:block")}>
+          <DetailsPanel incident={incident} onOpenDescription={() => open({ kind: "description" })} />
+        </aside>
+      </div>
+
+      <IncidentDialogs open={dialog} onClose={() => setDialog(null)} incident={incident} onResolve={resolve} onReferral={referral} onPasswordReset={afterPasswordReset} />
+    </div>
   );
 }
