@@ -2,6 +2,7 @@
 import { DateTime } from "luxon";
 import { SYSTEM_INCIDENT_TYPES } from "@/lib/constants";
 import type { IncidentDTO, SessionUserLike } from "@/lib/types";
+import { priorityPasses } from "@/lib/priority-filter";
 
 export type IncidentLike = {
   incidentType?: string | { name?: string | null } | null;
@@ -96,10 +97,7 @@ export const filterIncidents = (
       const idMatch = criteria.incidentId
         ? incident.id.toString().includes(criteria.incidentId)
         : true;
-      const priorityMatch =
-        criteria.priority && criteria.priority !== "any"
-          ? incident.priority === criteria.priority
-          : true;
+      const priorityMatch = priorityPasses(criteria.priority, incident.priority);
       const typeMatch =
         criteria.incidentType && criteria.incidentType !== "any"
           ? incident.incidentType?.name === criteria.incidentType

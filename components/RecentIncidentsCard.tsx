@@ -5,27 +5,13 @@ import { useRouter } from "next/navigation";
 import { Activity, ChevronRight } from "lucide-react";
 import { DateTime } from "luxon";
 import { useLoading } from "@/context/LoadingContext";
-import { Badge, type BadgeTone, Tooltip } from "@/components/ui";
-import { cn } from "@/lib/cn";
+import { Tooltip } from "@/components/ui";
+import { PriorityMark, StatusBadge } from "@/components/incident";
 import type { IncidentDTO } from "@/lib/types";
 
 function toLuxon(value: string | Date): DateTime {
   if (value instanceof Date) return DateTime.fromJSDate(value);
   return DateTime.fromISO(String(value));
-}
-
-function getStatusTone(status: string): BadgeTone {
-  if (status === "New") return "info";
-  if (status === "Processed") return "primary";
-  if (status === "Resolved") return "success";
-  if (status === "Closed") return "neutral";
-  return "warning";
-}
-
-function getPriorityStyle(priority: string): string {
-  if (priority === "High") return "text-red-600 dark:text-red-400";
-  if (priority === "Medium") return "text-amber-600 dark:text-amber-300";
-  return "text-sky-600 dark:text-sky-300";
 }
 
 export default function RecentIncidentsCard({
@@ -95,14 +81,10 @@ export default function RecentIncidentsCard({
               </div>
 
               <div className="flex shrink-0 items-center gap-3">
-                <span
-                  className={cn(
-                    "hidden w-16 text-right text-xs font-bold sm:inline-block",
-                    getPriorityStyle(incident.priority)
-                  )}
-                >
-                  {incident.priority}
-                </span>
+                <PriorityMark
+                  priority={incident.priority}
+                  className="hidden w-20 text-xs sm:inline-flex"
+                />
 
                 <span className="hidden w-32 text-right text-xs font-medium text-ink/75 md:inline-block">
                   {toLuxon(incident.reportedOn)
@@ -112,12 +94,10 @@ export default function RecentIncidentsCard({
 
                 <Tooltip content={incident.status}>
                   <span>
-                    <Badge
-                      tone={getStatusTone(incident.status)}
+                    <StatusBadge
+                      status={incident.status}
                       className="min-w-[5.25rem] justify-center"
-                    >
-                      {incident.status}
-                    </Badge>
+                    />
                   </span>
                 </Tooltip>
 

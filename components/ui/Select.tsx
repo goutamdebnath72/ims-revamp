@@ -22,6 +22,10 @@ export interface SelectProps {
   disabled?: boolean;
   className?: string;
   wrapperClassName?: string;
+  /** "pill": a small rounded button for a row of filters; `prefix` is its name inside the button ("Department"), `highlighted` lights it when a value other than the neutral one is chosen. */
+  variant?: "field" | "pill";
+  prefix?: string;
+  highlighted?: boolean;
 }
 
 export function Select({
@@ -35,12 +39,16 @@ export function Select({
   disabled,
   className,
   wrapperClassName,
+  variant = "field",
+  prefix,
+  highlighted,
 }: SelectProps) {
+  const pill = variant === "pill";
   const triggerId = React.useId();
 
   return (
-    <div className={cn("w-full", wrapperClassName)}>
-      {label && (
+    <div className={cn(pill ? "w-auto" : "w-full", wrapperClassName)}>
+      {label && !pill && (
         <label
           htmlFor={triggerId}
           className="mb-1.5 block text-sm font-semibold text-ink"
@@ -57,13 +65,17 @@ export function Select({
         <RadixSelect.Trigger
           id={triggerId}
           aria-invalid={Boolean(error)}
+          aria-label={pill ? label ?? prefix : undefined}
           className={cn(
-            "field flex h-12 w-full cursor-pointer items-center justify-between gap-2 rounded-2xl px-4 text-left text-base text-ink outline-none disabled:cursor-not-allowed disabled:opacity-60 data-[placeholder]:text-ink-soft/70",
+            pill
+              ? cn("press flex h-11 w-full cursor-pointer items-center justify-between gap-2.5 rounded-2xl border px-3.5 text-left text-sm font-semibold outline-none transition hover:border-primary-500/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 disabled:cursor-not-allowed disabled:opacity-50",
+                  highlighted ? "border-primary-500/55 bg-primary-500/12 text-ink" : "border-line bg-card-solid/50 text-ink-soft")
+              : "field flex h-12 w-full cursor-pointer items-center justify-between gap-2 rounded-2xl px-4 text-left text-base text-ink outline-none disabled:cursor-not-allowed disabled:opacity-60 data-[placeholder]:text-ink-soft/70",
             error && "border-red-500/60",
             className
           )}
         >
-          <RadixSelect.Value placeholder={placeholder} />
+          <span className="min-w-0 flex-1 truncate">{pill && prefix && <span className="font-medium">{prefix} · </span>}<RadixSelect.Value placeholder={placeholder} /></span>
           <RadixSelect.Icon className="shrink-0 text-ink-soft">
             <ChevronDown className="size-4" />
           </RadixSelect.Icon>

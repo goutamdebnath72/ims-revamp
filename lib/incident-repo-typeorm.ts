@@ -13,6 +13,7 @@ import type { EmployeeDirectoryPort, IntranetDepartmentRecord } from "./db/emplo
 import type { AuditEntryRow, IncidentRow, IncidentTypeRow, ImsEntityBundle } from "./db/entities";
 import { newId } from "./db/transformers";
 import { isSystemIncident } from "./incident-helpers";
+import { parsePriorities } from "./priority-filter";
 import { firstChoiceToStore } from "./original-choice";
 import { INCIDENT_STATUS, INCIDENT_TYPES, TEAMS, USER_ROLES } from "./constants";
 
@@ -253,8 +254,10 @@ export function createIncidentRepository(deps: RepoDeps) {
       });
     }
 
-    if (priority && priority !== "any") {
-      qb.andWhere("LOWER(incident.priority) = LOWER(:priority)", { priority });
+    // several priorities may be asked for at once ("high,low"): lib/priority-filter.ts reads the list
+    const priorities = parsePriorities(priority);
+    if (priorities.length > 0) {
+      qb.andWhere("LOWER(incident.priority) IN (:...priorities)", { priorities });
     }
 
     if (incidentType && incidentType !== "any" && !roleForcedType) {

@@ -43,54 +43,42 @@ export function DatePicker({
   return (
     <div className={cn("w-full", className)}>
       {label && (
-        <span className="mb-1.5 block text-xs font-semibold text-ink">
+        <span className={cn("mb-1.5 block font-semibold text-ink", compact ? "text-xs" : "text-sm")}>
           {label}
         </span>
       )}
       <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger asChild>
-          <button
-            type="button"
-            className={cn(
-              "field flex w-full cursor-pointer items-center justify-between gap-2 rounded-2xl px-3.5 text-left text-ink transition hover:border-primary-500/45",
-              compact ? "h-10 text-sm" : "h-12 text-base"
-            )}
-          >
-            <span className="flex min-w-0 items-center gap-2 truncate">
-              <CalendarDays className="size-4 shrink-0 text-ink-soft" />
-              <span
-                className={cn(
-                  "truncate",
-                  !value && "text-ink-soft/70"
-                )}
-              >
-                {value && value.isValid
-                  ? value.toFormat("dd MMM yyyy")
-                  : placeholder}
+        {/* the clear button sits BESIDE the trigger, not inside it: a button inside a button cannot be reached by a keyboard or read by a screen reader */}
+        <div className="relative">
+          <PopoverTrigger asChild>
+            <button
+              type="button"
+              aria-label={label ? `${label}: ${value && value.isValid ? value.toFormat("dd MMM yyyy") : placeholder}` : undefined}
+              className={cn(
+                "field flex w-full cursor-pointer items-center justify-between gap-2 rounded-2xl pl-3.5 text-left text-ink transition hover:border-primary-500/45",
+                value ? "pr-10" : "pr-3.5",
+                compact ? "h-10 text-sm" : "h-12 text-base"
+              )}
+            >
+              <span className="flex min-w-0 items-center gap-2 truncate">
+                <CalendarDays className="size-4 shrink-0 text-ink-soft" />
+                <span className={cn("truncate", !value && "text-ink-soft")}>
+                  {value && value.isValid ? value.toFormat("dd MMM yyyy") : placeholder}
+                </span>
               </span>
-            </span>
-            {value && (
-              <span
-                role="button"
-                tabIndex={0}
-                aria-label="Clear date"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onChange(null);
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.stopPropagation();
-                    onChange(null);
-                  }
-                }}
-                className="grid size-6 shrink-0 place-items-center rounded-lg text-ink-soft hover:bg-primary-500/10 hover:text-ink"
-              >
-                <X className="size-3.5" />
-              </span>
-            )}
-          </button>
-        </PopoverTrigger>
+            </button>
+          </PopoverTrigger>
+          {value && (
+            <button
+              type="button"
+              aria-label="Clear date"
+              onClick={() => onChange(null)}
+              className="absolute right-2.5 top-1/2 grid size-6 -translate-y-1/2 cursor-pointer place-items-center rounded-lg text-ink-soft transition hover:bg-primary-500/10 hover:text-ink focus-visible:outline-2 focus-visible:outline-primary-500"
+            >
+              <X className="size-3.5" />
+            </button>
+          )}
+        </div>
         <PopoverContent
           align="start"
           className="w-auto min-w-[18.5rem] p-3"

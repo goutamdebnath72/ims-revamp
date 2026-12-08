@@ -1,281 +1,142 @@
 // app/(main)/search/page.tsx
-
+//
+// SEARCH & ARCHIVE. The page only puts its pieces together; each piece has one job and lives in its own file:
+//   lib/search-rules.ts         who sees which boxes, the quick ranges, the filter chips          (pure, tested)
+//   lib/pagination.ts           the arithmetic of the pages                                       (pure, tested)
+//   components/search/*         the form, the chips, the footer, the empty pages
+//   components/search/results/* the ways to draw the results (table, timeline), one file each, listed in views.tsx
+//   components/incident/*       the status and priority look, shared with every other page that shows an incident
+//   context/SearchContext.tsx   the search itself (the address, the fetch, the page)
 "use client";
 
-import { jsonFetcher } from "@/lib/fetcher";
-import React, { useContext, useEffect } from "react";
-import { useSearchParams, useRouter } from "next/navigation";
-import { SearchContext } from "@/context/SearchContext";
-import { useLoading } from "@/context/LoadingContext";
-import {
-  Box,
-  Typography,
-  Paper,
-  Stack,
-  IconButton,
-  useMediaQuery,
-} from "@mui/material";
-import ArrowBackIcon from "@mui/icons-material/ArrowBack";
-import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
-import AddIcon from "@mui/icons-material/Add";
-import RemoveIcon from "@mui/icons-material/Remove";
-import IncidentSearchForm from "@/components/IncidentSearchForm";
-import IncidentDataGrid from "@/components/IncidentDataGrid";
-import { DateTime } from "luxon";
+import React, { useContext, useEffect, useMemo, useRef } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import useSWR from "swr";
+import { FileSearch } from "lucide-react";
+import { jsonFetcher } from "@/lib/fetcher";
+import { SearchContext, createDefaultCriteria } from "@/context/SearchContext";
+import { useLoading } from "@/context/LoadingContext";
 import type { DepartmentDTO, IncidentTypeDTO } from "@/lib/types";
+import { Badge, PageHeader } from "@/components/ui";
+import { SearchFilters } from "@/components/search/SearchFilters";
+import { ActiveFilterChips } from "@/components/search/ActiveFilterChips";
+import { IncidentResults } from "@/components/search/IncidentResults";
+import { ResultsViewSwitch } from "@/components/search/results/ResultsViewSwitch";
+import { useResultView } from "@/components/search/results/useResultView";
+import { ResultsSkeleton } from "@/components/search/ResultsSkeleton";
+import { ResultsFooter } from "@/components/search/ResultsFooter";
+import { BeforeSearch, NoResults, SearchFailed } from "@/components/search/SearchStates";
+import { activeFilters, criteriaToSend, periodText, quickStarts, fieldsFor, type ActiveFilter, type QuickStart } from "@/lib/search-rules";
 
 const fetcher = jsonFetcher;
+const STATIC_LISTS = { revalidateOnFocus: false } as const;
 
 export default function SearchPage() {
-  const needsHeightAdjustment = useMediaQuery("(min-height: 700px)");
   const searchParams = useSearchParams();
-  const isSystemViewLocked =
-    searchParams.get("category")?.toLowerCase() === "system";
-
-  const {
-    criteria,
-    hasSearched,
-    page,
-    incidentData,
-    isLoading,
-    handleSearch,
-    handlePageChange,
-    setCriteria,
-    user,
-    pageSize,
-    setPageSize,
-  } = useContext(SearchContext);
-  const { setIsLoading } = useLoading();
   const router = useRouter();
+  const isSystemViewLocked = searchParams.get("category")?.toLowerCase() === "system";
+  const { setIsLoading } = useLoading();
+  const {
+    criteria, appliedCriteria, hasSearched, page, incidentData, isLoading, error,
+    handleSearch, handlePageChange, setCriteria, resetSearch, refreshSearch, user, pageSize, setPageSize,
+  } = useContext(SearchContext);
+  const role = user?.role;
+  const [view, setView] = useResultView();
 
-  const { data: incidentTypesData } = useSWR<IncidentTypeDTO[]>(
-    "/api/incident-types",
-    fetcher,
-    {
-      revalidateOnFocus: false,
-    }
-  );
-  const { data: departmentsData } = useSWR<DepartmentDTO[]>(
-    "/api/departments",
-    fetcher,
-    {
-      revalidateOnFocus: false,
-    }
-  );
+  const { data: typesData } = useSWR<IncidentTypeDTO[]>("/api/incident-types", fetcher, STATIC_LISTS);
+  const { data: deptsData } = useSWR<DepartmentDTO[]>("/api/departments", fetcher, STATIC_LISTS);
 
-  const incidentTypes = incidentTypesData || [];
-  const departments = departmentsData || [];
+  useEffect(() => { setIsLoading(isLoading); }, [isLoading, setIsLoading]);
 
-  useEffect(() => {
-    setIsLoading(isLoading);
-  }, [isLoading, setIsLoading]);
-
-  const handlePageSizeChange = (newPageSize: number) => {
-    setPageSize(newPageSize);
+  // a search that is asked for brings its results into view (on a small screen the form fills the window and the results would be out of sight)
+  const resultsRef = useRef<HTMLElement>(null);
+  // `auto`: made by a chip or by typing: the address is replaced (Back does not walk through every press) and the page does not jump
+  const send = (c: typeof criteria, auto = false) => {
+    handleSearch(criteriaToSend(c, role), { replace: auto });
+    if (!auto) requestAnimationFrame(() => resultsRef.current?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }));
+  };
+  const onQuick = (q: QuickStart) => send(q.criteria);
+  const onRemoveFilter = (f: ActiveFilter) => send(f.without);
+  const onPageSize = (size: number) => {
+    setPageSize(size);
     const params = new URLSearchParams(window.location.search);
     params.set("page", "1");
-    params.set("limit", newPageSize.toString());
+    params.set("limit", String(size));
     router.push(`/search?${params.toString()}`);
   };
 
-  const handleIncrementPageSize = () => {
-    if (pageSize < 50) {
-      handlePageSizeChange(pageSize + 5);
-    }
-  };
+  const filters = useMemo(() => activeFilters(appliedCriteria, role), [appliedCriteria, role]);
+  const quick = useMemo(() => quickStarts(createDefaultCriteria(), role), [role]);
+  const showsDates = fieldsFor(role).dates;
 
-  const handleDecrementPageSize = () => {
-    if (pageSize > 10) {
-      handlePageSizeChange(pageSize - 5);
-    }
-  };
-
-  const getHeading = () => {
-    if (
-      user?.role === "sys_admin" &&
-      criteria.category?.toLowerCase() === "system"
-    )
-      return "Search & Archive (SYS)";
-    return "Search & Archive";
-  };
-
-  const formatFilterText = () => {
-    const parts: string[] = [];
-    const { dateRange, shift } = criteria;
-    if (dateRange?.start && dateRange?.end) {
-      const start = dateRange.start;
-      const end = dateRange.end;
-      const now = DateTime.local().setZone("Asia/Kolkata");
-      if (start.hasSame(now, "day")) parts.push("Today");
-      else if (start.toISODate() === end.toISODate())
-        parts.push(start.toFormat("d MMM, yyyy"));
-      else
-        parts.push(
-          `${start.toFormat("d MMM")} - ${end.toFormat("d MMM, yyyy")}`
-        );
-    } else parts.push("All Time");
-    if (shift && shift !== "any") parts.push(`Shift: ${shift}`);
-    return parts.join("  |  ");
-  };
+  const title = role === "sys_admin" && criteria.category?.toLowerCase() === "system" ? "Search & Archive (SYS)" : "Search & Archive";
+  const incidents = incidentData?.incidents ?? [];
+  const total = incidentData?.totalIncidents ?? 0;
 
   return (
-    <Stack
-      spacing={2}
-      sx={{
-        display: "flex",
-        flexDirection: "column",
-        height: needsHeightAdjustment
-          ? "calc(100vh - 128px)"
-          : "calc(100vh - 112px)",
-      }}
-    >
-      <Paper elevation={2} sx={{ p: 2, bgcolor: "background.default" }}>
-        <Typography variant="h4" sx={{ mb: 2 }}>
-          {getHeading()}
-        </Typography>
-        <IncidentSearchForm
-          criteria={criteria}
-          onCriteriaChange={setCriteria}
-          onSearch={handleSearch}
-          isLoading={isLoading}
-          incidentTypes={incidentTypes}
-          departments={departments}
-          isSystemViewLocked={isSystemViewLocked}
-        />
-      </Paper>
-      <Paper
-        elevation={2}
-        sx={{
-          p: 2,
-          display: "flex",
-          flexDirection: "column",
-          flexGrow: 1,
-        }}
-      >
-        {hasSearched ? (
-          <>
-            <Box sx={{ display: "flex", alignItems: "center", mb: 2, gap: 2 }}>
-              <Typography variant="h5" component="h2">
-                Search Results
-              </Typography>
-              <Typography
-                variant="body1"
-                color="text.primary"
-                sx={{ fontWeight: 500, position: "relative", top: "1px" }}
-              >
-                ({formatFilterText()})
-              </Typography>
-            </Box>
+    <div className="space-y-6">
+      <PageHeader title={title} subtitle="Find any incident, past or present, and open it for the full trail." />
 
-            {isLoading ? (
-              <Box
-                sx={{
-                  flexGrow: 1,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <Typography variant="h6" color="text.secondary">
-                  Loading...
-                </Typography>
-              </Box>
+      <SearchFilters
+        role={role}
+        criteria={criteria}
+        onCriteriaChange={setCriteria}
+        onApply={(c, auto) => send(c, auto)}
+        onClear={() => resetSearch(true)}
+        hasSearched={hasSearched}
+        isLoading={isLoading}
+        incidentTypes={typesData ?? []}
+        departments={deptsData ?? []}
+        isSystemViewLocked={isSystemViewLocked}
+      />
+
+      <section ref={resultsRef} aria-label="Search results" aria-busy={isLoading} className="glass min-h-[22rem] scroll-mt-28 rounded-3xl p-5 sm:p-6">
+        {!hasSearched ? (
+          <BeforeSearch quick={quick} onQuick={onQuick} />
+        ) : (
+          <>
+            <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-cyan-500/15 text-cyan-700 ring-1 ring-cyan-500/35 dark:bg-cyan-400/20 dark:text-cyan-300 dark:ring-cyan-400/45">
+                  <FileSearch className="size-5" />
+                </span>
+                <div>
+                  <h2 className="font-heading text-lg font-bold leading-tight tracking-tight text-ink">Search Results</h2>
+                  <p className="text-xs font-medium text-ink-soft">{showsDates ? periodText(appliedCriteria.dateRange) : "Your incidents"}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-3">
+                {!isLoading && !error && total > 0 && <Badge tone="primary">{total === 1 ? "1 incident" : `${total} incidents`}</Badge>}
+                <ResultsViewSwitch value={view} onChange={setView} disabled={isLoading} />
+              </div>
+            </header>
+
+            {filters.length > 0 && <div className="mb-5"><ActiveFilterChips filters={filters} onRemove={onRemoveFilter} disabled={isLoading} /></div>}
+
+            {error ? (
+              <SearchFailed onRetry={refreshSearch} />
+            ) : isLoading ? (
+              <ResultsSkeleton rows={Math.min(Math.max(pageSize, 4), 8)} />
+            ) : incidents.length === 0 ? (
+              <NoResults onClear={() => resetSearch(true)} />
             ) : (
               <>
-                <Box sx={{ flexGrow: 1, display: "flex", minHeight: "400px" }}>
-                  <IncidentDataGrid rows={incidentData?.incidents || []} />
-                </Box>
-                <Box
-                  sx={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    pt: 2,
-                  }}
-                >
-                  {incidentData?.incidents && (
-                    <Typography variant="body2">
-                      {incidentData.incidents.length === 0 ? (
-                        <>
-                          Showing <strong>0</strong> of <strong>0</strong>
-                        </>
-                      ) : (
-                        <>
-                          Showing{" "}
-                          <strong>
-                            {(incidentData.currentPage - 1) * pageSize + 1}–
-                            {(incidentData.currentPage - 1) * pageSize +
-                              incidentData.incidents.length}
-                          </strong>{" "}
-                          of <strong>{incidentData.totalIncidents}</strong>
-                        </>
-                      )}
-                    </Typography>
-                  )}
-                  <Stack direction="row" alignItems="center">
-                    <IconButton
-                      onClick={handleDecrementPageSize}
-                      disabled={pageSize <= 10}
-                      size="small"
-                    >
-                      <RemoveIcon />
-                    </IconButton>
-                    <Box sx={{ px: 2, minWidth: "80px", textAlign: "center" }}>
-                      <Typography variant="body2">
-                        {pageSize} per page
-                      </Typography>
-                    </Box>
-                    <IconButton
-                      onClick={handleIncrementPageSize}
-                      disabled={pageSize >= 50}
-                      size="small"
-                    >
-                      <AddIcon />
-                    </IconButton>
-                  </Stack>
-                  <Stack direction="row" alignItems="center" spacing={1}>
-                    <Typography variant="body2">
-                      Page {incidentData?.totalPages ? incidentData.currentPage : 0} of{" "}
-                      {incidentData?.totalPages || 0}
-                    </Typography>
-                    <IconButton
-                      onClick={() => handlePageChange(page - 1)}
-                      disabled={!incidentData || incidentData.currentPage <= 1}
-                    >
-                      <ArrowBackIcon />
-                    </IconButton>
-                    <IconButton
-                      onClick={() => handlePageChange(page + 1)}
-                      disabled={
-                        !incidentData ||
-                        incidentData.currentPage >= incidentData.totalPages
-                      }
-                    >
-                      <ArrowForwardIcon />
-                    </IconButton>
-                  </Stack>
-                </Box>
+                <IncidentResults rows={incidents} view={view} />
+                <ResultsFooter
+                  page={incidentData?.currentPage ?? page}
+                  pageSize={pageSize}
+                  shown={incidents.length}
+                  total={total}
+                  totalPages={incidentData?.totalPages ?? 0}
+                  onPage={handlePageChange}
+                  onPageSize={onPageSize}
+                  disabled={isLoading}
+                />
               </>
             )}
           </>
-        ) : (
-          <Box
-            sx={{
-              flexGrow: 1,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              textAlign: "center",
-              color: "text.secondary",
-            }}
-          >
-            <Typography variant="h6">
-              Please enter search criteria and click &quot;Search&quot;
-            </Typography>
-          </Box>
         )}
-      </Paper>
-    </Stack>
+      </section>
+    </div>
   );
 }

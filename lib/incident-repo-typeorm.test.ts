@@ -139,9 +139,17 @@ test("TypeORM getAllIncidents uses LOWER() for case-insensitive priority/type fi
     { id: "u1", name: "Admin", role: "sys_admin", ticketNo: "400001" }
   );
   const clauses = qbCalls.filter((c) => c.method === "Incident.andWhere").map((c) => String(c.args[0]));
-  assert.ok(clauses.some((s) => s.includes("LOWER(incident.priority) = LOWER(:priority)")));
+  assert.ok(clauses.some((s) => s.includes("LOWER(incident.priority) IN (:...priorities)")));
   assert.ok(clauses.some((s) => s.includes("LOWER(incidentType.name) = LOWER(:filterTypeName)")));
   assert.ok(clauses.some((s) => s.includes("LOWER(requestor.name) LIKE :reqPattern")));
+});
+
+test("TypeORM getAllIncidents takes several priorities at once, in lower case, and ignores unknown words", async () => {
+  const { repo, qbCalls } = makeFakeRepoEnv();
+  await repo.getAllIncidents({ priority: "High,low,urgent" }, { id: "u1", name: "Admin", role: "sys_admin", ticketNo: "400001" });
+  const call = qbCalls.find((c) => c.method === "Incident.andWhere" && String(c.args[0]).includes("priorities"));
+  assert.ok(call, "a priority clause is added");
+  assert.deepEqual((call!.args[1] as { priorities: string[] }).priorities, ["low", "high"]);
 });
 
 test("TypeORM updateIncident locks type and uses app-generated UUID for AuditEntry", async () => {

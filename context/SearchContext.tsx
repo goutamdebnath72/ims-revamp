@@ -13,6 +13,7 @@ import useSWR, { mutate } from "swr";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { DateTime } from "luxon";
+import { joinPriorities } from "@/lib/priority-filter";
 import { DEFAULT_PAGE_SIZE } from "@/lib/constants";
 import type { IncidentListResponse, SessionUserLike } from "@/lib/types";
 
@@ -29,15 +30,19 @@ export interface SearchCriteria {
 }
 
 export interface SearchContextValue {
+  /** What the form holds right now (changes with every keystroke). */
   criteria: SearchCriteria;
   setCriteria: React.Dispatch<React.SetStateAction<SearchCriteria>>;
+  /** What the last search was really made with (read from the address), so that the results are described by it, not by a form that has been edited since. */
+  appliedCriteria: SearchCriteria;
   hasSearched: boolean;
   page: number;
   incidentData: IncidentListResponse | undefined;
   isLoading: boolean;
   error: unknown;
   user: SessionUserLike | undefined;
-  handleSearch: (newCriteria: SearchCriteria) => void;
+  /** `replace`: change the address without adding a history step (a search made by a filter chip or by typing, so that Back does not walk through every keystroke). */
+  handleSearch: (newCriteria: SearchCriteria, options?: { replace?: boolean }) => void;
   handlePageChange: (newPage: number) => void;
   resetSearch: (navigate?: boolean) => void;
   pageSize: number;
@@ -46,7 +51,7 @@ export interface SearchContextValue {
 }
 
 // ✅ Standardized to lowercase for the canonical state
-const createDefaultCriteria = (): SearchCriteria => ({
+export const createDefaultCriteria = (): SearchCriteria => ({
   incidentId: "",
   requestor: "",
   status: "any",
@@ -61,6 +66,7 @@ const createDefaultCriteria = (): SearchCriteria => ({
 export const SearchContext = createContext<SearchContextValue>({
   criteria: createDefaultCriteria(),
   setCriteria: () => {},
+  appliedCriteria: createDefaultCriteria(),
   hasSearched: false,
   page: 1,
   incidentData: undefined,
@@ -87,6 +93,7 @@ export function SearchProvider({ children }: { children: React.ReactNode }) {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [criteria, setCriteria] = useState<SearchCriteria>(createDefaultCriteria);
+  const [appliedCriteria, setAppliedCriteria] = useState<SearchCriteria>(createDefaultCriteria);
   const [hasSearched, setHasSearched] = useState(false);
   const lastSWRKeyRef = useRef<string | null>(null);
 
@@ -113,7 +120,7 @@ export function SearchProvider({ children }: { children: React.ReactNode }) {
   }, [swrKey]);
 
   const handleSearch = useCallback(
-    (newCriteria: SearchCriteria) => {
+    (newCriteria: SearchCriteria, options?: { replace?: boolean }) => {
       const params = new URLSearchParams();
       params.append("page", "1");
       params.append("limit", pageSize.toString());
@@ -133,7 +140,8 @@ export function SearchProvider({ children }: { children: React.ReactNode }) {
           params.append(key, value);
         }
       });
-      router.push(`/search?${params.toString()}`);
+      if (options?.replace) router.replace(`/search?${params.toString()}`);
+      else router.push(`/search?${params.toString()}`);
     },
     [pageSize, router]
   );
@@ -152,6 +160,7 @@ export function SearchProvider({ children }: { children: React.ReactNode }) {
     (navigate = true) => {
       setHasSearched(false);
       setCriteria(createDefaultCriteria());
+      setAppliedCriteria(createDefaultCriteria());
       setPage(1);
       if (navigate) router.push("/search", { scroll: false });
       if (lastSWRKeyRef.current) {
@@ -182,7 +191,7 @@ export function SearchProvider({ children }: { children: React.ReactNode }) {
           incidentId: urlParams.incidentId || "",
           requestor: urlParams.requestor || "",
           status: urlParams.status?.toLowerCase() || "any",
-          priority: urlParams.priority?.toLowerCase() || "any",
+          priority: joinPriorities(urlParams.priority?.split(",") ?? []),
           incidentType: urlParams.incidentType?.toLowerCase() || "any",
           category: urlParams.category?.toLowerCase() || "any",
           shift: urlParams.shift?.toLowerCase() || "any",
@@ -193,6 +202,7 @@ export function SearchProvider({ children }: { children: React.ReactNode }) {
           },
         };
         setCriteria(newCriteria);
+        setAppliedCriteria(newCriteria);
         setPage(urlParams.page ? parseInt(urlParams.page, 10) : 1);
         setPageSize(
           urlParams.limit ? parseInt(urlParams.limit, 10) : DEFAULT_PAGE_SIZE
@@ -208,6 +218,7 @@ export function SearchProvider({ children }: { children: React.ReactNode }) {
     () => ({
       criteria,
       setCriteria,
+      appliedCriteria,
       hasSearched,
       page,
       incidentData: data,
@@ -223,6 +234,7 @@ export function SearchProvider({ children }: { children: React.ReactNode }) {
     }),
     [
       criteria,
+      appliedCriteria,
       hasSearched,
       page,
       data,
