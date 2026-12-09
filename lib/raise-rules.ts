@@ -5,11 +5,12 @@
 // Pure functions, no database and no framework: guarded by lib/raise-rules.test.ts.
 
 import { INCIDENT_PRIORITY } from "./constants";
+import { DEPT_PAX_REGEX, EXECUTIVE_CUG_REGEX, isExecutiveTicket, isValidContactNumber } from "dsp-shared/contactNo";
+import { isTicketNo } from "dsp-shared/ticketNo";
 
-/** Executive CUG numbers start with 943479 (ten digits), plus two executive exceptions. */
-export const EXECUTIVE_CUG_REGEX = /^(?:943479\d{4}|9434778966|9434776105)$/;
-/** A department PAX is five digits. */
-export const DEPT_PAX_REGEX = /^\d{5}$/;
+// The contact-number rules live once, in dsp-shared/contactNo (the intranet's and ESS's searches read the same ones); they are re-exported here so the Raise form keeps its imports.
+export { DEPT_PAX_REGEX, EXECUTIVE_CUG_REGEX, isExecutiveTicket, isValidContactNumber };
+
 /** A SAIL personal number: one letter and six digits. */
 export const SAIL_PNO_PATTERN = /^[A-Za-z]\d{6}$/;
 
@@ -17,13 +18,6 @@ export const JOB_TITLE_MAX = 25;
 export const DESCRIPTION_MAX = 20_000;
 
 const PRIORITIES: readonly string[] = Object.values(INCIDENT_PRIORITY);
-
-/** Executives (ticket numbers starting with 4) must give a CUG number; everybody else a department PAX or an executive CUG. */
-export function isValidContactNumber(value: string, isExecutive: boolean): boolean {
-  return isExecutive
-    ? EXECUTIVE_CUG_REGEX.test(value)
-    : DEPT_PAX_REGEX.test(value) || EXECUTIVE_CUG_REGEX.test(value);
-}
 
 export interface RaiseSubmission {
   incidentType?: unknown;
@@ -37,10 +31,11 @@ export interface RaiseSubmission {
 
 const text = (v: unknown): string => (typeof v === "string" ? v.trim() : "");
 
-/** The first broken rule as a sentence for the person, or null when the submission is acceptable. */
+/** The first broken rule as a sentence for the person, or null when the submission is acceptable. `subjectTicketNo` is the ticket of the person the incident is about (lib/raise-subject.ts): the contact-number rule is theirs, not that of the person raising it; without it, the signed-in person is the subject. */
 export function validateRaiseSubmission(
   body: RaiseSubmission | null | undefined,
-  user: { ticketNo?: string | null }
+  user: { ticketNo?: string | null },
+  subjectTicketNo?: string | null
 ): string | null {
   if (!body || typeof body !== "object") return "Validation failed: the request is not a valid incident.";
 
@@ -63,16 +58,16 @@ export function validateRaiseSubmission(
   if (!location) return "Validation failed: Location is required.";
   if (location.length > 255) return "Validation failed: Location is too long.";
 
-  const isExecutive = String(user.ticketNo ?? "").startsWith("4");
+  const isExecutive = isExecutiveTicket(subjectTicketNo ?? user.ticketNo);
   if (!isValidContactNumber(text(body.contactNumber), isExecutive)) {
     return isExecutive
       ? "Validation failed: Enter a valid 10-digit executive CUG mobile number."
-      : "Validation failed: Enter a valid 5-digit Dept PAX No. or 10-digit executive CUG No.";
+      : "Validation failed: Enter a valid 5-digit Dept PAX No. starting with 4, or a 10-digit executive CUG No.";
   }
 
   if (incidentType.toLowerCase() === "ess password") {
     const target = text(body.affectedTicketNo);
-    if (!/^\d{6}$/.test(target)) return "Validation failed: Enter a valid 6-digit Ticket No. for the ESS password reset.";
+    if (!isTicketNo(target)) return "Validation failed: Enter a valid 6-digit Ticket No. for the ESS password reset.";
     if (target === user.ticketNo) {
       return "Validation failed: You cannot raise a password reset incident for yourself.";
     }

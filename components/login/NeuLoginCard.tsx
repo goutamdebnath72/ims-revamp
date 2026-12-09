@@ -22,11 +22,11 @@ import SailLogoBadge from "./SailLogoBadge";
 import NeuTick from "./NeuTick";
 
 /** The card's timing in milliseconds, in ONE place (the CSS reads these through variables on the outer box, the pages read neuSuccessHoldMs).
- *  The card turns over in FLIP, starting at the click; the tick starts to draw once the green side is half in view (HALF_TURN after the click, or at once if the server answers later than that) and takes DRAW; the pages then wait HOLD more so the finished tick is seen, and only then go on. */
+ *  The card turns over in FLIP, starting at the click; the tick starts to draw once the green side is half in view (HALF_TURN after the click, or at once if the server answers later than that) and takes DRAW; the line under the title ("Opening dashboard...") appears the moment the tick is finished, and the pages then wait HOLD more so that line can be read, and only then go on. */
 export const NEU_FLIP_MS = 700;
 export const NEU_HALF_TURN_MS = 350;
 export const NEU_DRAW_MS = 750;
-export const NEU_HOLD_MS = 100;
+export const NEU_HOLD_MS = 450;
 
 /** How long a page should keep the green side on screen once sign-in has succeeded, before it opens the next page. `sinceClickMs` is how long ago the person pressed Login: the tick never starts before the half turn,
  *  so a fast answer waits for the rest of it, a slow answer starts drawing at once. Then the drawing and a short hold. */
@@ -118,6 +118,16 @@ export default function NeuLoginCard({
     };
   }, [flipped]);
   const tickDrawn = isSuccess && turned;
+  // The success texts wait until the tick has finished drawing (until then the back keeps saying "Signing in"), so "Opening dashboard..." appears right when the tick ends.
+  const [tickDone, setTickDone] = React.useState(false);
+  React.useEffect(() => {
+    if (!tickDrawn) return;
+    const timer = window.setTimeout(() => setTickDone(true), NEU_DRAW_MS);
+    return () => {
+      window.clearTimeout(timer);
+      setTickDone(false);
+    };
+  }, [tickDrawn]);
 
   // After a mistake the card turns back; the cursor goes to the password (it was cleared) as the front comes into view.
   const wasFlipped = React.useRef(false);
@@ -269,8 +279,8 @@ export default function NeuLoginCard({
 
           {/* The two texts sit in the same place and cross-fade, so the card does not change size when the answer comes. */}
           <div className="mt-5 grid justify-items-center">
-            <BackText text={pending} shown={!isSuccess} />
-            <BackText text={success} shown={isSuccess} />
+            <BackText text={pending} shown={!tickDone} />
+            <BackText text={success} shown={tickDone} />
           </div>
         </div>
       </div>

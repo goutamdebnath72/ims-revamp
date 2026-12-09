@@ -8,8 +8,6 @@ import AuthSessionProvider from "@/components/SessionProvider";
 import NotificationProvider from "@/context/NotificationContext";
 import SettingsProvider from "@/context/SettingsContext";
 import { LoadingProvider } from "@/context/LoadingContext";
-import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
-import { AdapterLuxon } from "@mui/x-date-pickers/AdapterLuxon";
 import { DashboardFilterProvider } from "@/context/DashboardFilterContext";
 import { SearchProvider } from "@/context/SearchContext";
 
@@ -27,20 +25,9 @@ export function AppProviders({
           <LoadingProvider>
             <DashboardFilterProvider>
               <SearchProvider>
-                <LocalizationProvider dateAdapter={AdapterLuxon}>
-                  {children}
-                  <Toaster
-                    position="top-center"
-                    toastOptions={{
-                      style: {
-                        borderRadius: "1rem",
-                        background: "var(--ess-card-solid)",
-                        color: "var(--ess-ink)",
-                        border: "1px solid var(--ess-line)",
-                      },
-                    }}
-                  />
-                </LocalizationProvider>
+                {children}
+                {/* the corner messages: each card is drawn by components/ui/Notice.tsx (via context/NotificationContext.tsx); this only places the stack. Bottom-right; a phone gets the card's full width. */}
+                <Toaster position="bottom-right" gutter={10} containerStyle={{ inset: "1rem" }} />
               </SearchProvider>
             </DashboardFilterProvider>
           </LoadingProvider>

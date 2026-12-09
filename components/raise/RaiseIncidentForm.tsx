@@ -1,5 +1,20 @@
 "use client";
 
+import { DepartmentField } from "./DepartmentField";
+import { useEmployeeLookup } from "@/hooks/useEmployeeLookup";
+import { ownContactFor } from "@/lib/raise-contact";
+import { suggestionFor } from "@/lib/raise-location";
+import { paxSuggestion } from "@/lib/raise-pax";
+import { usePaxForLocation } from "./usePaxForLocation";
+import { AreaPaxField } from "./AreaPaxField";
+import { areaPaxProblem, areaPaxToKeep } from "@/lib/raise-area-pax";
+import { whoIsItAbout } from "@/lib/raise-subject";
+import { useAutoFill } from "./useAutoFill";
+import { OnBehalfNote } from "./OnBehalfNote";
+import { capitalsInPlace } from "./capitalsInPlace";
+import { isExecutiveTicket } from "@/lib/raise-rules";
+import { useRememberedPlaces } from "./useRememberedPlaces";
+import { planDepartment } from "@/lib/raise-department";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
@@ -55,7 +70,7 @@ import type {
   SapMultiLockStatus,
   SapUserMode,
 } from "@/components/raise/types";
-import { Badge, Button, Input, Select, Textarea } from "@/components/ui";
+import { Badge, Button, Input, Select, SuggestInput, TicketNoInput, Textarea } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { jsonFetcher } from "@/lib/fetcher";
 import type { SaveFailure, SaveState } from "@/lib/resumeCopy";
@@ -84,14 +99,11 @@ export default function RaiseIncidentForm({
   const router = useRouter();
   const { data: session } = useSession();
   const user = session?.user;
-  const isExecutive = Boolean(user?.ticketNo?.startsWith("4"));
+  const iAmExecutive = isExecutiveTicket(user?.ticketNo);
   const isAdmin = user?.role === "admin" || user?.role === "sys_admin";
 
   const [raiseFor, setRaiseFor] = React.useState<"self" | "other">("self");
   const [affectedTicketNoInput, setAffectedTicketNoInput] = React.useState("");
-  const [foundUser, setFoundUser] = React.useState<UserSummaryDTO | null>(null);
-  const [lookupError, setLookupError] = React.useState("");
-  const [isLookingUp, setIsLookingUp] = React.useState(false);
 
   const [formData, setFormData] =
     React.useState<RaiseIncidentFormData>(initialFormState);
@@ -175,59 +187,47 @@ export default function RaiseIncidentForm({
   const isConnectivityType = isConnectivityIncidentType(formData.incidentType);
   const isBiometricType = isBiometricIncidentType(formData.incidentType);
 
-  // Lookup target employee when admin selects "For Another User"
+  // The affected person's ticket is verified against the employee directory in two places: the admin's "Another User" box, and the colleague of an ESS password reset. Their department then fills the Department box (lib/raise-department.ts).
+  const { found: foundUser, error: lookupError, loading: isLookingUp } = useEmployeeLookup(affectedTicketNoInput, isAdmin && raiseFor === "other");
+  const essAffectedLookup = useEmployeeLookup(formData.affectedTicketNo, isEssPasswordType);
+  const myRecord = useEmployeeLookup(user?.ticketNo ?? "", iAmExecutive && raiseFor === "self" && !isEssPasswordType);
+  // WHO THE INCIDENT IS ABOUT (lib/raise-subject.ts): yourself, or the affected person. Department, contact number rule and number, and remembered locations all follow THAT person; nothing of the person raising it is used.
+  const subject = React.useMemo(
+    () =>
+      whoIsItAbout({
+        essPasswordType: isEssPasswordType,
+        essAffected: essAffectedLookup.found ? { ticketNo: essAffectedLookup.found.ticketNo, name: essAffectedLookup.found.name, code: essAffectedLookup.found.department?.code, contactNo: essAffectedLookup.found.contactNo } : undefined,
+        otherMode: isAdmin && raiseFor === "other",
+        otherFound: foundUser ? { ticketNo: foundUser.ticketNo, name: foundUser.name, code: foundUser.department?.code, contactNo: foundUser.contactNo } : undefined,
+        me: { ticketNo: user?.ticketNo ?? "", name: user?.name, code: user?.departmentCode, contactNo: myRecord.found?.contactNo },
+      }),
+    [isEssPasswordType, essAffectedLookup.found, isAdmin, raiseFor, foundUser, user?.ticketNo, user?.name, user?.departmentCode, myRecord.found?.contactNo]
+  );
+  const isExecutive = subject.known && isExecutiveTicket(subject.ticketNo);
+  // Until the affected person's ticket is verified, what follows the ticket box stays locked: for an admin's "Another User" the type, priority and location; for an ESS password reset the location (the department already waits, and the cards below stay locked because they need it).
+  const lockedForTicket = !subject.known;
+  const lockedForOtherTicket = lockedForTicket && isAdmin && raiseFor === "other";
+  const departmentPlan = React.useMemo(() => planDepartment(departmentsData, subject), [departmentsData, subject]);
+  // Keep the box in step with the plan: filled when the department is known, emptied while the person is not (so a department of someone else is never left behind).
   React.useEffect(() => {
-    if (!isAdmin || raiseFor !== "other") {
-      setFoundUser(null);
-      setLookupError("");
-      setIsLookingUp(false);
-      return;
-    }
+    const wanted = departmentPlan.kind === "known" ? departmentPlan.id : departmentPlan.kind === "waiting" ? "" : null;
+    if (wanted !== null && formData.department !== wanted) handleFieldChange("department", wanted);
+    // handleFieldChange is re-made every render; the plan and the box's value are what matter
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [departmentPlan, formData.department]);
 
-    const trimmed = affectedTicketNoInput.trim();
-    if (!/^\d{6}$/.test(trimmed)) {
-      setFoundUser(null);
-      setLookupError(
-        trimmed.length > 0 && trimmed.length < 6
-          ? ""
-          : trimmed.length >= 6
-            ? "Please enter a valid 6-digit ticket number."
-            : ""
-      );
-      return;
-    }
+  // The Contact Number box. An executive's opens filled with their own CUG from the employee record (lib/raise-contact.ts). Everybody else gives a department PAX; the PAX directory (lib/raise-pax.ts) offers the ones already recorded for this location of this department: one is filled in, several are listed behind a chevron. "Their own" and "this department" are the affected person's when the incident is raised on their behalf. Nothing is filled over what the person has typed or cleared (until "Start over").
+  const contactTouchedRef = React.useRef(false);
+  const locationTouchedRef = React.useRef(false);
+  const paxHere = usePaxForLocation(subject.known ? (subject.other ? subject.ticketNo : "") : null, formData.location, subject.known);
+  // A non-executive's Contact Number box gets them (one is filled in); an executive never has one filled in, but the Area PAX box lists them behind its chevron.
+  const paxPlan = React.useMemo(() => paxSuggestion(isExecutive, paxHere), [isExecutive, paxHere]);
+  useAutoFill(isExecutive ? ownContactFor(true, subject.known ? subject.contactNo : null) : paxPlan.fill, formData.contactNumber, contactTouchedRef, (v) => setFormData((prev) => ({ ...prev, contactNumber: v })));
 
-    let cancelled = false;
-    setIsLookingUp(true);
-    setLookupError("");
-
-    fetch(`/api/users/${encodeURIComponent(trimmed)}`)
-      .then(async (res) => {
-        if (!res.ok) {
-          throw new Error("Employee not found in Intranet/IMS directory.");
-        }
-        return (await res.json()) as UserSummaryDTO;
-      })
-      .then((userData) => {
-        if (!cancelled) {
-          setFoundUser(userData);
-          setLookupError("");
-        }
-      })
-      .catch((err: Error) => {
-        if (!cancelled) {
-          setFoundUser(null);
-          setLookupError(err.message || "Employee not found.");
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setIsLookingUp(false);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [affectedTicketNoInput, isAdmin, raiseFor]);
+  // The Location box remembers where the person worked before (lib/raise-location.ts): it opens with the place used last (empty the first time); an executive, whose area may cover several places, also gets a chevron listing them all. Again the places are the affected person's when raised on their behalf. Typing stays free; a box the person has typed in or cleared is never refilled (until "Start over").
+  const rememberedPlaces = useRememberedPlaces(subject.known ? (subject.other ? subject.ticketNo : "") : null);
+  const placeSuggestion = React.useMemo(() => suggestionFor(isExecutive, rememberedPlaces), [isExecutive, rememberedPlaces]);
+  useAutoFill(placeSuggestion.fill, formData.location, locationTouchedRef, (v) => setFormData((prev) => ({ ...prev, location: v })));
 
   // Ensure arbitrary Multi-User SAP ID never matches any SAIL Personal Number
   React.useEffect(() => {
@@ -327,7 +327,11 @@ export default function RaiseIncidentForm({
     setRestartArmed(false);
     if (name === "jobTitle" || name === "description") {
       lastAnchorRef.current = "raise-anchor-card-2";
+    } else if (name === "location") {
+      locationTouchedRef.current = true;
+      lastAnchorRef.current = "raise-anchor-card-1";
     } else if (name === "contactNumber") {
+      contactTouchedRef.current = true;
       lastAnchorRef.current = "raise-anchor-card-3";
     } else {
       lastAnchorRef.current = "raise-anchor-card-1";
@@ -478,6 +482,7 @@ export default function RaiseIncidentForm({
       formData.location.trim() ||
       formData.department.trim() ||
       formData.contactNumber.trim() ||
+      formData.areaPax.trim() ||
       formData.affectedTicketNo.trim() ||
       affectedTicketNoInput.trim() ||
       formData.priority !== initialFormState.priority
@@ -503,8 +508,10 @@ export default function RaiseIncidentForm({
         affectedTicketNo: snap.formData.affectedTicketNo ?? "",
         priority: snap.formData.priority ?? "",
         department: snap.formData.department ?? "",
-        location: snap.formData.location ?? "",
+        location: (snap.formData.location ?? "").toUpperCase(),
         contactNumber: snap.formData.contactNumber ?? "",
+        areaPax: snap.formData.areaPax ?? "",
+        areaPaxConfirmed: snap.formData.areaPaxConfirmed === true,
         jobTitle: snap.formData.jobTitle ?? "",
         description: snap.formData.description ?? "",
       });
@@ -830,6 +837,8 @@ export default function RaiseIncidentForm({
     setDraftConflict(null);
     lastAnchorRef.current = "raise-anchor-card-1";
 
+    contactTouchedRef.current = false;
+    locationTouchedRef.current = false;
     setFormData(initialFormState);
     setRaiseFor("self");
     setSapUserMode("");
@@ -857,8 +866,6 @@ export default function RaiseIncidentForm({
     setResumedAt(null);
     setRestartArmed(false);
     setAffectedTicketNoInput("");
-    setFoundUser(null);
-    setLookupError("");
     setErrors({});
 
     // The draft kept on the server is deleted (after any save still on its way has landed), so nothing the person selected is kept and the next sign-in does not bring him back here.
@@ -935,11 +942,13 @@ export default function RaiseIncidentForm({
         "contactNumber",
         formData.contactNumber.trim(),
         validationCtx
-      )
+      ) &&
+      !areaPaxProblem(isExecutive, formData.areaPax, formData.areaPaxConfirmed)
   );
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (isSubmitting) return; // already on its way (Enter pressed again, say)
     const newErrors: Record<string, string> = {};
     const trimmed: RaiseIncidentFormData = {
       incidentType: formData.incidentType.trim(),
@@ -948,11 +957,13 @@ export default function RaiseIncidentForm({
       department: formData.department.trim(),
       location: formData.location.trim(),
       contactNumber: formData.contactNumber.trim(),
+      areaPax: formData.areaPax.trim(),
+      areaPaxConfirmed: formData.areaPaxConfirmed,
       jobTitle: formData.jobTitle.trim(),
       description: formData.description.trim(),
     };
 
-    const card1Keys: Array<keyof RaiseIncidentFormData> = [
+    const card1Keys: Array<Exclude<keyof RaiseIncidentFormData, "areaPax" | "areaPaxConfirmed">> = [
       "incidentType",
       "priority",
       "department",
@@ -1053,10 +1064,15 @@ export default function RaiseIncidentForm({
       validationCtx
     );
     if (contactErr) newErrors.contactNumber = contactErr;
+    const areaErr = areaPaxProblem(isExecutive, trimmed.areaPax, trimmed.areaPaxConfirmed);
+    if (areaErr) newErrors.areaPax = areaErr;
 
     setErrors(newErrors);
     if (Object.keys(newErrors).length === 0) {
-      const payload: RaiseIncidentPayload = { ...trimmed };
+      // An executive's confirmed-working area PAX goes with the incident; nothing else of it does (lib/raise-area-pax.ts).
+      const { areaPax: typedArea, areaPaxConfirmed: tickedArea, ...rest } = trimmed;
+      const keptArea = areaPaxToKeep(isExecutive, typedArea, tickedArea);
+      const payload: RaiseIncidentPayload = { ...rest, ...(keptArea ? { areaPax: keptArea, areaPaxConfirmed: true } : {}) };
       if (isSapIncidentType && sapUserMode) {
         payload.sapUserMode = sapUserMode;
         if (sapUserMode === "multi") {
@@ -1413,16 +1429,13 @@ export default function RaiseIncidentForm({
             <div className="relative mt-5 space-y-5">
               {isAdmin && raiseFor === "other" && (
                 <div className="rounded-2xl border border-primary-500/25 bg-primary-500/5 p-4 dark:border-sky-400/25 dark:bg-sky-950/35">
-                  <Input
+                  <TicketNoInput
                     label="Affected Employee's 6-Digit Ticket No."
                     name="affectedTicketNoInput"
                     required
-                    maxLength={6}
                     placeholder="Enter 6-digit ticket number"
                     value={affectedTicketNoInput}
-                    onChange={(e) =>
-                      setAffectedTicketNoInput(e.target.value.trim())
-                    }
+                    onChange={setAffectedTicketNoInput}
                     onBlur={() =>
                       handleBlur("affectedTicketNoInput", affectedTicketNoInput)
                     }
@@ -1449,7 +1462,7 @@ export default function RaiseIncidentForm({
                   <Select
                     label="Incident Type"
                     required
-                    disabled={isLoadingTypes}
+                    disabled={isLoadingTypes || lockedForOtherTicket}
                     placeholder={
                       isLoadingTypes ? "Loading types..." : "Choose incident type"
                     }
@@ -1485,10 +1498,11 @@ export default function RaiseIncidentForm({
                           type="button"
                           role="radio"
                           aria-checked={selected}
+                          disabled={lockedForOtherTicket}
                           onClick={() => handleFieldChange("priority", p.value)}
                           title={p.hint}
                           className={cn(
-                            "press flex h-12 cursor-pointer items-center justify-center gap-2 rounded-2xl border px-3 text-[0.875rem] font-bold transition",
+                            "press flex h-12 cursor-pointer items-center justify-center gap-2 rounded-2xl border px-3 text-[0.875rem] font-bold transition disabled:cursor-not-allowed disabled:opacity-45",
                             selected
                               ? p.active
                               : "border-line bg-field text-ink-soft hover:border-primary-500/35 hover:text-ink"
@@ -1625,59 +1639,43 @@ export default function RaiseIncidentForm({
 
               {isEssPasswordType && (
                 <div className="rounded-2xl border border-amber-500/25 bg-amber-500/5 p-4 dark:border-amber-400/25 dark:bg-amber-950/20">
-                  <Input
+                  <TicketNoInput
                     label="Affected Employee's Ticket No."
                     name="affectedTicketNo"
                     required
-                    maxLength={6}
                     placeholder="Enter 6-digit ticket number"
                     value={formData.affectedTicketNo}
-                    onChange={(e) =>
-                      handleFieldChange("affectedTicketNo", e.target.value)
-                    }
+                    onChange={(t) => handleFieldChange("affectedTicketNo", t)}
                     onBlur={(e) =>
                       handleBlur("affectedTicketNo", e.target.value)
                     }
-                    error={errors.affectedTicketNo}
-                    helperText="Enter the 6-digit ticket number of the colleague needing an ESS password reset."
+                    error={errors.affectedTicketNo || essAffectedLookup.error}
+                    helperText={essAffectedLookup.found ? `Verified employee: ${essAffectedLookup.found.name}` : "Enter the 6-digit ticket number of the colleague needing an ESS password reset."}
                     icon={<UserRound className="size-4" />}
+                    endAdornment={essAffectedLookup.loading ? <Loader2 className="size-4 animate-spin text-primary-500" /> : essAffectedLookup.found ? <CheckCircle2 className="size-4 text-emerald-500" /> : null}
                   />
                 </div>
               )}
 
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <div>
-                  <Select
-                    label="Department"
-                    required
-                    disabled={isLoadingDepts}
-                    placeholder={
-                      isLoadingDepts
-                        ? "Loading departments..."
-                        : "Choose department"
-                    }
-                    value={formData.department}
-                    onValueChange={(val) => handleFieldChange("department", val)}
-                    options={departmentOptions}
-                    error={errors.department}
-                  />
-                  {errors.department && (
-                    <p className="mt-1.5 text-[0.75rem] font-medium text-red-600 dark:text-red-400">
-                      {errors.department}
-                    </p>
-                  )}
-                </div>
+              <OnBehalfNote subject={subject} />
 
-                <Input
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <DepartmentField plan={departmentPlan} value={formData.department} options={departmentOptions} error={errors.department} onChange={(id) => handleFieldChange("department", id)} />
+
+                <SuggestInput
                   label="Location"
                   name="location"
                   required
+                  disabled={lockedForTicket}
                   placeholder="e.g. SMS-II Control Room / Room 204"
                   value={formData.location}
-                  onChange={(e) => handleFieldChange("location", e.target.value)}
+                  onChange={(e) => handleFieldChange("location", capitalsInPlace(e.target))}
                   onBlur={(e) => handleBlur("location", e.target.value)}
                   error={errors.location}
                   icon={<MapPin className="size-4" />}
+                  suggestions={placeSuggestion.choices}
+                  onPick={(p) => handleFieldChange("location", p)}
+                  suggestionsLabel="Places you used before"
                 />
               </div>
             </div>
@@ -1925,8 +1923,9 @@ export default function RaiseIncidentForm({
                           </li>
                           <li>
                             <strong>Non-Executives:</strong> 5-digit Department
-                            PAX No. or any relevant executive&apos;s 10-digit CUG
-                            mobile number.
+                            PAX No. starting with 4 (e.g. <code>4xxxx</code>), or
+                            any relevant executive&apos;s 10-digit CUG mobile
+                            number.
                           </li>
                         </ul>
                       </div>
@@ -1941,12 +1940,12 @@ export default function RaiseIncidentForm({
                     </button>
                   </InfoTooltip>
                 </div>
-                <Input
+                <SuggestInput
                   id="raise-contact"
                   name="contactNumber"
                   required
                   maxLength={10}
-                  placeholder="10 digit CUG (943479xxxx) OR Dept PAX No"
+                  placeholder={isExecutive ? "10 digit CUG (943479xxxx)" : "5 digit PAX (4xxxx) OR executive CUG"}
                   value={formData.contactNumber}
                   onChange={(e) =>
                     handleFieldChange("contactNumber", e.target.value)
@@ -1954,7 +1953,26 @@ export default function RaiseIncidentForm({
                   onBlur={(e) => handleBlur("contactNumber", e.target.value)}
                   error={errors.contactNumber}
                   icon={<Phone className="size-4" />}
+                  suggestions={paxPlan.choices}
+                  onPick={(p) => handleFieldChange("contactNumber", p)}
+                  suggestionsLabel="PAX numbers used at this location"
                 />
+                {isExecutive && (
+                  <AreaPaxField
+                    value={formData.areaPax}
+                    confirmed={formData.areaPaxConfirmed}
+                    onValue={(v) => {
+                      setFormData((prev) => ({ ...prev, areaPax: v, areaPaxConfirmed: v.trim() ? prev.areaPaxConfirmed : false }));
+                      setErrors((prev) => (prev.areaPax ? { ...prev, areaPax: "" } : prev));
+                    }}
+                    onConfirmed={(c) => {
+                      setFormData((prev) => ({ ...prev, areaPaxConfirmed: c }));
+                      setErrors((prev) => (prev.areaPax ? { ...prev, areaPax: "" } : prev));
+                    }}
+                    suggestions={paxHere}
+                    error={errors.areaPax}
+                  />
+                )}
               </fieldset>
 
               <div className="flex shrink-0 flex-wrap items-center gap-3">

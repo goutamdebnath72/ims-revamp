@@ -22,7 +22,8 @@ import {
   UserCheck,
   Users,
 } from "lucide-react";
-import { Badge, Button, Input, KeyCap, WindowsKey } from "@/components/ui";
+import { Badge, Button, Input, KeyCap, WindowsKey, TicketNoInput } from "@/components/ui";
+import { isTicketNo } from "dsp-shared/ticketNo";
 import {
   WindowsProxyGuideModal,
   type ProxyGuideTab,
@@ -201,7 +202,7 @@ export function BiometricTroubleshooter({
   // Google no longer offers Chrome for Windows 7 / 8 on its website, so for them the only source is the IMS download button.
   const oldWindows = winVersion === "win7" || winVersion === "win8";
 
-  const isValidColleagueTicket = /^\d{6}$/.test(colleagueTargetTicket.trim());
+  const isValidColleagueTicket = isTicketNo(colleagueTargetTicket);
   const colleagueTicketIsSelf =
     Boolean(currentUserTicketNo) &&
     colleagueTargetTicket.trim() === currentUserTicketNo;
@@ -1068,23 +1069,17 @@ export function BiometricTroubleshooter({
 
               {accountContext === "colleague_account" && (
                 <div className="space-y-3 rounded-xl border border-sky-500/25 bg-white/75 p-3.5 dark:border-sky-400/20 dark:bg-white/[0.04]">
-                  <Input
+                  <TicketNoInput
                     label="Affected Colleague's 6-Digit Ticket No."
                     name="biometricColleagueTicket"
                     required
-                    maxLength={6}
                     placeholder="Enter 6-digit ticket number"
                     value={colleagueTargetTicket}
-                    onChange={(e) =>
-                      setColleagueTargetTicket(e.target.value.trim())
-                    }
+                    onChange={setColleagueTargetTicket}
                     error={
                       colleagueTicketIsSelf
                         ? "Ticket number matches your own signed-in account. Please select My Own Account above or enter your colleague's ticket number."
-                        : colleagueTargetTicket.length >= 6 &&
-                            !isValidColleagueTicket
-                          ? "Enter a valid 6-digit Ticket No."
-                          : ""
+                        : ""
                     }
                     icon={<Users className="size-4" />}
                   />

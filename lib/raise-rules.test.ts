@@ -29,6 +29,8 @@ test("contact number: staff give a 5-digit PAX or an executive CUG, executives o
   assert.equal(isValidContactNumber("9434778966", false), true);
   assert.equal(isValidContactNumber("9434776105", true), true);
   assert.equal(isValidContactNumber("42046", true), false);
+  assert.equal(isValidContactNumber("40000", false), true, "starts with 4");
+  for (const bad of ["12345", "32046", "52046", "4204", "420466", "4204a", "04204"]) assert.equal(isValidContactNumber(bad, false), false, `${bad}: a PAX is five digits and starts with 4`);
   assert.equal(isValidContactNumber("9876543210", false), false);
   assert.equal(isValidContactNumber("", false), false);
 
@@ -69,4 +71,11 @@ test("an ESS password incident needs a 6-digit ticket that is not the requester'
 test("a body that is not an object is refused", () => {
   assert.notEqual(validateRaiseSubmission(null, staff), null);
   assert.notEqual(validateRaiseSubmission(undefined, staff), null);
+});
+
+test("the contact-number rule is that of the person the incident is about, not of the person raising it", () => {
+  const body = { incidentType: "Network", priority: "Low", jobTitle: "x", description: "x", location: "x", contactNumber: "42046" };
+  assert.equal(validateRaiseSubmission(body, { ticketNo: "400001" }), "Validation failed: Enter a valid 10-digit executive CUG mobile number.", "raising for yourself as an executive: a PAX is not enough");
+  assert.equal(validateRaiseSubmission(body, { ticketNo: "400001" }, "222222"), null, "on behalf of a non-executive: a PAX is fine");
+  assert.match(String(validateRaiseSubmission(body, { ticketNo: "111111" }, "400002")), /10-digit executive CUG/, "on behalf of an executive: a CUG is needed");
 });

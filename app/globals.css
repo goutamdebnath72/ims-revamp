@@ -297,6 +297,11 @@ html.theme-fade *::after {
   }
 }
 
+/* the corner messages (components/ui/Notice.tsx): slide up from the corner, leave by fading; the thin bar empties as the time runs out */
+@keyframes notice-in { from { opacity: 0; transform: translateY(1rem) scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes notice-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(0.5rem) scale(0.97); } }
+@keyframes notice-bar { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
 /* A row of a list arriving: it rises a little and fades in, each a moment after the one above it (the delay is set on the row). Not under reduced motion. */
 .row-in { animation: row-in 0.38s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
 @keyframes row-in {

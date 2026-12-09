@@ -72,6 +72,9 @@ export interface IncidentRow {
   location: string | null;
   ipAddress: string | null;
   jobFrom: string | null;
+  /** The contact number typed for this incident, and an executive's confirmed-working PAX of the affected area (sql/postgres/10_incident_contact_and_area_pax.sql). */
+  contactNo: string | null;
+  areaPax: string | null;
   reportedOn: Date;
   isTypeLocked: boolean | null;
   isPriorityLocked: boolean | null;
@@ -125,6 +128,24 @@ export interface RaiseDraftRow {
   createdAt: Date;
 }
 
+/** One remembered place of one person (sql/postgres/07_location_memory.sql; rules in lib/raise-location.ts). */
+export interface LocationMemoryRow {
+  ticketNo: string;
+  placeKey: string;
+  place: string;
+  departmentCode: number;
+  usedAt: Date;
+}
+
+/** One sighting of a PAX at one location of one department, on one day (sql/postgres/08_location_pax.sql; rules in lib/raise-pax.ts). No person is kept. */
+export interface LocationPaxRow {
+  departmentCode: number;
+  locationKey: string;
+  location: string;
+  paxNo: string;
+  seenOn: string;
+}
+
 export interface ImsEntityBundle {
   Department: EntitySchema<DepartmentRow>;
   IncidentType: EntitySchema<IncidentTypeRow>;
@@ -134,6 +155,8 @@ export interface ImsEntityBundle {
   VendorAccount: EntitySchema<VendorAccountRow>;
   GateCode: EntitySchema<GateCodeRow>;
   RaiseDraft: EntitySchema<RaiseDraftRow>;
+  LocationMemory: EntitySchema<LocationMemoryRow>;
+  LocationPax: EntitySchema<LocationPaxRow>;
   all: EntitySchema<unknown>[];
 }
 
@@ -280,6 +303,8 @@ export function createEntities(schema?: string): ImsEntityBundle {
       location: { type: "varchar", length: 255, nullable: true },
       ipAddress: { name: "ip_address", type: "varchar", length: 64, nullable: true },
       jobFrom: { name: "job_from", type: "varchar", length: 255, nullable: true },
+      contactNo: { name: "contact_no", type: "varchar", length: 20, nullable: true },
+      areaPax: { name: "area_pax", type: "varchar", length: 5, nullable: true },
       reportedOn: {
         name: "reported_on",
         type: "timestamp",
@@ -447,6 +472,32 @@ export function createEntities(schema?: string): ImsEntityBundle {
     indices: [{ name: "idx_raise_drafts_expires_at", columns: ["expiresAt"] }],
   });
 
+  const LocationMemory = new EntitySchema<LocationMemoryRow>({
+    name: "LocationMemory",
+    tableName: "location_memory",
+    ...(schema ? { schema } : {}),
+    columns: {
+      ticketNo: { name: "ticket_no", type: "varchar", length: 32, primary: true },
+      placeKey: { name: "place_key", type: "varchar", length: 255, primary: true },
+      place: { type: "varchar", length: 255 },
+      departmentCode: { name: "department_code", type: "integer" },
+      usedAt: { name: "used_at", type: "timestamp", transformer: utcDateTransformer },
+    },
+  });
+
+  const LocationPax = new EntitySchema<LocationPaxRow>({
+    name: "LocationPax",
+    tableName: "location_pax",
+    ...(schema ? { schema } : {}),
+    columns: {
+      departmentCode: { name: "department_code", type: "integer", primary: true },
+      locationKey: { name: "location_key", type: "varchar", length: 255, primary: true },
+      location: { type: "varchar", length: 255 },
+      paxNo: { name: "pax_no", type: "varchar", length: 5, primary: true },
+      seenOn: { name: "seen_on", type: "varchar", length: 10, primary: true },
+    },
+  });
+
   return {
     Department,
     IncidentType,
@@ -456,6 +507,8 @@ export function createEntities(schema?: string): ImsEntityBundle {
     VendorAccount,
     GateCode,
     RaiseDraft,
-    all: [Department, IncidentType, User, AuditEntry, Incident, VendorAccount, GateCode, RaiseDraft],
+    LocationMemory,
+    LocationPax,
+    all: [Department, IncidentType, User, AuditEntry, Incident, VendorAccount, GateCode, RaiseDraft, LocationMemory, LocationPax],
   };
 }

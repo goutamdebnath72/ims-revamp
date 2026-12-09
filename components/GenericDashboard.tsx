@@ -387,7 +387,7 @@ export default function GenericDashboard({
     const content = renderChartContent(chartName);
     const visuals = chartCardVisuals[chartName];
     const panelSurface = cn(
-      "relative h-[21.5rem] overflow-hidden rounded-[2rem] border backdrop-blur-xl transition-colors duration-200",
+      "relative h-[clamp(22rem,46dvh,40rem)] overflow-hidden rounded-[2rem] border backdrop-blur-xl transition-colors duration-200",
       "shadow-[0_1px_0_rgb(255_255_255/0.85)_inset,0_1.1rem_2.5rem_-1rem_rgb(3_105_161/0.22)]",
       DARK_CARD,
       visuals.surface

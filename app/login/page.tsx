@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
-import toast from "react-hot-toast";
+import { notify } from "@/context/NotificationContext";
 import LoginInfoPanel from "@/components/LoginInfoPanel";
 import { Aurora, BrandMark, ThemeToggle } from "@/components/ui";
 import { NeuLoginCard, neuSuccessHoldMs, type NeuLoginStatus } from "@/components/login";
@@ -123,7 +123,7 @@ export default function LoginPage() {
     } catch {
       const msg = "Unexpected server error. Please try again.";
       triggerTiltError(msg);
-      toast.error(msg);
+      notify({ title: "Sign-in failed", message: msg }, "error");
       setIsSubmitting(false);
     }
   };

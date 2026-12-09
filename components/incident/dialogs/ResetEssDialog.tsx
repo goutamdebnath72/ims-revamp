@@ -5,7 +5,8 @@
 import * as React from "react";
 import useSWR from "swr";
 import { jsonFetcher } from "@/lib/fetcher";
-import { Alert, Input } from "@/components/ui";
+import { Alert, TicketNoInput } from "@/components/ui";
+import { isTicketNo } from "dsp-shared/ticketNo";
 import type { IncidentDTO, UserSummaryDTO } from "@/lib/types";
 import { AdminResetDialog, PersonFacts } from "./AdminResetDialog";
 
@@ -13,7 +14,7 @@ export function ResetEssDialog({ open, onClose, onSuccess, incident }: { open: b
   const prefilled = incident.affectedTicketNo ?? "";
   const [ticketNo, setTicketNo] = React.useState(prefilled);
   React.useEffect(() => { setTicketNo(prefilled); }, [prefilled, open]);
-  const { data: person, error } = useSWR<UserSummaryDTO & { error?: string }>(ticketNo.length === 6 ? `/api/users/${ticketNo}` : null, jsonFetcher);
+  const { data: person, error } = useSWR<UserSummaryDTO & { error?: string }>(isTicketNo(ticketNo) ? `/api/users/${ticketNo}` : null, jsonFetcher);
   const found = Boolean(person) && !person?.error;
 
   return (
@@ -22,9 +23,9 @@ export function ResetEssDialog({ open, onClose, onSuccess, incident }: { open: b
       title="ESS password reset" description="This is a sensitive action: enter your own password to confirm it."
       endpoint="/api/admin/change-ess-password" submitLabel="Reset password" passwordFirst={Boolean(prefilled)}
       body={() => ({ targetTicketNo: ticketNo.trim(), incidentId: incident.id })}
-      canSubmit={ticketNo.length === 6 && found}
+      canSubmit={isTicketNo(ticketNo) && found}
     >
-      <Input label="Affected employee's ticket no." required maxLength={6} value={ticketNo} onChange={(e) => setTicketNo(e.target.value.trim())} disabled={Boolean(prefilled)} autoFocus={!prefilled} />
+      <TicketNoInput label="Affected employee's ticket no." required value={ticketNo} onChange={setTicketNo} disabled={Boolean(prefilled)} autoFocus={!prefilled} />
       {found && person && (
         <PersonFacts rows={[
           ["ESS user ID", person.ticketNo],
@@ -35,7 +36,7 @@ export function ResetEssDialog({ open, onClose, onSuccess, incident }: { open: b
           ["Last security update", person.passwordLastChanged ? new Date(person.passwordLastChanged).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "N/A"],
         ]} />
       )}
-      {(error || person?.error) && ticketNo.length === 6 && <Alert tone="warning">No employee with that ticket no. was found.</Alert>}
+      {(error || person?.error) && isTicketNo(ticketNo) && <Alert tone="warning">No employee with that ticket no. was found.</Alert>}
     </AdminResetDialog>
   );
 }

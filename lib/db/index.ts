@@ -10,8 +10,10 @@ import {
 } from "./postgres/dataSource";
 import { createPostgresEmployeeDirectory } from "./postgres/intranetDirectory";
 import { createPostgresCodeStore } from "./postgres/gateStore";
+import { createPostgresPaxDirectory } from "./postgres/paxDirectory";
 import { ensureRaiseDraftsTable } from "./postgres/draftStore";
 import type { EmployeeDirectoryPort } from "./employeeDirectoryPort";
+import type { PaxDirectoryPort } from "./paxDirectoryPort";
 import type { CodeStore } from "dsp-shared/gateCodes";
 
 export { getImsSchema, ensureRaiseDraftsTable };
@@ -27,4 +29,8 @@ export function getEmployeeDirectory(schema?: string): EmployeeDirectoryPort {
 
 export function getCodeStore(schema?: string): CodeStore {
   return createPostgresCodeStore(() => getDataSource(schema));
+}
+
+export function getPaxDirectory(schema?: string): PaxDirectoryPort {
+  return createPostgresPaxDirectory(() => getDataSource(schema));
 }

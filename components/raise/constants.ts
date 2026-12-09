@@ -1,3 +1,4 @@
+import { ticketNoProblem } from "dsp-shared/ticketNo";
 import type {
   FieldValidationContext,
   RaiseIncidentFormData,
@@ -42,6 +43,8 @@ export const initialFormState: RaiseIncidentFormData = {
   department: "",
   location: "",
   contactNumber: "",
+  areaPax: "",
+  areaPaxConfirmed: false,
   jobTitle: "",
   description: "",
 };
@@ -89,16 +92,13 @@ export function validateRaiseField(
       }
       return DEPT_PAX_REGEX.test(value) || EXECUTIVE_CUG_REGEX.test(value)
         ? ""
-        : "Enter a valid 5-digit Dept PAX No. or 10-digit executive CUG No.";
+        : "Enter a valid 5-digit Dept PAX No. starting with 4, or a 10-digit executive CUG No.";
     case "affectedTicketNo":
       if (!value) return "Required.";
       if (value === ctx.userTicketNo) {
         return "You cannot raise an ESS password reset request for yourself.";
       }
-      if (!/^\d{6}$/.test(value)) {
-        return "Enter a valid 6-digit Ticket No.";
-      }
-      return "";
+      return ticketNoProblem(value);
     case "affectedTicketNoInput":
       if (!value) return "Required.";
       if (!ctx.foundUser) return "A valid 6-digit employee must be found.";

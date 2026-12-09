@@ -79,7 +79,7 @@ export function RaiseSidebarSummary({
             <dd className="font-semibold text-ink">
               {isExecutive
                 ? "Executive CUG (10-digit)"
-                : "5-digit PAX or Exec CUG"}
+                : "5-digit PAX (starts with 4) or Exec CUG"}
             </dd>
           </div>
           {userDepartment && (

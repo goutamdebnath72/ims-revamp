@@ -1,0 +1,37 @@
+// lib/paxDirectoryRepo.ts
+//
+// THE MASTER PAX DIRECTORY, READ FOR THE RAISE FORM. Which numbers belong to a department at a typed place is decided by dsp-shared/paxMatch (one rule for every app); this file only fetches the directory and the department's name.
+// The directory is a few dozen to a few thousand lines and changes only when the HOD or a delegate edits it, so it is read whole and kept for PAX_DIRECTORY_TTL_MS (an edit shows within a minute). Best-effort and never throws: without the read door
+// (sql/postgres/09_pax_directory_read.sql) or the table, the answer is simply "nothing", and the form falls back on the numbers it has seen itself (lib/locationPaxRepo.ts).
+import { paxForPlace, type PaxDirectoryRow } from "dsp-shared/paxMatch";
+import { getPaxDirectory } from "./db";
+import { getIntranetDepartments } from "./intranetDepartments";
+
+export const PAX_DIRECTORY_TTL_MS = 60_000;
+
+let kept: { at: number; rows: PaxDirectoryRow[]; names: Map<number, string> } | null = null;
+let warned = false;
+
+/** The whole directory and the department names, from the memory when it is fresh. Throws when the directory cannot be read (the callers decide what that means). */
+export async function loadDirectory(now: number = Date.now()) {
+  if (kept && now - kept.at < PAX_DIRECTORY_TTL_MS) return kept;
+  const [rows, departments] = await Promise.all([getPaxDirectory().listPax(), getIntranetDepartments()]);
+  kept = { at: now, rows, names: new Map(departments.map((d) => [d.code, d.name])) };
+  return kept;
+}
+
+/** The directory's numbers for this department at this place, in the order of paxForPlace. Empty when there is nothing, or the directory cannot be read. */
+export async function directoryPaxFor(departmentCode: number | null | undefined, place: unknown): Promise<string[]> {
+  const text = String(place ?? "").trim();
+  if (departmentCode === null || departmentCode === undefined || !text) return [];
+  try {
+    const { rows, names } = await loadDirectory();
+    return paxForPlace(rows, names.get(departmentCode) ?? "", text);
+  } catch (err) {
+    if (!warned) {
+      warned = true;
+      console.warn("[PAX DIRECTORY] reading skipped (run sql/postgres/09_pax_directory_read.sql if the door is missing):", err instanceof Error ? err.message : err);
+    }
+    return [];
+  }
+}

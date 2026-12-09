@@ -45,6 +45,7 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
     verifyTabSessionDetailed().then(({ allowed, redirectTo }) => {
       if (cancelled) return;
       if (!allowed) {
+        console.warn("[SESSION] signed out by the tab guard: this tab carries no sign-in mark, no other IMS tab answered, and no restart pass was waiting (lib/tabSession.ts).");
         setTabCheck("denied");
         if (!signingOutRef.current) {
           signingOutRef.current = true;

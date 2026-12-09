@@ -4,6 +4,7 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { PieChart as PieChartIcon } from "lucide-react";
 import { DateTime } from "luxon";
+import { labelSpot, pieRadiusPx } from "@/lib/pie-geometry";
 import {
   PieChart,
   Pie,
@@ -48,6 +49,12 @@ export default function PriorityChart({
   incidentTypeFilter,
 }: PriorityChartProps) {
   const router = useRouter();
+  // The pie's radius follows the box it is drawn in (lib/pie-geometry.ts), which follows the card, which follows the window.
+  const [size, setSize] = React.useState({ radius: 0, rem: 16 });
+  const sized = React.useCallback((width: number, height: number) => {
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    setSize({ radius: pieRadiusPx(width, height, rem), rem });
+  }, []);
   const hasData = data.some((item) => item.value > 0);
 
   const handlePieClick = (entryData: { name?: string }) => {
@@ -92,7 +99,7 @@ export default function PriorityChart({
       </header>
       <div className="min-h-0 flex-1">
         {hasData ? (
-          <ResponsiveContainer width="100%" height="100%">
+          <ResponsiveContainer width="100%" height="100%" onResize={sized}>
             <PieChart>
               <defs>
                 <linearGradient id="priorityGrad-high" x1="0" y1="0" x2="1" y2="1">
@@ -108,42 +115,48 @@ export default function PriorityChart({
                   <stop offset="100%" stopColor="#0284c7" />
                 </linearGradient>
               </defs>
-              <Pie
-                data={data}
-                cx="50%"
-                cy="50%"
-                labelLine={false}
-                outerRadius="68%"
-                fill="#38bdf8"
-                dataKey="value"
-                nameKey="name"
-                label={({ x, y, textAnchor, name, value }) => (
-                  <text
-                    x={x}
-                    y={y}
-                    textAnchor={textAnchor}
-                    dominantBaseline="central"
-                    className={`text-[0.8125rem] font-bold ${
-                      LABEL_CLASSES[String(name)] || "fill-ink"
-                    }`}
-                  >
-                    {`${name}: ${value}`}
-                  </text>
-                )}
-                onClick={handlePieClick}
-              >
-                {data.map((entry, index) => (
-                  <Cell
-                    key={`cell-${index}`}
-                    aria-label={`${entry.name} priority: ${entry.value} open incidents`}
-                    fill={COLORS[entry.name] || "url(#priorityGrad-low)"}
-                    stroke="rgb(255 255 255 / 0.2)"
-                    strokeWidth={1.5}
-                    style={{ cursor: "pointer" }}
-                    onMouseDown={(e) => e.preventDefault()}
-                  />
-                ))}
-              </Pie>
+              {/* drawn only once the radius is known, so the grow-in animation plays once with its final size (a radius that changes mid-animation cancels it) */}
+              {size.radius > 0 && (
+                <Pie
+                  data={data}
+                  cx="50%"
+                  cy="50%"
+                  labelLine={false}
+                  outerRadius={size.radius}
+                  fill="#38bdf8"
+                  dataKey="value"
+                  nameKey="name"
+                  label={({ cx, cy, midAngle, name, value }) => {
+                    const spot = labelSpot(cx, cy, size.radius, midAngle, size.rem);
+                    return (
+                    <text
+                      x={spot.x}
+                      y={spot.y}
+                      textAnchor={spot.anchor}
+                      dominantBaseline="central"
+                      className={`text-[0.8125rem] font-bold ${
+                        LABEL_CLASSES[String(name)] || "fill-ink"
+                      }`}
+                    >
+                      {`${name}: ${value}`}
+                    </text>
+                    );
+                  }}
+                  onClick={handlePieClick}
+                >
+                  {data.map((entry, index) => (
+                    <Cell
+                      key={`cell-${index}`}
+                      aria-label={`${entry.name} priority: ${entry.value} open incidents`}
+                      fill={COLORS[entry.name] || "url(#priorityGrad-low)"}
+                      stroke="rgb(255 255 255 / 0.2)"
+                      strokeWidth={1.5}
+                      style={{ cursor: "pointer" }}
+                      onMouseDown={(e) => e.preventDefault()}
+                    />
+                  ))}
+                </Pie>
+              )}
               <Tooltip
                 contentStyle={{
                   backgroundColor: "var(--ess-card-solid)",

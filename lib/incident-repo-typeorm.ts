@@ -318,6 +318,8 @@ export function createIncidentRepository(deps: RepoDeps) {
       location?: string | null;
       ipAddress?: string | null;
       jobFrom?: string | null;
+      contactNo?: string | null;
+      areaPax?: string | null;
       affectedTicketNo?: string | null;
       incidentType: string;
     },
@@ -345,6 +347,8 @@ export function createIncidentRepository(deps: RepoDeps) {
       location: incidentData.location ?? null,
       ipAddress: incidentData.ipAddress ?? null,
       jobFrom: incidentData.jobFrom ?? null,
+      contactNo: incidentData.contactNo ?? null,
+      areaPax: incidentData.areaPax ?? null,
       affectedTicketNo: incidentData.affectedTicketNo ?? null,
       requestorId: userFromSession.id,
       incidentTypeId: incidentType.id,

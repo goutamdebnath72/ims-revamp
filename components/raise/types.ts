@@ -7,11 +7,17 @@ export interface RaiseIncidentFormData {
   department: string;
   location: string;
   contactNumber: string;
+  /** An executive's optional PAX of the affected area, and their confirmation that it is working (components/raise/AreaPaxField.tsx). */
+  areaPax: string;
+  areaPaxConfirmed: boolean;
   jobTitle: string;
   description: string;
 }
 
-export interface RaiseIncidentPayload extends RaiseIncidentFormData {
+/** What is sent: the form's answers, with the area PAX and its confirmation only when an executive gave one that works. */
+export interface RaiseIncidentPayload extends Omit<RaiseIncidentFormData, "areaPax" | "areaPaxConfirmed"> {
+  areaPax?: string;
+  areaPaxConfirmed?: boolean;
   affectedUserId?: string;
   sapUserMode?: string;
   sapMultiUserId?: string;

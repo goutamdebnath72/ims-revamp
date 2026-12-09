@@ -170,8 +170,8 @@
 .neu-tilt-late { animation-delay: var(--neu-half-turn); }
 .neu-pop { animation: neu-pop-in 0.45s 0.25s both; }
 
-/* The thin arc that turns around the badge on the back while the server's answer is awaited (NeuLoginCard.tsx). Its colour is the text colour it is given; it only turns once the card is over (neu-wait-on). */
-.neu-wait-arc { inset: calc(-0.9 * var(--u)); border-radius: 50%; border: calc(0.14 * var(--u)) solid transparent; border-top-color: currentColor; border-right-color: color-mix(in srgb, currentColor 35%, transparent); }
+/* The thin arc that turns around the badge on the back while the server's answer is awaited (NeuLoginCard.tsx): a ring of ONE even thickness (a conic gradient cut by a ring-shaped mask; CSS borders of two colours taper where they meet, which looked like two thicknesses) whose tail fades out. Its colour is the text colour it is given; it only turns once the card is over (neu-wait-on). */
+.neu-wait-arc { inset: calc(-0.9 * var(--u)); border-radius: 50%; background: conic-gradient(from 0deg, transparent 0deg, currentColor 300deg, transparent 300deg); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 0.14 * var(--u)), #000 calc(100% - 0.14 * var(--u) + 0.5px)); mask: radial-gradient(farthest-side, transparent calc(100% - 0.14 * var(--u)), #000 calc(100% - 0.14 * var(--u) + 0.5px)); }
 .neu-wait-on { animation: neu-wait-spin 0.9s linear infinite; }
 @keyframes neu-wait-spin { to { transform: rotate(360deg); } }
 

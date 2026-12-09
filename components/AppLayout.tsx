@@ -1,5 +1,6 @@
 "use client";
 
+import HoverMarquee from "dsp-shared/HoverMarquee";
 import * as React from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
@@ -12,6 +13,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  Phone,
   Search,
   ShieldAlert,
   SpellCheck,
@@ -113,6 +115,12 @@ const allMenuItems: MenuItemConfig[] = [
     roles: ["admin", "standard", "sys_admin"],
   },
   {
+    text: "PAX Directory Check",
+    icon: Phone,
+    href: "/pax-check",
+    roles: ["admin", "sys_admin"],
+  },
+  {
     text: "Pending Incidents (SYS)",
     icon: ShieldAlert,
     href: "/search?category=system&status=open",
@@ -193,6 +201,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       if (user?.role === "admin" && user?.loginShift) {
         const latestShift = getCurrentShift();
         if (latestShift !== user.loginShift) {
+          // Said in the browser console (in development it is also written to .browser-console.log, with the time), so that a sign-out is never a mystery.
+          console.warn(`[SESSION] admin signed out because the shift changed: signed in during shift ${user.loginShift}, it is shift ${latestShift} now.`);
           logout();
         }
       }
@@ -248,6 +258,17 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         </div>
       </div>
     </div>
+  );
+
+  // The inside of the sidebar, for every role: the brand row, the links (they scroll when there are many, as the System Admin's extra ones make), and the role badge fixed at the bottom. The desktop sidebar and the phone drawer both show exactly this, so a change here changes both.
+  const renderSidebarBody = () => (
+    <>
+      <div className="relative flex h-[var(--app-header-h)] shrink-0 items-center border-b border-sky-500/15 px-5 dark:border-sky-400/15">
+        <BrandMark title="IMS" subtitle="Durgapur Steel Plant" />
+      </div>
+      <div className="thin-scroll relative min-h-0 flex-1 overflow-y-auto">{renderNavLinks()}</div>
+      {renderSidebarFooter()}
+    </>
   );
 
   const renderNavLinks = () => (
@@ -309,7 +330,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                 >
                   <Icon className="size-4" />
                 </span>
-                <span className="truncate">{item.text}</span>
+                <HoverMarquee>{item.text}</HoverMarquee>
               </span>
               <ChevronRight
                 className={cn(
@@ -332,8 +353,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     <div className="relative flex min-h-dvh">
       <Aurora variant="app" />
 
-      {/* Desktop persistent glass sidebar */}
-      <aside className="relative z-20 hidden w-[var(--app-sidebar-w)] shrink-0 flex-col overflow-hidden border-r border-sky-500/20 bg-gradient-to-b from-sky-50/92 via-white/90 to-cyan-50/88 shadow-[inset_-1px_0_0_rgb(255_255_255/0.8),0.5rem_0_2rem_-1rem_rgb(3_105_161/0.15)] backdrop-blur-xl lg:flex dark:border-sky-400/20 dark:bg-gradient-to-b dark:from-[#0b1f33]/62 dark:via-[#081726]/58 dark:to-[#05101b]/62 dark:shadow-[inset_-1px_0_0_rgb(56_189_248/0.12),1rem_0_2.5rem_-1rem_rgb(0_0_0/0.6)]">
+      {/* Desktop persistent glass sidebar: as tall as the window and stuck to its top, so its footer (role badge) stays at the window's bottom-left however far the page is scrolled */}
+      <aside className="sticky top-0 z-20 hidden h-dvh self-start w-[var(--app-sidebar-w)] shrink-0 flex-col overflow-hidden border-r border-sky-500/20 bg-gradient-to-b from-sky-50/92 via-white/90 to-cyan-50/88 shadow-[inset_-1px_0_0_rgb(255_255_255/0.8),0.5rem_0_2rem_-1rem_rgb(3_105_161/0.15)] backdrop-blur-xl lg:flex dark:border-sky-400/20 dark:bg-gradient-to-b dark:from-[#0b1f33]/62 dark:via-[#081726]/58 dark:to-[#05101b]/62 dark:shadow-[inset_-1px_0_0_rgb(56_189_248/0.12),1rem_0_2.5rem_-1rem_rgb(0_0_0/0.6)]">
         <span
           aria-hidden
           className="pointer-events-none absolute -left-16 -top-16 size-48 rounded-full bg-sky-400 opacity-15 blur-3xl dark:opacity-25"
@@ -342,13 +363,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           aria-hidden
           className="pointer-events-none absolute inset-y-8 -right-px w-px bg-gradient-to-b from-transparent via-sky-400/50 to-transparent"
         />
-        <div className="relative flex h-[var(--app-header-h)] items-center border-b border-sky-500/15 px-5 dark:border-sky-400/15">
-          <BrandMark title="IMS" subtitle="Durgapur Steel Plant" />
-        </div>
-        <div className="thin-scroll relative flex-1 overflow-y-auto">
-          {renderNavLinks()}
-        </div>
-        {renderSidebarFooter()}
+        {renderSidebarBody()}
       </aside>
 
       {/* Mobile slide-over drawer */}
@@ -358,13 +373,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           showClose
         >
           <DialogTitle className="sr-only">Navigation Menu</DialogTitle>
-          <div className="flex h-[var(--app-header-h)] items-center border-b border-sky-500/15 px-5 dark:border-sky-400/15">
-            <BrandMark title="IMS" subtitle="Durgapur Steel Plant" />
-          </div>
-          <div className="thin-scroll flex-1 overflow-y-auto">
-            {renderNavLinks()}
-          </div>
-          {renderSidebarFooter()}
+          {renderSidebarBody()}
         </DialogContent>
       </DialogRoot>
 

@@ -17,6 +17,9 @@ import RaiseIncidentForm, {
 import { BackButton, Button } from "@/components/ui";
 import useBack from "@/hooks/useBack";
 import useSound from "@/hooks/useSound";
+import { useSingleFlight } from "@/hooks/useSingleFlight";
+import { FollowUpNote } from "@/components/raise/FollowUpNote";
+import { needsFollowUpNote } from "@/lib/follow-up-note";
 import { isSystemIncident } from "@/lib/incident-helpers";
 import { useLoading } from "@/context/LoadingContext";
 import type { IncidentDTO } from "@/lib/types";
@@ -27,7 +30,9 @@ export default function RaiseIncidentPage() {
   const { showNotification } = React.useContext(NotificationContext);
   const { refetchIncidents } = React.useContext(DashboardFilterContext);
 
-  const [isSubmitting, setIsSubmitting] = React.useState(false);
+  // One submission at a time: the button is off the moment it is pressed (and a second press or Enter does nothing), until the answer is in.
+  const { busy: isSubmitting, run: runOnce } = useSingleFlight();
+  const [noteClosed, setNoteClosed] = React.useState(false);
   const [submittedIncidentId, setSubmittedIncidentId] = React.useState<
     string | null
   >(null);
@@ -47,8 +52,7 @@ export default function RaiseIncidentPage() {
     );
   }
 
-  const handleFormSubmit = async (formData: RaiseIncidentPayload) => {
-    setIsSubmitting(true);
+  const handleFormSubmit = (formData: RaiseIncidentPayload) => runOnce(async () => {
     try {
       const response = await fetch("/api/incidents", {
         method: "POST",
@@ -101,10 +105,8 @@ export default function RaiseIncidentPage() {
         "error"
       );
       console.error(error);
-    } finally {
-      setIsSubmitting(false);
     }
-  };
+  });
 
   const handleViewDetails = () => {
     if (!submittedIncidentId) return;
@@ -115,6 +117,7 @@ export default function RaiseIncidentPage() {
   const handleRaiseAnother = () => {
     setSubmittedIncidentId(null);
     setWasEssReset(false);
+    setNoteClosed(false);
   };
 
   return (
@@ -137,6 +140,8 @@ export default function RaiseIncidentPage() {
           </div>
         </div>
       </header>
+
+      {submittedIncidentId && needsFollowUpNote(user.role) && !noteClosed && <FollowUpNote onClose={() => setNoteClosed(true)} />}
 
       {submittedIncidentId ? (
         <section className="relative mx-auto max-w-[44rem] overflow-hidden rounded-[2rem] border border-emerald-500/30 bg-gradient-to-br from-emerald-50/95 via-white/92 to-white/98 p-8 text-center shadow-[0_1px_0_rgb(255_255_255/0.85)_inset,0_1.35rem_3rem_-1rem_rgb(16_185_129/0.25)] backdrop-blur-xl sm:p-10 dark:border-emerald-400/30 dark:from-emerald-950/65 dark:via-[#0d2236]/92 dark:to-[#071522]/95 dark:shadow-[0_1px_0_rgb(255_255_255/0.12)_inset,0_1.5rem_3.25rem_-1rem_rgb(0_0_0/0.8)]">

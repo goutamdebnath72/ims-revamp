@@ -3,6 +3,7 @@
 // GET /api/users/lookup/<ticket>   the id and name of one person, by their 6-digit ticket number.
 // Changed on 2026-11-26 for the one-credential IMS, the same two ways as app/api/users/[ticketNo]/route.ts: only a SIGNED-IN IMS user may ask, and a DSP employee who has never opened IMS is found in the intranet and given an IMS record on the spot.
 
+import { isTicketNo } from "dsp-shared/ticketNo";
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { isOutsideAccount, isRetiredLogin } from "dsp-shared/outsideAccounts";
@@ -20,7 +21,7 @@ export async function GET(
   if (!session?.user) return NextResponse.json({ error: "Please sign in." }, { status: 401 });
 
   const ticketNo = String((await params).ticketNo ?? "").trim();
-  if (!ticketNo || ticketNo.length !== 6) {
+  if (!ticketNo || !isTicketNo(ticketNo)) {
     return NextResponse.json({ error: "A valid 6-digit ticket number is required." }, { status: 400 });
   }
 

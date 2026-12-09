@@ -52,6 +52,8 @@ export interface IncidentDTO {
   location?: string | null;
   ipAddress?: string | null;
   jobFrom?: string | null;
+  contactNo?: string | null;
+  areaPax?: string | null;
   reportedOn: string | Date;
   isTypeLocked?: boolean | null;
   isPriorityLocked?: boolean | null;

@@ -4,7 +4,12 @@ import { authOptions } from "@/lib/auth";
 import { getAllIncidents, createIncident } from "@/lib/incident-repo";
 import { getShiftTimestamps } from "@/lib/date-helpers";
 import { isRestrictedMultiSapId } from "@/lib/sap-id-guard";
-import { validateRaiseSubmission } from "@/lib/raise-rules";
+import { isExecutiveTicket, validateRaiseSubmission } from "@/lib/raise-rules";
+import { areaPaxProblem, areaPaxToKeep } from "@/lib/raise-area-pax";
+import { rememberPlace } from "@/lib/locationMemoryRepo";
+import { lockPax } from "@/lib/locationPaxRepo";
+import { resolveSubject } from "@/lib/raiseSubjectRepo";
+import { cleanPlace } from "@/lib/raise-location";
 
 export const dynamic = "force-dynamic";
 
@@ -42,6 +47,9 @@ export async function POST(request: Request) {
       description: string;
       priority: string;
       location?: string | null;
+      contactNumber?: string | null;
+      areaPax?: string | null;
+      areaPaxConfirmed?: boolean | null;
       jobFrom?: string | null;
       affectedUserId?: string | null;
       sapUserMode?: string | null;
@@ -53,10 +61,18 @@ export async function POST(request: Request) {
 
     // --- Server-Side Validation ---
     // The form's own rules (lib/raise-rules.ts), enforced here too: a direct call to this route must not be able to skip them.
-    const invalid = validateRaiseSubmission(formData, user);
+    // Who the incident is about (lib/raise-subject.ts): the contact-number rule and the remembered location are THEIRS when it is raised on behalf of somebody else.
+    const subject = await resolveSubject(user, formData);
+    if (!subject) return NextResponse.json({ error: "Validation failed: the affected employee could not be found." }, { status: 400 });
+    const invalid = validateRaiseSubmission(formData, user, subject.ticketNo);
     if (invalid) {
       return NextResponse.json({ error: invalid }, { status: 400 });
     }
+    // An executive's optional PAX of the affected area: refused unless it is a PAX and confirmed working (lib/raise-area-pax.ts); nobody else's is kept.
+    const subjectIsExecutive = isExecutiveTicket(subject.ticketNo);
+    const areaProblem = areaPaxProblem(subjectIsExecutive, formData.areaPax, formData.areaPaxConfirmed);
+    if (areaProblem) return NextResponse.json({ error: `Validation failed: ${areaProblem}` }, { status: 400 });
+    const areaPax = areaPaxToKeep(subjectIsExecutive, formData.areaPax, formData.areaPaxConfirmed);
 
     if (
       formData.incidentType?.toLowerCase().includes("sap password") &&
@@ -110,18 +126,28 @@ export async function POST(request: Request) {
     if (ip.includes(",")) ip = ip.split(",")[0].trim();
     if (ip === "::1") ip = "127.0.0.1";
 
-    const { sapUserMode: _sapMode, sapMultiUserId: _sapId, ...incidentFields } = formData;
+    const { sapUserMode: _sapMode, sapMultiUserId: _sapId, contactNumber, areaPax: _areaTyped, areaPaxConfirmed: _areaTicked, ...incidentFields } = formData;
+    // The Location box shows capitals only; the incident stores exactly that (lib/raise-location.ts), even when called directly.
+    incidentFields.location = cleanPlace(incidentFields.location);
 
     const newIncidentData = {
       id: `${idTimestamp}-${randomHex}`,
       reportedOn: reportedOnObject,
       shiftDate: shiftDateObject,
       ...incidentFields,
+      contactNo: String(contactNumber ?? "").trim() || null,
+      areaPax,
       requestorId: user.id,
       ipAddress: ip,
     };
 
     const createdIncident = await createIncident(newIncidentData, user);
+    // The place is remembered, under the person the incident is about, for the next time the Location box opens (never fails the incident: lib/locationMemoryRepo.ts).
+    await rememberPlace(subject.ticketNo, subject.departmentCode, formData.location);
+    // A department PAX given for a location is locked into the PAX directory (department + location + PAX, never a person; lib/raise-pax.ts).
+    // An executive's confirmed-working area PAX is locked in the same way: it is what the PAX there really is.
+    await lockPax(subject.departmentCode, formData.location, formData.contactNumber);
+    if (areaPax) await lockPax(subject.departmentCode, formData.location, areaPax);
     return NextResponse.json(createdIncident, { status: 201 });
   } catch (error) {
     console.error("Failed to create incident:", error);

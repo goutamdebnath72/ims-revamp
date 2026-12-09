@@ -61,7 +61,9 @@ export function DetailsPanel({ incident, onOpenDescription }: { incident: Incide
         <Fact label="Name">{r?.name}</Fact>
         <Fact label="Ticket no.">{r?.ticketNo}</Fact>
         <Fact label="Department">{r?.department?.name}</Fact>
-        <Fact label="Contact no.">{r?.contactNo}</Fact>
+        {/* the number given for THIS incident first; the number registered for the person only when it differs (older incidents have only that one) */}
+        <Fact label="Contact no. (for this incident)">{incident.contactNo}</Fact>
+        {r?.contactNo && r.contactNo !== incident.contactNo && <Fact label={incident.contactNo ? "Contact no. (registered)" : "Contact no."}>{r.contactNo}</Fact>}
         <Fact label="Email">{r?.emailId}</Fact>
         <Fact label="Email (NIC)">{r?.emailIdNic}</Fact>
         <Fact label="SAIL P/No">{r?.sailPNo}</Fact>
@@ -69,6 +71,8 @@ export function DetailsPanel({ incident, onOpenDescription }: { incident: Incide
 
       <Card icon={<MapPin />} title="System & location">
         <Fact label="Location">{incident.location}</Fact>
+        {/* given by an executive, who confirmed that it is working: the admin or a vendor can call it to talk to the people at the place */}
+        <Fact label="PAX of the area (confirmed working)">{incident.areaPax}</Fact>
         <Fact label="IP address">{incident.ipAddress}</Fact>
         <Fact label="Job from">{incident.jobFrom}</Fact>
         {!incident.location && !incident.ipAddress && !incident.jobFrom && <Fact label="Details">Not given</Fact>}
