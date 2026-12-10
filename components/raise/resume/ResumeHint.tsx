@@ -7,7 +7,7 @@
 // It picks the true sentence from the live save state. Words: lib/resumeCopy.ts.
 
 import { Info } from "lucide-react";
-import { cn } from "@/lib/cn";
+import { cn } from "dsp-shared/cn";
 import { headlineState, keepOpenHint, networkStepHint } from "@/lib/resumeCopy";
 import { useResume } from "./ResumeContext";
 

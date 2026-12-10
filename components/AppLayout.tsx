@@ -1,6 +1,5 @@
 "use client";
 
-import HoverMarquee from "dsp-shared/HoverMarquee";
 import * as React from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
@@ -24,7 +23,7 @@ import { SearchContext } from "@/context/SearchContext";
 import { AVATAR_ENDPOINT } from "dsp-shared/avatarPicture";
 import { isOutsideAccount } from "dsp-shared/outsideAccounts";
 import { getCurrentShift } from "@/lib/date-helpers";
-import { cn } from "@/lib/cn";
+import { cn } from "dsp-shared/cn";
 import { noteNavigation } from "@/lib/back-nav";
 import { clearServerRestartPass, clearTabSession } from "@/lib/tabSession";
 import {
@@ -330,7 +329,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                 >
                   <Icon className="size-4" />
                 </span>
-                <HoverMarquee>{item.text}</HoverMarquee>
+                <span className="block min-w-0 truncate">{item.text}</span>
               </span>
               <ChevronRight
                 className={cn(

@@ -6,7 +6,7 @@
 
 import * as React from "react";
 import { Check, Copy } from "lucide-react";
-import { cn } from "@/lib/cn";
+import { cn } from "dsp-shared/cn";
 import { copyText } from "@/lib/clipboard";
 
 export function CopyChip({ label, value }: { label: string; value: string }) {

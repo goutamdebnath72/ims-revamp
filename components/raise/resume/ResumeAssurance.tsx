@@ -9,7 +9,7 @@
 
 import * as React from "react";
 import { AlertTriangle, CheckCircle2, Loader2, Power, ShieldCheck } from "lucide-react";
-import { cn } from "@/lib/cn";
+import { cn } from "dsp-shared/cn";
 import {
   LEAVE_COPY,
   RETRY_SAVE_LABEL,

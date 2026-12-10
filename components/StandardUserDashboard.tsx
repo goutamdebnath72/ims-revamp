@@ -6,6 +6,7 @@ import { FilePlus2 } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { DashboardFilterContext } from "@/context/DashboardFilterContext";
 import { INCIDENT_STATUS } from "@/lib/constants";
+import { isOwnerOf } from "@/lib/on-behalf";
 import { Button } from "@/components/ui";
 import GenericDashboard, {
   type ChartLayoutConfig,
@@ -19,7 +20,7 @@ export default function StandardUserDashboard() {
 
   const myIncidents = React.useMemo(() => {
     if (!user || !incidents) return [];
-    return incidents.filter((i) => i.requestor?.ticketNo === user.ticketNo);
+    return incidents.filter((i) => isOwnerOf(user, i));
   }, [user, incidents]);
 
   const statCards: StatCardConfig[] = [

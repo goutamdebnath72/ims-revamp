@@ -3,7 +3,7 @@
 import * as React from "react";
 import { Check } from "lucide-react";
 import { lifecycle } from "@/lib/incident-view-rules";
-import { cn } from "@/lib/cn";
+import { cn } from "dsp-shared/cn";
 
 export function LifecycleBar({ status, className }: { status: string; className?: string }) {
   const steps = lifecycle(status);

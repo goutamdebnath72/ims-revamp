@@ -14,6 +14,8 @@ import { useParams } from "next/navigation";
 import { FileQuestion, TriangleAlert } from "lucide-react";
 import { Button, EmptyState, SegmentedControl, Skeleton } from "@/components/ui";
 import { IncidentHero } from "@/components/incident/details/IncidentHero";
+import { OnBehalfBanner } from "@/components/incident/OnBehalfBanner";
+import { onBehalfView } from "@/lib/on-behalf";
 import { AuditThread } from "@/components/incident/details/AuditThread";
 import { DetailsPanel } from "@/components/incident/details/DetailsPanel";
 import { ActionPanel } from "@/components/incident/action/ActionPanel";
@@ -21,7 +23,7 @@ import { ConfirmResolutionCard } from "@/components/incident/action/ConfirmResol
 import { IncidentDialogs, type OpenDialog } from "@/components/incident/dialogs/IncidentDialogs";
 import { useIncidentPage } from "@/components/incident/useIncidentPage";
 import useBack from "@/hooks/useBack";
-import { cn } from "@/lib/cn";
+import { cn } from "dsp-shared/cn";
 import { DIALOG_CONTEXTS, INCIDENT_STATUS } from "@/lib/constants";
 import { actionFormKind, formDisabled, viewerFlags } from "@/lib/incident-view-rules";
 import type { ReferralSubmitPayload } from "@/lib/referral-tasks";
@@ -62,6 +64,7 @@ export default function IncidentDetailsPage() {
   return (
     <div className="@container space-y-6">
       <IncidentHero incident={incident} onBack={goBack} />
+      <OnBehalfBanner view={onBehalfView(user, incident)} />
 
       <SegmentedControl<Side> label="Show" value={side} onChange={setSide} className="@4xl:hidden" options={[{ value: "activity", label: "Audit trail & actions" }, { value: "details", label: "Full details" }]} />
 

@@ -18,6 +18,8 @@ export interface RaiseIncidentFormData {
 export interface RaiseIncidentPayload extends Omit<RaiseIncidentFormData, "areaPax" | "areaPaxConfirmed"> {
   areaPax?: string;
   areaPaxConfirmed?: boolean;
+  /** The Contact Number is a department PAX that is listed for the place (picked from the offers, or ticked): only then is it recorded as a sighting (lib/raise-pax-listed.ts). */
+  paxListed?: boolean;
   affectedUserId?: string;
   sapUserMode?: string;
   sapMultiUserId?: string;

@@ -5,7 +5,7 @@
 // Written with no IMS import, so that it can move to dsp-shared for the other two apps.
 import * as React from "react";
 import { ChevronLeft } from "lucide-react";
-import { cn } from "@/lib/cn";
+import { cn } from "dsp-shared/cn";
 
 export function BackButton({ onClick, label = "Back", className }: { onClick: () => void; label?: string; className?: string }) {
   return (

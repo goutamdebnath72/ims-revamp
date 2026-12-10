@@ -6,6 +6,7 @@
 
 import { INCIDENT_STATUS, USER_ROLES, TEAMS, INCIDENT_TYPES, AUDIT_ACTIONS } from "./constants";
 import type { SessionUserLike } from "./types";
+import { isOwnerOf, type OnBehalfTarget } from "./on-behalf";
 
 export type AccessResult = { ok: true } | { ok: false; status: number; message: string };
 
@@ -15,6 +16,9 @@ export interface IncidentAccessTarget {
   assignedTeam?: string | null;
   incidentType?: { name?: string | null } | null;
   requestor?: { ticketNo?: string | null } | null;
+  /** set when it was raised on somebody's behalf (lib/on-behalf.ts): that person is treated as the requestor too */
+  affectedUser?: OnBehalfTarget["affectedUser"];
+  affectedTicketNo?: string | null;
 }
 
 export interface AuditEntryAccessTarget {
@@ -33,10 +37,11 @@ const isAdmin = (user?: SessionUserLike | null): boolean =>
   user?.role === USER_ROLES.ADMIN || user?.role === USER_ROLES.SYS_ADMIN;
 const typeIs = (incident: IncidentAccessTarget | null | undefined, name: string): boolean =>
   lower(incident?.incidentType?.name) === lower(name);
+/** "The requestor" for what a person may see and do: whoever raised the incident, or the person it was raised for (lib/on-behalf.ts). */
 export const isRequestorOf = (
   user?: SessionUserLike | null,
   incident?: IncidentAccessTarget | null
-): boolean => !!user?.ticketNo && user.ticketNo === incident?.requestor?.ticketNo;
+): boolean => isOwnerOf(user, incident);
 
 // The lists of each role (lib/incident-repo-typeorm.ts, getAllIncidents and the dashboard queries) show only these incidents; the page of a single incident follows the same limits.
 const VENDOR_VIEW: Record<string, (i: IncidentAccessTarget) => boolean> = {

@@ -29,7 +29,7 @@ import type {
   ConnectivityDraftSnapshot,
   ConnectivityTriageState,
 } from "@/components/raise/types";
-import { cn } from "@/lib/cn";
+import { cn } from "dsp-shared/cn";
 import type { IncidentTypeDTO } from "@/lib/types";
 
 export { isConnectivityIncidentType, type ConnectivityTriageState };

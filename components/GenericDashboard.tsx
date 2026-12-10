@@ -16,12 +16,13 @@ import {
 } from "lucide-react";
 import { DashboardFilterContext } from "@/context/DashboardFilterContext";
 import type { IncidentDTO } from "@/lib/types";
-import { cn } from "@/lib/cn";
+import { cn } from "dsp-shared/cn";
 import { DARK_BEAM, DARK_CARD, DARK_CARD_HOVER, DARK_GLOW } from "@/components/ui/surface";
 import StatusChart, { type StatusDatum } from "./StatusChart";
 import PriorityChart, { type PriorityDatum } from "./PriorityChart";
 import RecentIncidentsCard from "./RecentIncidentsCard";
 import TeamAvailabilityCard from "./TeamAvailabilityCard";
+
 
 export interface StatCardConfig {
   title: string;

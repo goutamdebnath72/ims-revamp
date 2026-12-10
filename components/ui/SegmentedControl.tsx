@@ -3,7 +3,7 @@
 // components/ui/SegmentedControl.tsx
 // A short row of exclusive choices drawn as one pill (radio buttons underneath: arrow keys move, the screen reader says "n of m"). For small sets such as "per page: 10 20 30 50".
 import * as React from "react";
-import { cn } from "@/lib/cn";
+import { cn } from "dsp-shared/cn";
 
 export interface SegmentOption<T extends string | number> { value: T; label?: React.ReactNode }
 

@@ -9,12 +9,16 @@
 // The server stays the authority (app/api/incidents/[id]); this only decides what to show.
 import { AUDIT_ACTIONS, INCIDENT_STATUS, INCIDENT_TYPES, RESOLUTION_ACTIONS, TEAMS, USER_ROLES } from "@/lib/constants";
 import type { AuditEntryDTO, IncidentDTO } from "@/lib/types";
+import { isAffectedPerson, isOwnerOf } from "@/lib/on-behalf";
 
 export interface Viewer { role?: string; ticketNo?: string; department?: string | null }
 
 export interface ViewerFlags {
   isAdmin: boolean;
+  /** the incident is the viewer's own: they raised it, or it was raised on their behalf (lib/on-behalf.ts) */
   isRequestor: boolean;
+  /** raised on the viewer's behalf by somebody else */
+  isAffected: boolean;
   isTelecomUser: boolean;
   isEtlUser: boolean;
   isAssignedAMC: boolean;
@@ -37,8 +41,9 @@ export function viewerFlags(user: Viewer | null | undefined, incident: IncidentD
   const trail = incident.auditTrail ?? [];
   const typeName = incident.incidentType?.name;
   const isAdmin = role === USER_ROLES.ADMIN || role === USER_ROLES.SYS_ADMIN;
-  // a person with no ticket number is nobody's requestor (two missing numbers are not "the same number")
-  const isRequestor = Boolean(user?.ticketNo) && user?.ticketNo === incident.requestor?.ticketNo;
+  // a person with no ticket number is nobody's requestor (two missing numbers are not "the same number"); the person an incident was raised FOR is its requestor too
+  const isRequestor = isOwnerOf(user, incident);
+  const isAffected = isAffectedPerson(user, incident);
   const isTelecomUser = role === USER_ROLES.TELECOM_USER;
   const isEtlUser = role === USER_ROLES.ETL;
   const isAssignedTelecomUser = user?.department === TEAMS.TELECOM && incident.assignedTeam === TEAMS.TELECOM;
@@ -52,7 +57,7 @@ export function viewerFlags(user: Viewer | null | undefined, incident: IncidentD
   const showSapResetButton = isAdmin && !isResolved && Boolean(typeName?.toLowerCase().includes("sap password")) && incident.status !== INCIDENT_STATUS.NEW && !hasBeenReset;
   const canUserConfirm = isRequestor && incident.status === INCIDENT_STATUS.RESOLVED;
   const canUserClose = isRequestor && !canUserConfirm && incident.status === INCIDENT_STATUS.PROCESSED;
-  return { isAdmin, isRequestor, isTelecomUser, isEtlUser, isAssignedAMC, showActionArea, isResolved, showResetButton, showSapResetButton, canUserConfirm, canUserClose };
+  return { isAdmin, isRequestor, isAffected, isTelecomUser, isEtlUser, isAssignedAMC, showActionArea, isResolved, showResetButton, showSapResetButton, canUserConfirm, canUserClose };
 }
 
 export type ActionFormKind = "admin" | "telecom" | "etl" | "amc" | "requestor";

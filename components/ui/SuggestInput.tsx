@@ -5,7 +5,7 @@
 import * as React from "react";
 import { Popover as RadixPopover } from "radix-ui";
 import { Check, ChevronDown } from "lucide-react";
-import { cn } from "@/lib/cn";
+import { cn } from "dsp-shared/cn";
 import { Input, type InputProps } from "./Input";
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from "./Popover";
 

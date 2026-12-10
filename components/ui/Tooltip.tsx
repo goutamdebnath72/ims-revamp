@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { Tooltip as RadixTooltip } from "radix-ui";
-import { cn } from "@/lib/cn";
+import { cn } from "dsp-shared/cn";
 
 export function Tooltip({
   content,

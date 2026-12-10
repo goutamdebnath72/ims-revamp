@@ -7,13 +7,14 @@
 // - All IDs created in application code via newId().
 
 import { DateTime } from "luxon";
-import type { EntityManager, SelectQueryBuilder } from "typeorm";
+import type { DataSource, EntityManager, SelectQueryBuilder } from "typeorm";
 import { getDataSource, getEmployeeDirectory, type ManagedDataSource } from "./db";
 import type { EmployeeDirectoryPort, IntranetDepartmentRecord } from "./db/employeeDirectoryPort";
 import type { AuditEntryRow, IncidentRow, IncidentTypeRow, ImsEntityBundle } from "./db/entities";
 import { newId } from "./db/transformers";
 import { isSystemIncident } from "./incident-helpers";
 import { parsePriorities } from "./priority-filter";
+import { nameKey, pickHandlers, type Handlers, type TrailEntry } from "./incident-handlers";
 import { firstChoiceToStore } from "./original-choice";
 import { INCIDENT_STATUS, INCIDENT_TYPES, TEAMS, USER_ROLES } from "./constants";
 
@@ -105,11 +106,29 @@ async function loadFullIncident(
     .createQueryBuilder("incident")
     .leftJoinAndSelect("incident.requestor", "requestor")
     .leftJoinAndSelect("requestor.department", "department")
+    .leftJoinAndSelect("incident.affectedUser", "affectedUser")
     .leftJoinAndSelect("incident.incidentType", "incidentType")
     .leftJoinAndSelect("incident.auditTrail", "auditTrail")
     .where("incident.id = :incidentId", { incidentId })
     .orderBy("auditTrail.timestamp", "ASC")
     .getOne();
+}
+
+/** For the incidents of one page of the list: who took the call and who commented last (rules: lib/incident-handlers.ts). Two small queries for the whole page, never one per incident: the audit entries (only author and time), then the people who are not ordinary employees, by the names found. */
+async function handlersOf(dataSource: DataSource, entities: ImsEntityBundle, incidentIds: string[]): Promise<Map<string, Handlers>> {
+  const out = new Map<string, Handlers>();
+  if (incidentIds.length === 0) return out;
+  const entries = await dataSource.getRepository(entities.AuditEntry).createQueryBuilder("entry").select(["entry.incidentId", "entry.author", "entry.timestamp"]).where("entry.incidentId IN (:...incidentIds)", { incidentIds }).getMany();
+  const names = [...new Set(entries.map((e) => e.author?.trim()).filter(Boolean))] as string[];
+  const staffByName = new Map<string, string>();
+  if (names.length > 0) {
+    const people = await dataSource.getRepository(entities.User).createQueryBuilder("person").select(["person.name", "person.role"]).where("person.name IN (:...names)", { names }).getMany();
+    for (const p of people) if (p.role !== USER_ROLES.STANDARD) staffByName.set(nameKey(p.name), p.role);
+  }
+  const byIncident = new Map<string, TrailEntry[]>();
+  for (const e of entries) (byIncident.get(e.incidentId) ?? byIncident.set(e.incidentId, []).get(e.incidentId)!).push({ author: e.author, timestamp: e.timestamp });
+  for (const id of incidentIds) out.set(id, pickHandlers(byIncident.get(id) ?? [], staffByName));
+  return out;
 }
 
 export function createIncidentRepository(deps: RepoDeps) {
@@ -143,6 +162,7 @@ export function createIncidentRepository(deps: RepoDeps) {
       .createQueryBuilder("incident")
       .innerJoin("incident.incidentType", "incidentType")
       .innerJoin("incident.requestor", "requestor")
+      .leftJoin("incident.affectedUser", "affectedUser")
       .leftJoin("requestor.department", "department");
 
     await applyCategoryFilter(qb, typeRepo, user, category);
@@ -151,7 +171,8 @@ export function createIncidentRepository(deps: RepoDeps) {
     let roleStatuses: string[] | null = null;
 
     if (user?.role === USER_ROLES.STANDARD) {
-      qb.andWhere("requestor.ticketNo = :ticketNo", { ticketNo: user.ticketNo });
+      // an employee's own incidents: the ones they raised, and the ones raised on their behalf (lib/on-behalf.ts)
+      qb.andWhere("(requestor.ticketNo = :ticketNo OR affectedUser.ticketNo = :ticketNo OR incident.affectedTicketNo = :ticketNo)", { ticketNo: user.ticketNo });
     } else if (user?.role === USER_ROLES.TELECOM_USER) {
       roleForcedType = true;
       qb.andWhere("LOWER(incidentType.name) = LOWER(:roleTypeName)", {
@@ -293,14 +314,19 @@ export function createIncidentRepository(deps: RepoDeps) {
             .createQueryBuilder("incident")
             .leftJoinAndSelect("incident.requestor", "requestor")
             .leftJoinAndSelect("requestor.department", "department")
+            .leftJoinAndSelect("incident.affectedUser", "affectedUser")
+            .leftJoinAndSelect("affectedUser.department", "affectedDepartment")
             .leftJoinAndSelect("incident.incidentType", "incidentType")
             .where("incident.id IN (:...paginatedIds)", { paginatedIds })
             .orderBy("incident.reportedOn", "DESC")
             .getMany()
         : [];
 
+    const handlers = await handlersOf(dataSource, entities, paginatedIds);
+    const withHandlers = paginatedIncidents.map((row) => ({ ...row, receivedBy: handlers.get(row.id)?.receivedBy ?? null, lastCommentBy: handlers.get(row.id)?.lastCommentBy ?? null }));
+
     return {
-      incidents: paginatedIncidents,
+      incidents: withHandlers,
       currentPage: pageNum,
       totalPages,
       totalIncidents,
@@ -321,6 +347,7 @@ export function createIncidentRepository(deps: RepoDeps) {
       contactNo?: string | null;
       areaPax?: string | null;
       affectedTicketNo?: string | null;
+      affectedUserId?: string | null;
       incidentType: string;
     },
     userFromSession: SessionUserLike
@@ -360,7 +387,7 @@ export function createIncidentRepository(deps: RepoDeps) {
       isTypeLocked: null,
       isPriorityLocked: null,
       rating: null,
-      affectedUserId: null,
+      affectedUserId: incidentData.affectedUserId ?? null,
     });
 
     return incidentRepo.save(created);

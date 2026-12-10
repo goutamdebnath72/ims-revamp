@@ -9,6 +9,7 @@ import { getServerSession } from "next-auth/next";
 import { isOutsideAccount, isRetiredLogin } from "dsp-shared/outsideAccounts";
 import { authOptions, findImsUser } from "@/lib/auth";
 import { findIntranetEmployee } from "@/lib/employeeDirectory";
+import { userForViewer } from "@/lib/public-people";
 import { syncEmployee } from "@/lib/syncEmployee";
 
 export const dynamic = "force-dynamic";
@@ -31,9 +32,8 @@ export async function GET(
     }
     if (!user) return NextResponse.json({ error: "User not found" }, { status: 404 });
 
-    // We don't want to send the password hash to the client
-    const { password: _password, ...userWithoutPassword } = user;
-    return NextResponse.json(userWithoutPassword);
+    // Never the password hash, the SAIL personal number or the e-mail addresses; the contact number only to an administrator or the person himself (lib/public-people.ts).
+    return NextResponse.json(userForViewer(user, session.user));
   } catch (error) {
     console.error("[USERS] lookup failed:", error instanceof Error ? error.message : error);
     return NextResponse.json({ error: "Failed to fetch user due to a server error." }, { status: 500 });

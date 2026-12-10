@@ -9,6 +9,7 @@ import { Alert, TicketNoInput } from "@/components/ui";
 import { isTicketNo } from "dsp-shared/ticketNo";
 import type { IncidentDTO, UserSummaryDTO } from "@/lib/types";
 import { AdminResetDialog, PersonFacts } from "./AdminResetDialog";
+import { citName } from "dsp-shared/citName";
 
 export function ResetEssDialog({ open, onClose, onSuccess, incident }: { open: boolean; onClose: () => void; onSuccess: () => void; incident: IncidentDTO }) {
   const prefilled = incident.affectedTicketNo ?? "";
@@ -31,7 +32,7 @@ export function ResetEssDialog({ open, onClose, onSuccess, incident }: { open: b
           ["ESS user ID", person.ticketNo],
           ["Name", person.name],
           ["Designation", person.designation || "N/A"],
-          ["Department", person.department?.name],
+          ["Department", citName(person.department?.name)],
           ["Mobile no.", person.contactNo || "N/A"],
           ["Last security update", person.passwordLastChanged ? new Date(person.passwordLastChanged).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "N/A"],
         ]} />

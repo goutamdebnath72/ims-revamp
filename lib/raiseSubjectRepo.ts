@@ -12,6 +12,8 @@ export interface ResolvedSubject {
   departmentCode: number | null;
   /** true when the incident is raised on behalf of somebody else */
   other: boolean;
+  /** the id of the person's IMS user record (the incident's affected_user_id when raised on behalf); null when they have none yet, or when it is the person raising it */
+  userId: string | null;
 }
 
 const codeOf = (u: { department?: { code?: unknown } | null } | null): number | null => {
@@ -25,15 +27,15 @@ export async function resolveSubject(
   body: { incidentType?: unknown; affectedTicketNo?: unknown; affectedUserId?: unknown }
 ): Promise<ResolvedSubject | null> {
   const ref = pickSubjectRef(raiser, body);
-  if (ref.kind === "self") return { ticketNo: String(raiser.ticketNo ?? ""), departmentCode: raiser.departmentCode ?? null, other: false };
+  if (ref.kind === "self") return { ticketNo: String(raiser.ticketNo ?? ""), departmentCode: raiser.departmentCode ?? null, other: false, userId: null };
   if (ref.kind === "ticket") {
     const found = await findImsUser(ref.ticketNo).catch(() => null);
-    return { ticketNo: ref.ticketNo, departmentCode: codeOf(found), other: true };
+    return { ticketNo: ref.ticketNo, departmentCode: codeOf(found), other: true, userId: found?.id ?? null };
   }
   const byId = await findUserById(ref.id).catch(() => null);
   if (!byId) return null;
   const found = await findImsUser(byId.ticketNo).catch(() => null);
-  return { ticketNo: byId.ticketNo, departmentCode: codeOf(found), other: true };
+  return { ticketNo: byId.ticketNo, departmentCode: codeOf(found), other: true, userId: byId.id };
 }
 
 /** The department of the person a lookup is about, for the Raise form's suggestions: the signed-in person (no ticket asked, or their own) from their sign-in, or the affected person from their record. Null when the ticket is not a proper one or the person has no department. */

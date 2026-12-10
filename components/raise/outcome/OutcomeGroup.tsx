@@ -7,7 +7,7 @@
 // The buttons must be direct children (that is where the border is drawn).
 
 import * as React from "react";
-import { cn } from "@/lib/cn";
+import { cn } from "dsp-shared/cn";
 import { isAwaitingOutcome } from "./outcomeState";
 
 export interface OutcomeGroupProps extends Omit<React.HTMLAttributes<HTMLDivElement>, "children"> {

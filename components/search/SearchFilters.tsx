@@ -20,6 +20,7 @@ import {
   CATEGORY_CHOICES, PRIORITY_CHOICES, STATUS_CHOICES, STATUS_DOTS, activeFilters, applyChange, datePresets, fieldsFor, incidentTypeChoices, lockedTypeFor, periodText,
   type Choice,
 } from "@/lib/search-rules";
+import { citName } from "dsp-shared/citName";
 
 const TYPING_PAUSE_MS = 450;
 const asPill = (choices: Choice[]) => choices.map((c) => (c.value === "any" ? { ...c, label: "Any" } : c));
@@ -73,7 +74,7 @@ export function SearchFilters({ role, criteria, onCriteriaChange, onApply, onCle
   };
 
   const typeChoices = React.useMemo(() => asPill(incidentTypeChoices(incidentTypes, role, criteria.category, isSystemViewLocked)), [incidentTypes, role, criteria.category, isSystemViewLocked]);
-  const deptChoices = React.useMemo(() => asPill([{ value: "any", label: "Any" }, ...departments.map((d) => ({ value: d.name, label: d.name }))]), [departments]);
+  const deptChoices = React.useMemo(() => asPill([{ value: "any", label: "Any" }, ...departments.map((d) => ({ value: d.name, label: citName(d.name) }))]), [departments]);
   const presets = React.useMemo(() => datePresets(), []);
   const range = criteria.dateRange;
   const hasRange = Boolean(range.start || range.end);

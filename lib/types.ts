@@ -71,6 +71,9 @@ export interface IncidentDTO {
   requestor?: UserSummaryDTO | null;
   affectedUser?: UserSummaryDTO | null;
   auditTrail?: AuditEntryDTO[];
+  /** in the incident list only (lib/incident-handlers.ts): who took the call (first admin or super-admin) and who from the support side commented last */
+  receivedBy?: string | null;
+  lastCommentBy?: string | null;
 }
 
 export interface IncidentListResponse {

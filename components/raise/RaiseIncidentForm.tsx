@@ -7,7 +7,11 @@ import { suggestionFor } from "@/lib/raise-location";
 import { paxSuggestion } from "@/lib/raise-pax";
 import { usePaxForLocation } from "./usePaxForLocation";
 import { AreaPaxField } from "./AreaPaxField";
-import { areaPaxProblem, areaPaxToKeep } from "@/lib/raise-area-pax";
+import { PaxListedTick } from "./PaxListedTick";
+import { askListedTick } from "@/lib/raise-pax-listed";
+import { areaPaxProblem } from "@/lib/raise-area-pax";
+import { buildChecklist } from "@/lib/raise-checklist";
+import { buildPayload, submitProblems } from "@/lib/raise-submit";
 import { whoIsItAbout } from "@/lib/raise-subject";
 import { useAutoFill } from "./useAutoFill";
 import { OnBehalfNote } from "./OnBehalfNote";
@@ -65,15 +69,15 @@ import type {
   RaiseDraftSnapshot,
   RaiseIncidentFormData,
   RaiseIncidentFormProps,
-  RaiseIncidentPayload,
   SapMultiAction,
   SapMultiLockStatus,
   SapUserMode,
 } from "@/components/raise/types";
 import { Badge, Button, Input, Select, SuggestInput, TicketNoInput, Textarea } from "@/components/ui";
-import { cn } from "@/lib/cn";
+import { cn } from "dsp-shared/cn";
 import { jsonFetcher } from "@/lib/fetcher";
 import type { SaveFailure, SaveState } from "@/lib/resumeCopy";
+import { citName } from "dsp-shared/citName";
 import type {
   DepartmentDTO,
   IncidentTypeDTO,
@@ -221,6 +225,8 @@ export default function RaiseIncidentForm({
   const locationTouchedRef = React.useRef(false);
   const paxHere = usePaxForLocation(subject.known ? (subject.other ? subject.ticketNo : "") : null, formData.location, subject.known);
   // A non-executive's Contact Number box gets them (one is filled in); an executive never has one filled in, but the Area PAX box lists them behind its chevron.
+  // The "listed in the PAX directory" tick (lib/raise-pax-listed.ts): kept as the number it was ticked for, so changing the number un-ticks it
+  const [paxTickedFor, setPaxTickedFor] = React.useState("");
   const paxPlan = React.useMemo(() => paxSuggestion(isExecutive, paxHere), [isExecutive, paxHere]);
   useAutoFill(isExecutive ? ownContactFor(true, subject.known ? subject.contactNo : null) : paxPlan.fill, formData.contactNumber, contactTouchedRef, (v) => setFormData((prev) => ({ ...prev, contactNumber: v })));
 
@@ -949,285 +955,102 @@ export default function RaiseIncidentForm({
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (isSubmitting) return; // already on its way (Enter pressed again, say)
-    const newErrors: Record<string, string> = {};
-    const trimmed: RaiseIncidentFormData = {
-      incidentType: formData.incidentType.trim(),
-      affectedTicketNo: formData.affectedTicketNo.trim(),
-      priority: formData.priority.trim(),
-      department: formData.department.trim(),
-      location: formData.location.trim(),
-      contactNumber: formData.contactNumber.trim(),
-      areaPax: formData.areaPax.trim(),
-      areaPaxConfirmed: formData.areaPaxConfirmed,
-      jobTitle: formData.jobTitle.trim(),
-      description: formData.description.trim(),
-    };
-
-    const card1Keys: Array<Exclude<keyof RaiseIncidentFormData, "areaPax" | "areaPaxConfirmed">> = [
-      "incidentType",
-      "priority",
-      "department",
-      "location",
-    ];
-    if (trimmed.incidentType?.toLowerCase() === "ess password") {
-      card1Keys.push("affectedTicketNo");
-    }
-
-    card1Keys.forEach((key) => {
-      const error = validateRaiseField(key, trimmed[key], validationCtx);
-      if (error) newErrors[key] = error;
+    // The checks and the payload are the pure rules of lib/raise-submit.ts.
+    const { errors: found, ready } = submitProblems({
+      formData,
+      ctx: validationCtx,
+      isExecutive,
+      forOtherByAdmin: isAdmin && raiseFor === "other",
+      affectedTicketNoInput,
+      isSapIncidentType,
+      sapUserMode,
+      sapSingleConfirmed,
+      sapMultiUserId,
+      isCheckingSapId,
+      sapIdBlockedByDirectory,
+      sapMultiLockStatus,
+      sapMultiAction,
+      isConnectivityType,
+      connectivityReady: connectivityTriage.isReadyToProceed,
+      isBiometricType,
+      biometricReady: biometricTriage.isReadyToProceed,
+      isCard2Unlocked,
+      isCard3Unlocked,
     });
-
-    if (isSapIncidentType && !sapUserMode) {
-      newErrors.sapUserMode =
-        "Please select Single User (SAIL P/No) or Multi User (Shared ID).";
-    }
-
-    if (isSapIncidentType && sapUserMode === "single" && !sapSingleConfirmed) {
-      newErrors.sapSingleConfirmed =
-        "Please confirm the Single User SAP security policy before submitting.";
-    }
-
-    if (isSapIncidentType && sapUserMode === "multi") {
-      const sapIdErr = validateRaiseField(
-        "sapMultiUserId",
-        sapMultiUserId.trim(),
-        validationCtx
-      );
-      if (sapIdErr) {
-        newErrors.sapMultiUserId = sapIdErr;
-      } else if (isCheckingSapId) {
-        newErrors.sapMultiUserId =
-          "Verifying SAP ID against SAIL directory, please wait...";
-      } else if (sapIdBlockedByDirectory) {
-        newErrors.sapMultiUserId =
-          "This ID matches an employee's SAIL Personal Number and cannot be used here.";
-      }
-      if (sapMultiLockStatus !== "locked") {
-        newErrors.sapMultiLockStatus =
-          "The SAP ID must show locked (in red) on the SAP login screen before submitting.";
-      }
-      if (
-        sapMultiLockStatus === "locked" &&
-        sapMultiAction !== "unlock_only" &&
-        sapMultiAction !== "reset_and_unlock"
-      ) {
-        newErrors.sapMultiAction =
-          "Please select whether the admin should only unlock the ID or reset password and unlock.";
-      }
-    }
-
-    if (isAdmin && raiseFor === "other") {
-      const affectedErr = validateRaiseField(
-        "affectedTicketNoInput",
-        affectedTicketNoInput.trim(),
-        validationCtx
-      );
-      if (affectedErr) newErrors.affectedTicketNoInput = affectedErr;
-    }
-
-    if (isConnectivityType && !connectivityTriage.isReadyToProceed) {
-      newErrors.connectivityCheck =
-        "Please complete the quick connectivity check (or choose Request Visit Directly) before proceeding.";
-    }
-    if (isBiometricType && !biometricTriage.isReadyToProceed) {
-      newErrors.biometricCheck =
-        "Please complete the Biometric self-check (or choose Skip & Raise Directly) before proceeding.";
-    }
-
-    if (!isCard2Unlocked || Object.keys(newErrors).length > 0) {
-      setErrors(newErrors);
-      return;
-    }
-
-    const jobTitleErr = validateRaiseField(
-      "jobTitle",
-      trimmed.jobTitle,
-      validationCtx
+    setErrors(found);
+    if (!ready) return;
+    onSubmit(
+      buildPayload({
+        formData,
+        isExecutive,
+        paxHere,
+        paxTickedFor,
+        isSapIncidentType,
+        sapUserMode,
+        sapMultiUserId,
+        sapMultiLockStatus,
+        sapMultiAction,
+        userSailPNo: user?.sailPNo,
+        isConnectivityType,
+        connectivitySummaryLines: connectivityTriage.summaryLines,
+        isBiometricType,
+        biometricSummaryLines: biometricTriage.summaryLines,
+        affectedUserId: isAdmin && raiseFor === "other" && foundUser ? foundUser.id : undefined,
+      }),
     );
-    if (jobTitleErr) newErrors.jobTitle = jobTitleErr;
-    const descErr = validateRaiseField(
-      "description",
-      trimmed.description,
-      validationCtx
-    );
-    if (descErr) newErrors.description = descErr;
-
-    if (!isCard3Unlocked || Object.keys(newErrors).length > 0) {
-      setErrors(newErrors);
-      return;
-    }
-
-    const contactErr = validateRaiseField(
-      "contactNumber",
-      trimmed.contactNumber,
-      validationCtx
-    );
-    if (contactErr) newErrors.contactNumber = contactErr;
-    const areaErr = areaPaxProblem(isExecutive, trimmed.areaPax, trimmed.areaPaxConfirmed);
-    if (areaErr) newErrors.areaPax = areaErr;
-
-    setErrors(newErrors);
-    if (Object.keys(newErrors).length === 0) {
-      // An executive's confirmed-working area PAX goes with the incident; nothing else of it does (lib/raise-area-pax.ts).
-      const { areaPax: typedArea, areaPaxConfirmed: tickedArea, ...rest } = trimmed;
-      const keptArea = areaPaxToKeep(isExecutive, typedArea, tickedArea);
-      const payload: RaiseIncidentPayload = { ...rest, ...(keptArea ? { areaPax: keptArea, areaPaxConfirmed: true } : {}) };
-      if (isSapIncidentType && sapUserMode) {
-        payload.sapUserMode = sapUserMode;
-        if (sapUserMode === "multi") {
-          payload.sapMultiUserId = sapMultiUserId.trim();
-          payload.sapMultiLockStatus = sapMultiLockStatus;
-          payload.sapMultiAction = sapMultiAction;
-        }
-        const multiActionLabel =
-          sapMultiAction === "unlock_only"
-            ? "Just unlock the ID (user will use existing password)"
-            : "Reset password & unlock the ID (user unsure of current password)";
-        const sapDetails =
-          sapUserMode === "single"
-            ? `Single User (SAIL P/No: ${user?.sailPNo ?? "from profile"})`
-            : `Multi User (SAP Login ID: ${sapMultiUserId.trim()} | SAP Screen Status: Locked in Red | Requested Action: ${multiActionLabel})`;
-        payload.description = `${trimmed.description}\n\nSAP Account Type: ${sapDetails}`;
-      }
-      if (isConnectivityType && connectivityTriage.summaryLines.length > 0) {
-        payload.description = `${payload.description}\n\n${connectivityTriage.summaryLines.join("\n")}`;
-      }
-      if (isBiometricType && biometricTriage.summaryLines.length > 0) {
-        payload.description = `${payload.description}\n\n${biometricTriage.summaryLines.join("\n")}`;
-      }
-      if (isAdmin && raiseFor === "other" && foundUser) {
-        payload.affectedUserId = foundUser.id;
-      }
-      onSubmit(payload);
-    }
   };
 
   const selectedDeptName = React.useMemo(() => {
     if (!formData.department || !departmentsData) return "";
     return (
-      departmentsData.find((d) => d.id === formData.department)?.name ?? ""
+      citName(departmentsData.find((d) => d.id === formData.department)?.name)
     );
   }, [departmentsData, formData.department]);
 
-  const checklistItems = React.useMemo<ChecklistItem[]>(() => {
-    const items: ChecklistItem[] = [
-      {
-        label: "Incident Type",
-        done:
-          Boolean(formData.incidentType) &&
-          !validateRaiseField(
-            "incidentType",
-            formData.incidentType,
-            validationCtx
-          ),
-      },
-      {
-        label: "Department & Location",
-        done: Boolean(formData.department && formData.location.trim()),
-      },
-      {
-        label: validationCtx.isExecutive
-          ? "Contact Number (CUG)"
-          : "Contact Number (PAX / CUG)",
-        done:
-          Boolean(formData.contactNumber.trim()) &&
-          !validateRaiseField(
-            "contactNumber",
-            formData.contactNumber.trim(),
-            validationCtx
-          ),
-      },
-      {
-        label: "Job Title",
-        done:
-          Boolean(formData.jobTitle.trim()) &&
-          formData.jobTitle.trim().length <= 25,
-      },
-      {
-        label: "Detailed Description",
-        done: Boolean(formData.description.trim()),
-      },
-    ];
-    if (isEssPasswordType) {
-      items.splice(1, 0, {
-        label: "Target Ticket No.",
-        done:
-          Boolean(formData.affectedTicketNo.trim()) &&
-          !validateRaiseField(
-            "affectedTicketNo",
-            formData.affectedTicketNo.trim(),
-            validationCtx
-          ),
-      });
-    }
-    if (isSapIncidentType) {
-      items.splice(1, 0, {
-        label:
-          sapUserMode === "single"
-            ? "Security Confirmation"
-            : sapUserMode === "multi"
-              ? "Multi-User ID & Lock Rules"
-              : "SAP Account Type",
-        done:
-          sapUserMode === "single"
-            ? sapSingleConfirmed
-            : sapUserMode === "multi"
-              ? Boolean(sapMultiUserId.trim()) &&
-                !validateRaiseField(
-                  "sapMultiUserId",
-                  sapMultiUserId.trim(),
-                  validationCtx
-                ) &&
-                !isCheckingSapId &&
-                !sapIdBlockedByDirectory &&
-                sapIdVerifiedSafe &&
-                sapMultiLockStatus === "locked" &&
-                (sapMultiAction === "unlock_only" ||
-                  sapMultiAction === "reset_and_unlock")
-              : false,
-      });
-    }
-    if (isConnectivityType) {
-      items.splice(1, 0, {
-        label: "Connectivity Triage",
-        done: connectivityTriage.isReadyToProceed,
-      });
-    }
-    if (isBiometricType) {
-      items.splice(1, 0, {
-        label: "Biometric Self-Check",
-        done: biometricTriage.isReadyToProceed,
-      });
-    }
-    if (isAdmin && raiseFor === "other") {
-      items.unshift({
-        label: "Affected Employee",
-        done: Boolean(foundUser),
-      });
-    }
-    return items;
-  }, [
-    formData,
-    validationCtx,
-    isEssPasswordType,
-    isSapIncidentType,
-    sapUserMode,
-    sapSingleConfirmed,
-    sapMultiUserId,
-    isCheckingSapId,
-    sapIdBlockedByDirectory,
-    sapIdVerifiedSafe,
-    sapMultiLockStatus,
-    sapMultiAction,
-    isConnectivityType,
-    connectivityTriage.isReadyToProceed,
-    isBiometricType,
-    biometricTriage.isReadyToProceed,
-    isAdmin,
-    raiseFor,
-    foundUser,
-  ]);
+  const checklistItems = React.useMemo<ChecklistItem[]>(
+    () =>
+      buildChecklist({
+        formData,
+        ctx: validationCtx,
+        isEssPasswordType,
+        isSapIncidentType,
+        sapUserMode,
+        sapSingleConfirmed,
+        sapMultiUserId,
+        isCheckingSapId,
+        sapIdBlockedByDirectory,
+        sapIdVerifiedSafe,
+        sapMultiLockStatus,
+        sapMultiAction,
+        isConnectivityType,
+        connectivityReady: connectivityTriage.isReadyToProceed,
+        isBiometricType,
+        biometricReady: biometricTriage.isReadyToProceed,
+        forOtherByAdmin: isAdmin && raiseFor === "other",
+        affectedFound: Boolean(foundUser),
+      }),
+    [
+      formData,
+      validationCtx,
+      isEssPasswordType,
+      isSapIncidentType,
+      sapUserMode,
+      sapSingleConfirmed,
+      sapMultiUserId,
+      isCheckingSapId,
+      sapIdBlockedByDirectory,
+      sapIdVerifiedSafe,
+      sapMultiLockStatus,
+      sapMultiAction,
+      isConnectivityType,
+      connectivityTriage.isReadyToProceed,
+      isBiometricType,
+      biometricTriage.isReadyToProceed,
+      isAdmin,
+      raiseFor,
+      foundUser,
+    ],
+  );
 
   const incidentTypeOptions = React.useMemo(
     () =>
@@ -1242,7 +1065,7 @@ export default function RaiseIncidentForm({
     () =>
       (departmentsData ?? []).map((dept) => ({
         value: dept.id,
-        label: dept.name,
+        label: citName(dept.name),
       })),
     [departmentsData]
   );
@@ -1957,6 +1780,9 @@ export default function RaiseIncidentForm({
                   onPick={(p) => handleFieldChange("contactNumber", p)}
                   suggestionsLabel="PAX numbers used at this location"
                 />
+                {askListedTick(isExecutive, formData.contactNumber, formData.location, paxHere) && (
+                  <PaxListedTick checked={paxTickedFor === formData.contactNumber.trim()} onChange={(c) => setPaxTickedFor(c ? formData.contactNumber.trim() : "")} />
+                )}
                 {isExecutive && (
                   <AreaPaxField
                     value={formData.areaPax}
@@ -2005,7 +1831,7 @@ export default function RaiseIncidentForm({
         <RaiseSidebarSummary
           userName={user?.name}
           userTicketNo={user?.ticketNo}
-          userDepartment={user?.department}
+          userDepartment={citName(user?.department)}
           isExecutive={isExecutive}
           isAdmin={isAdmin}
           raiseFor={raiseFor}

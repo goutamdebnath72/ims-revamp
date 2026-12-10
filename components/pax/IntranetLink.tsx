@@ -8,7 +8,7 @@
 import * as React from "react";
 import { ExternalLink } from "lucide-react";
 import { INTRANET_WINDOW_NAME, withClickMark } from "dsp-shared/paxFix";
-import { cn } from "@/lib/cn";
+import { cn } from "dsp-shared/cn";
 
 export function IntranetLink({ href, children, className }: { href: string; children: React.ReactNode; className?: string }) {
   const open = (e: React.MouseEvent<HTMLAnchorElement>) => {

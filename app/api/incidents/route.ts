@@ -10,6 +10,8 @@ import { rememberPlace } from "@/lib/locationMemoryRepo";
 import { lockPax } from "@/lib/locationPaxRepo";
 import { resolveSubject } from "@/lib/raiseSubjectRepo";
 import { cleanPlace } from "@/lib/raise-location";
+import { withoutPrivateFields } from "@/lib/public-people";
+import { createLimiter, retryHeaders } from "dsp-shared/rateLimit";
 
 export const dynamic = "force-dynamic";
 
@@ -25,12 +27,15 @@ export async function GET(request: Request) {
 
     // The filtering logic is now correctly handled inside getAllIncidents based on the user's role.
     const data = await getAllIncidents(filters, session.user);
-    return NextResponse.json(data);
+    return NextResponse.json(withoutPrivateFields(data));
   } catch (error) {
     console.error("Failed in GET /api/incidents:", error);
     return NextResponse.json({ error: "Failed to fetch incidents" }, { status: 500 });
   }
 }
+
+// At most 20 new incidents in 10 minutes from one person: far above what a real shift needs, and enough to stop a script or a stuck loop from filling the lists (dsp-shared/rateLimit: one server copy's memory).
+const raiseLimit = createLimiter({ max: 20, windowMs: 10 * 60_000 });
 
 // The POST function for creating new incidents
 export async function POST(request: Request) {
@@ -38,6 +43,8 @@ export async function POST(request: Request) {
   if (!session || !session.user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  const turn = raiseLimit.take(String(session.user.ticketNo || session.user.id));
+  if (!turn.ok) return NextResponse.json({ error: "Too many incidents were raised in a short time. Please wait a little and try again." }, { status: 429, headers: retryHeaders(turn) });
 
   try {
     const formData = (await request.json()) as {
@@ -50,6 +57,7 @@ export async function POST(request: Request) {
       contactNumber?: string | null;
       areaPax?: string | null;
       areaPaxConfirmed?: boolean | null;
+      paxListed?: boolean | null;
       jobFrom?: string | null;
       affectedUserId?: string | null;
       sapUserMode?: string | null;
@@ -126,7 +134,7 @@ export async function POST(request: Request) {
     if (ip.includes(",")) ip = ip.split(",")[0].trim();
     if (ip === "::1") ip = "127.0.0.1";
 
-    const { sapUserMode: _sapMode, sapMultiUserId: _sapId, contactNumber, areaPax: _areaTyped, areaPaxConfirmed: _areaTicked, ...incidentFields } = formData;
+    const { sapUserMode: _sapMode, sapMultiUserId: _sapId, contactNumber, areaPax: _areaTyped, areaPaxConfirmed: _areaTicked, paxListed, ...incidentFields } = formData;
     // The Location box shows capitals only; the incident stores exactly that (lib/raise-location.ts), even when called directly.
     incidentFields.location = cleanPlace(incidentFields.location);
 
@@ -139,16 +147,19 @@ export async function POST(request: Request) {
       areaPax,
       requestorId: user.id,
       ipAddress: ip,
+      // Raised on somebody's behalf: the affected person is recorded HERE, from the server's own lookup (never from what the browser claims), so the incident shows in their login too (lib/on-behalf.ts).
+      affectedUserId: subject.other ? subject.userId : null,
+      affectedTicketNo: subject.other ? subject.ticketNo : null,
     };
 
     const createdIncident = await createIncident(newIncidentData, user);
     // The place is remembered, under the person the incident is about, for the next time the Location box opens (never fails the incident: lib/locationMemoryRepo.ts).
     await rememberPlace(subject.ticketNo, subject.departmentCode, formData.location);
-    // A department PAX given for a location is locked into the PAX directory (department + location + PAX, never a person; lib/raise-pax.ts).
+    // A department PAX given for a location is locked into the PAX directory (department + location + PAX, never a person; lib/raise-pax.ts), when the person vouched for it or it was already on offer there (lib/raise-pax-listed.ts); an unticked typing stays with its incident only.
     // An executive's confirmed-working area PAX is locked in the same way: it is what the PAX there really is.
-    await lockPax(subject.departmentCode, formData.location, formData.contactNumber);
+    if (paxListed === true) await lockPax(subject.departmentCode, formData.location, formData.contactNumber);
     if (areaPax) await lockPax(subject.departmentCode, formData.location, areaPax);
-    return NextResponse.json(createdIncident, { status: 201 });
+    return NextResponse.json(withoutPrivateFields(createdIncident), { status: 201 });
   } catch (error) {
     console.error("Failed to create incident:", error);
     return NextResponse.json({ error: "Failed to create incident" }, { status: 500 });

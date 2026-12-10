@@ -5,6 +5,7 @@ import { intranetAskLink, paxFixQuestion } from "dsp-shared/paxFix";
 import { Badge } from "@/components/ui";
 import { IntranetLink } from "@/components/pax/IntranetLink";
 import { ANOMALY_KINDS, showDay, type PaxAnomaly } from "@/lib/pax-anomalies";
+import { citName } from "dsp-shared/citName";
 
 export function PaxAnomalyList({ anomalies, intranet, ticketNo = null }: { anomalies: PaxAnomaly[]; intranet: string | null; ticketNo?: string | null }) {
   return (
@@ -19,7 +20,7 @@ export function PaxAnomalyList({ anomalies, intranet, ticketNo = null }: { anoma
             </div>
             <div className="min-w-0">
               <p className="break-words text-sm font-semibold text-ink">{a.location}</p>
-              <p className="break-words text-xs text-ink-soft">{a.departmentName || "Department not found"}</p>
+              <p className="break-words text-xs text-ink-soft">{citName(a.departmentName) || "Department not found"}</p>
             </div>
             <p className="text-sm leading-relaxed text-ink-soft">{kind.explain(a)}</p>
             <p className="mt-auto text-xs font-medium text-ink-soft">

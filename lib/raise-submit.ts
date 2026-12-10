@@ -1,0 +1,178 @@
+// lib/raise-submit.ts
+//
+// WHAT HAPPENS WHEN "Raise" IS PRESSED on the Raise form, taken out of RaiseIncidentForm so the rules can be read and tested alone (the form used to hold them in one 150-line handler).
+// Two pure steps, both guarded by lib/raise-submit.test.ts:
+//   submitProblems(input)  the checks, in the order the three cards open: the first card (type, priority, department, place, and what each kind of incident needs besides), then the job title and description,
+//                          then the contact number and the area PAX. It stops at the first card that has a problem, so a person is shown only what to fix there. `ready` is true only when nothing is left to fix.
+//   buildPayload(input)    what is sent to the server: the trimmed fields, the executive's confirmed area PAX, the "listed in the PAX directory" tick, and the SAP / connectivity / biometric lines added to the description.
+// It knows nothing of React or of the screen.
+import { areaPaxProblem, areaPaxToKeep } from "./raise-area-pax";
+import { paxIsListed } from "./raise-pax-listed";
+import { validateRaiseField } from "@/components/raise/constants";
+import type {
+  FieldValidationContext,
+  RaiseIncidentFormData,
+  RaiseIncidentPayload,
+  SapMultiAction,
+  SapMultiLockStatus,
+  SapUserMode,
+} from "@/components/raise/types";
+
+export interface SubmitInput {
+  formData: RaiseIncidentFormData;
+  ctx: FieldValidationContext;
+  isExecutive: boolean;
+  /** An administrator raising for another person: that person's ticket must be valid. */
+  forOtherByAdmin: boolean;
+  affectedTicketNoInput: string;
+  isSapIncidentType: boolean;
+  sapUserMode: SapUserMode;
+  sapSingleConfirmed: boolean;
+  sapMultiUserId: string;
+  isCheckingSapId: boolean;
+  sapIdBlockedByDirectory: boolean;
+  sapMultiLockStatus: SapMultiLockStatus;
+  sapMultiAction: SapMultiAction;
+  isConnectivityType: boolean;
+  connectivityReady: boolean;
+  isBiometricType: boolean;
+  biometricReady: boolean;
+  isCard2Unlocked: boolean;
+  isCard3Unlocked: boolean;
+}
+
+export interface PayloadInput {
+  formData: RaiseIncidentFormData;
+  isExecutive: boolean;
+  /** The department PAX numbers on offer for the place, and the number the person ticked "listed" for. */
+  paxHere: readonly string[];
+  paxTickedFor: string;
+  isSapIncidentType: boolean;
+  sapUserMode: SapUserMode;
+  sapMultiUserId: string;
+  sapMultiLockStatus: SapMultiLockStatus;
+  sapMultiAction: SapMultiAction;
+  /** The signed-in person's SAIL personal number, named in a single-user SAP request. */
+  userSailPNo?: string | null;
+  isConnectivityType: boolean;
+  connectivitySummaryLines: readonly string[];
+  isBiometricType: boolean;
+  biometricSummaryLines: readonly string[];
+  /** The person an administrator raises for (the one found by ticket), when there is one. */
+  affectedUserId?: string;
+}
+
+/** Every text field trimmed, as it is checked and sent. */
+export function trimmedForm(f: RaiseIncidentFormData): RaiseIncidentFormData {
+  return {
+    incidentType: f.incidentType.trim(),
+    affectedTicketNo: f.affectedTicketNo.trim(),
+    priority: f.priority.trim(),
+    department: f.department.trim(),
+    location: f.location.trim(),
+    contactNumber: f.contactNumber.trim(),
+    areaPax: f.areaPax.trim(),
+    areaPaxConfirmed: f.areaPaxConfirmed,
+    jobTitle: f.jobTitle.trim(),
+    description: f.description.trim(),
+  };
+}
+
+export function submitProblems(input: SubmitInput): { errors: Record<string, string>; ready: boolean } {
+  const { ctx } = input;
+  const errors: Record<string, string> = {};
+  const trimmed = trimmedForm(input.formData);
+
+  // ---- the first card
+  const card1Keys: Array<Exclude<keyof RaiseIncidentFormData, "areaPax" | "areaPaxConfirmed">> = ["incidentType", "priority", "department", "location"];
+  if (trimmed.incidentType?.toLowerCase() === "ess password") card1Keys.push("affectedTicketNo");
+  for (const key of card1Keys) {
+    const error = validateRaiseField(key, trimmed[key], ctx);
+    if (error) errors[key] = error;
+  }
+
+  if (input.isSapIncidentType && !input.sapUserMode) {
+    errors.sapUserMode = "Please select Single User (SAIL P/No) or Multi User (Shared ID).";
+  }
+  if (input.isSapIncidentType && input.sapUserMode === "single" && !input.sapSingleConfirmed) {
+    errors.sapSingleConfirmed = "Please confirm the Single User SAP security policy before submitting.";
+  }
+  if (input.isSapIncidentType && input.sapUserMode === "multi") {
+    const sapIdErr = validateRaiseField("sapMultiUserId", input.sapMultiUserId.trim(), ctx);
+    if (sapIdErr) {
+      errors.sapMultiUserId = sapIdErr;
+    } else if (input.isCheckingSapId) {
+      errors.sapMultiUserId = "Verifying SAP ID against SAIL directory, please wait...";
+    } else if (input.sapIdBlockedByDirectory) {
+      errors.sapMultiUserId = "This ID matches an employee's SAIL Personal Number and cannot be used here.";
+    }
+    if (input.sapMultiLockStatus !== "locked") {
+      errors.sapMultiLockStatus = "The SAP ID must show locked (in red) on the SAP login screen before submitting.";
+    }
+    if (input.sapMultiLockStatus === "locked" && input.sapMultiAction !== "unlock_only" && input.sapMultiAction !== "reset_and_unlock") {
+      errors.sapMultiAction = "Please select whether the admin should only unlock the ID or reset password and unlock.";
+    }
+  }
+  if (input.forOtherByAdmin) {
+    const affectedErr = validateRaiseField("affectedTicketNoInput", input.affectedTicketNoInput.trim(), ctx);
+    if (affectedErr) errors.affectedTicketNoInput = affectedErr;
+  }
+  if (input.isConnectivityType && !input.connectivityReady) {
+    errors.connectivityCheck = "Please complete the quick connectivity check (or choose Request Visit Directly) before proceeding.";
+  }
+  if (input.isBiometricType && !input.biometricReady) {
+    errors.biometricCheck = "Please complete the Biometric self-check (or choose Skip & Raise Directly) before proceeding.";
+  }
+  if (!input.isCard2Unlocked || Object.keys(errors).length > 0) return { errors, ready: false };
+
+  // ---- the second card
+  const jobTitleErr = validateRaiseField("jobTitle", trimmed.jobTitle, ctx);
+  if (jobTitleErr) errors.jobTitle = jobTitleErr;
+  const descErr = validateRaiseField("description", trimmed.description, ctx);
+  if (descErr) errors.description = descErr;
+  if (!input.isCard3Unlocked || Object.keys(errors).length > 0) return { errors, ready: false };
+
+  // ---- the third card
+  const contactErr = validateRaiseField("contactNumber", trimmed.contactNumber, ctx);
+  if (contactErr) errors.contactNumber = contactErr;
+  const areaErr = areaPaxProblem(input.isExecutive, trimmed.areaPax, trimmed.areaPaxConfirmed);
+  if (areaErr) errors.areaPax = areaErr;
+  return { errors, ready: Object.keys(errors).length === 0 };
+}
+
+export function buildPayload(input: PayloadInput): RaiseIncidentPayload {
+  const trimmed = trimmedForm(input.formData);
+  // An executive's confirmed-working area PAX goes with the incident; nothing else of it does (lib/raise-area-pax.ts).
+  const { areaPax: typedArea, areaPaxConfirmed: tickedArea, ...rest } = trimmed;
+  const keptArea = areaPaxToKeep(input.isExecutive, typedArea, tickedArea);
+  const payload: RaiseIncidentPayload = {
+    ...rest,
+    ...(keptArea ? { areaPax: keptArea, areaPaxConfirmed: true } : {}),
+    paxListed: paxIsListed(input.isExecutive, rest.contactNumber, rest.location, input.paxHere, input.paxTickedFor),
+  };
+  if (input.isSapIncidentType && input.sapUserMode) {
+    payload.sapUserMode = input.sapUserMode;
+    if (input.sapUserMode === "multi") {
+      payload.sapMultiUserId = input.sapMultiUserId.trim();
+      payload.sapMultiLockStatus = input.sapMultiLockStatus;
+      payload.sapMultiAction = input.sapMultiAction;
+    }
+    const multiActionLabel =
+      input.sapMultiAction === "unlock_only"
+        ? "Just unlock the ID (user will use existing password)"
+        : "Reset password & unlock the ID (user unsure of current password)";
+    const sapDetails =
+      input.sapUserMode === "single"
+        ? `Single User (SAIL P/No: ${input.userSailPNo ?? "from profile"})`
+        : `Multi User (SAP Login ID: ${input.sapMultiUserId.trim()} | SAP Screen Status: Locked in Red | Requested Action: ${multiActionLabel})`;
+    payload.description = `${trimmed.description}\n\nSAP Account Type: ${sapDetails}`;
+  }
+  if (input.isConnectivityType && input.connectivitySummaryLines.length > 0) {
+    payload.description = `${payload.description}\n\n${input.connectivitySummaryLines.join("\n")}`;
+  }
+  if (input.isBiometricType && input.biometricSummaryLines.length > 0) {
+    payload.description = `${payload.description}\n\n${input.biometricSummaryLines.join("\n")}`;
+  }
+  if (input.affectedUserId) payload.affectedUserId = input.affectedUserId;
+  return payload;
+}

@@ -4,7 +4,7 @@ import * as React from "react";
 import { Download, Loader2, RefreshCw } from "lucide-react";
 import { ResumeAssurance } from "@/components/raise/resume/ResumeAssurance";
 import { Button } from "@/components/ui";
-import { cn } from "@/lib/cn";
+import { cn } from "dsp-shared/cn";
 import { OutcomeGroup, ResolvedExitCard } from "@/components/raise/outcome";
 
 export interface SapIlinkClientChecksProps {

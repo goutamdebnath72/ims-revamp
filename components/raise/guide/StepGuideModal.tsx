@@ -17,7 +17,7 @@ import {
   DialogRoot,
   DialogTitle,
 } from "@/components/ui";
-import { cn } from "@/lib/cn";
+import { cn } from "dsp-shared/cn";
 import { StepGallery } from "./StepGallery";
 import type { GuideStep } from "./types";
 

@@ -1,7 +1,7 @@
 // components/ui/EmptyState.tsx
 // The page of a list that has nothing to show yet or nothing that matches: a large soft icon, a title, a line of help and, below, the actions that get the person out of it.
 import * as React from "react";
-import { cn } from "@/lib/cn";
+import { cn } from "dsp-shared/cn";
 
 export function EmptyState({ icon, title, children, actions, tone = "primary", level = 3, className }: { icon: React.ReactNode; title: React.ReactNode; children?: React.ReactNode; actions?: React.ReactNode; tone?: "primary" | "amber"; /** the heading level: 2 when the state is the first thing under the page title, 3 when it sits under a results heading */ level?: 2 | 3; className?: string }) {
   return (

@@ -9,7 +9,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { Badge, Input } from "@/components/ui";
-import { cn } from "@/lib/cn";
+import { cn } from "dsp-shared/cn";
 import type {
   SapMultiAction,
   SapMultiLockStatus,

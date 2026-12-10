@@ -4,7 +4,7 @@
 // A row of chips of which one is lit: every choice is in sight (no dropdown to open), one press chooses it. Radio buttons underneath (arrow keys move, the screen reader says "n of m").
 // `dot` gives a choice a small coloured mark. (For a row where several chips may be lit, see ToggleChips.) `allowClear`: pressing the lit chip again gives `clearValue` (for a filter that can be "off").
 import * as React from "react";
-import { cn } from "@/lib/cn";
+import { cn } from "dsp-shared/cn";
 
 export interface ChipOption { value: string; label: string; dot?: string }
 

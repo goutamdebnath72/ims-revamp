@@ -6,7 +6,7 @@
 // natural = true shows the picture at its own aspect ratio and never larger than its real size; otherwise it sits in a fixed-height frame (good for a row of small cards).
 
 import { Maximize2 } from "lucide-react";
-import { cn } from "@/lib/cn";
+import { cn } from "dsp-shared/cn";
 import { GuideImage } from "./GuideImage";
 import type { GuideStep } from "./types";
 

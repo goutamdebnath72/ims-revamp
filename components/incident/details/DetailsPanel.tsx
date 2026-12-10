@@ -3,12 +3,14 @@
 // components/incident/details/DetailsPanel.tsx
 // EVERYTHING KNOWN ABOUT THE INCIDENT, in four short cards: classification, the requestor, system and location, and the description. Facts sit in an auto-fitting grid (as many columns as the width holds, 10 rem each at least), so the panel is as good in a narrow side column as in a wide page. Empty facts are left out.
 import * as React from "react";
-import { FileText, MapPin, Tag, UserRound } from "lucide-react";
+import { FileText, MapPin, Tag, UserRound, UsersRound } from "lucide-react";
+import { affectedTicketOf } from "@/lib/on-behalf";
 import type { IncidentDTO } from "@/lib/types";
 import { Button } from "@/components/ui";
 import { when } from "@/components/search/results/shared";
 import { PriorityMark } from "../PriorityMark";
 import { StatusBadge } from "../StatusBadge";
+import { citName } from "dsp-shared/citName";
 
 const LONG_DESCRIPTION = 300;
 
@@ -42,6 +44,7 @@ function Card({ icon, title, children }: { icon: React.ReactNode; title: string;
 
 export function DetailsPanel({ incident, onOpenDescription }: { incident: IncidentDTO; onOpenDescription: () => void }) {
   const r = incident.requestor;
+  const affected = affectedTicketOf(incident);
   const description = incident.description ?? "";
   const isLong = description.length > LONG_DESCRIPTION;
   return (
@@ -60,7 +63,7 @@ export function DetailsPanel({ incident, onOpenDescription }: { incident: Incide
       <Card icon={<UserRound />} title="Requestor">
         <Fact label="Name">{r?.name}</Fact>
         <Fact label="Ticket no.">{r?.ticketNo}</Fact>
-        <Fact label="Department">{r?.department?.name}</Fact>
+        <Fact label="Department">{citName(r?.department?.name)}</Fact>
         {/* the number given for THIS incident first; the number registered for the person only when it differs (older incidents have only that one) */}
         <Fact label="Contact no. (for this incident)">{incident.contactNo}</Fact>
         {r?.contactNo && r.contactNo !== incident.contactNo && <Fact label={incident.contactNo ? "Contact no. (registered)" : "Contact no."}>{r.contactNo}</Fact>}
@@ -68,6 +71,16 @@ export function DetailsPanel({ incident, onOpenDescription }: { incident: Incide
         <Fact label="Email (NIC)">{r?.emailIdNic}</Fact>
         <Fact label="SAIL P/No">{r?.sailPNo}</Fact>
       </Card>
+
+      {/* raised on somebody's behalf: the affected person, whose department, contact number and location these are */}
+      {affected && (
+        <Card icon={<UsersRound />} title="Affected person (raised on their behalf)">
+          <Fact label="Name">{incident.affectedUser?.name}</Fact>
+          <Fact label="Ticket no.">{affected}</Fact>
+          <Fact label="Department">{citName(incident.affectedUser?.department?.name)}</Fact>
+          <Fact label="SAIL P/No">{incident.affectedUser?.sailPNo}</Fact>
+        </Card>
+      )}
 
       <Card icon={<MapPin />} title="System & location">
         <Fact label="Location">{incident.location}</Fact>

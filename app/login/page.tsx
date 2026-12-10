@@ -6,9 +6,9 @@ import { signOut, useSession } from "next-auth/react";
 import { notify } from "@/context/NotificationContext";
 import LoginInfoPanel from "@/components/LoginInfoPanel";
 import { Aurora, BrandMark, ThemeToggle } from "@/components/ui";
-import { NeuLoginCard, neuSuccessHoldMs, type NeuLoginStatus } from "@/components/login";
+import { NeuLoginCard, neuSuccessHoldMs, type NeuLoginStatus } from "dsp-shared/login";
 import { LoginSettleStyle, loginSettleStyle } from "dsp-shared/loginSettle";
-import { announceSignIn, signInWithCredentials, warmSignIn } from "@/lib/directSignIn";
+import { announceSignIn, signInWithCredentials, warmSignIn } from "dsp-shared/directSignIn";
 import {
   TAB_AUTH_KEY,
   clearTabSession,

@@ -13,3 +13,6 @@ export function useOpenIncident() {
   const { setIsLoading } = useLoading();
   return (id: string) => { setIsLoading(true); router.push(`/incidents/${id}`); };
 }
+
+/** A place as the lists print it: all capitals (the owner's rule; people typed "office", "Shift office", "BF" in every case). Only what is shown changes, never the stored text. */
+export const placeLabel = (place: string | null | undefined): string => String(place ?? "").trim().toLocaleUpperCase("en-IN");

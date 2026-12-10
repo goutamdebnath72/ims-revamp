@@ -12,6 +12,7 @@ import { authOptions } from "@/lib/auth";
 import { AUDIT_ACTIONS } from "@/lib/constants";
 import { normalizeUpdateBody, type UpdateBodyInput } from "@/lib/incident-flow";
 import { canViewIncident, canUpdateIncident, canEditAuditEntry, type AccessResult } from "@/lib/incident-access";
+import { withoutPrivateFields } from "@/lib/public-people";
 
 export const dynamic = "force-dynamic";
 
@@ -32,7 +33,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     const incident = await getIncidentById(id);
     const seen = canViewIncident(session.user, incident);
     if (!seen.ok) return refuse(seen);
-    return NextResponse.json(incident);
+    return NextResponse.json(withoutPrivateFields(incident));
   } catch (error) {
     console.error(`Failed to fetch incident ${id}:`, error);
     return NextResponse.json({ message: "Failed to fetch incident" }, { status: 500 });
@@ -75,7 +76,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         return NextResponse.json({ message: "A comment of 1 to 10,000 characters is required." }, { status: 400 });
       }
       await editAuditComment(body.entryId, body.newComment);
-      return NextResponse.json(await getIncidentById(id));
+      return NextResponse.json(withoutPrivateFields(await getIncidentById(id)));
     }
 
     const allowed = canUpdateIncident(user, existing, body);
@@ -85,7 +86,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     const normalizedBody = normalizeUpdateBody(existing.status, body);
 
     const updatedIncident = await updateIncident(id, normalizedBody, user);
-    return NextResponse.json(updatedIncident);
+    return NextResponse.json(withoutPrivateFields(updatedIncident));
   } catch (error) {
     console.error(`Failed to update incident ${id}:`, error);
     return NextResponse.json({ message: "Failed to update incident" }, { status: 500 });

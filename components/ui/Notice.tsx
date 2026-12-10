@@ -4,7 +4,7 @@
 // Written with no IMS imports besides cn, so it can move to dsp-shared. All sizes are rem; the width is the screen's, never more than 24 rem, so a phone gets the full width and a big monitor the same card.
 import * as React from "react";
 import { AlertCircle, AlertTriangle, CheckCircle2, Info, X } from "lucide-react";
-import { cn } from "@/lib/cn";
+import { cn } from "dsp-shared/cn";
 import { NOTICE_NAME, noticeRole, type NoticeTone } from "@/lib/notice-rules";
 
 const TONE: Record<NoticeTone, { tile: string; bar: string; icon: React.ReactNode }> = {

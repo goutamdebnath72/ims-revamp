@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { cn } from "@/lib/cn";
+import { cn } from "dsp-shared/cn";
 
 export function LanPortVisual() {
   const [previewMode, setPreviewMode] = React.useState<"healthy" | "dead">(

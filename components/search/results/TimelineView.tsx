@@ -9,10 +9,12 @@ import Link from "next/link";
 import { ChevronRight, MapPin, User } from "lucide-react";
 import type { IncidentDTO } from "@/lib/types";
 import { PriorityMark, StatusBadge, PRIORITY_STYLE, priorityLevel } from "@/components/incident";
-import { cn } from "@/lib/cn";
+import { OnBehalfTag } from "@/components/incident/OnBehalfTag";
+import { cn } from "dsp-shared/cn";
 import { useLoading } from "@/context/LoadingContext";
 import { groupByDay } from "@/lib/results-view";
-import { useOpenIncident, when } from "./shared";
+import { incidentDepartment } from "@/lib/incident-department";
+import { useOpenIncident, when, placeLabel } from "./shared";
 
 export function TimelineView({ rows }: { rows: IncidentDTO[] }) {
   const open = useOpenIncident();
@@ -53,10 +55,11 @@ export function TimelineView({ rows }: { rows: IncidentDTO[] }) {
                         </div>
                       </div>
                       {i.jobTitle && <p className="mt-1.5 line-clamp-2 text-sm text-ink-soft">{i.jobTitle}</p>}
+                      <OnBehalfTag incident={i} className="mt-2" />
                       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-line pt-3 text-xs text-ink-soft">
                         <PriorityMark priority={i.priority} className="text-xs" />
-                        <span className="flex min-w-0 items-center gap-1.5"><User className="size-3.5 shrink-0" aria-hidden /><span className="truncate font-semibold text-ink">{i.requestor?.name || "—"}</span>{i.requestor?.department?.name && <span className="hidden truncate @xl:inline">· {i.requestor.department.name}</span>}</span>
-                        {i.location && <span className="flex min-w-0 items-center gap-1.5"><MapPin className="size-3.5 shrink-0" aria-hidden /><span className="truncate">{i.location}</span></span>}
+                        <span className="flex min-w-0 items-center gap-1.5"><User className="size-3.5 shrink-0" aria-hidden /><span className="truncate font-semibold text-ink">{i.requestor?.name || "—"}</span>{incidentDepartment(i) && <span className="hidden truncate @xl:inline">· {incidentDepartment(i)}</span>}</span>
+                        {i.location && <span className="flex min-w-0 items-center gap-1.5"><MapPin className="size-3.5 shrink-0" aria-hidden /><span className="truncate">{placeLabel(i.location)}</span></span>}
                         <span className="font-medium tabular-nums @2xl:hidden">{at.toFormat("h:mm a")}</span>
                       </div>
                     </article>

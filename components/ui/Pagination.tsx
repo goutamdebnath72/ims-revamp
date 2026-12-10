@@ -6,7 +6,7 @@
 import * as React from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { pageWindow } from "@/lib/pagination";
-import { cn } from "@/lib/cn";
+import { cn } from "dsp-shared/cn";
 
 const BTN = "press grid size-10 shrink-0 cursor-pointer place-items-center rounded-xl border text-sm font-bold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 disabled:cursor-not-allowed disabled:opacity-40";
 

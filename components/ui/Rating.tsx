@@ -4,7 +4,7 @@
 // A row of stars. With `onChange` it is a choice (radio buttons underneath: arrow keys move, the screen reader says "3 of 5"); without it, it only shows a value (an image with the text "4 out of 5"). Sizes are rem, so the stars grow with the screen like all else.
 import * as React from "react";
 import { Star } from "lucide-react";
-import { cn } from "@/lib/cn";
+import { cn } from "dsp-shared/cn";
 
 export function Rating({ value, onChange, max = 5, label = "Rating", muted, className }: { value: number; onChange?: (value: number) => void; max?: number; label?: string; /** grey instead of gold: an earlier rating that is not the final one */ muted?: boolean; className?: string }) {
   const stars = Array.from({ length: max }, (_, i) => i + 1);

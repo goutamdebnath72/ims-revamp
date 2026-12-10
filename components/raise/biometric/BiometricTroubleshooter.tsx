@@ -41,7 +41,7 @@ import type {
   ConnectivityTriageState,
 } from "@/components/raise/types";
 import { clearServerRestartPass, clearTabSession } from "@/lib/tabSession";
-import { cn } from "@/lib/cn";
+import { cn } from "dsp-shared/cn";
 import { copyText } from "@/lib/clipboard";
 import { OutcomeGroup, ResolvedExitCard } from "@/components/raise/outcome";
 

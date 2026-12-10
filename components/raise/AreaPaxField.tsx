@@ -6,7 +6,7 @@
 import * as React from "react";
 import { Phone } from "lucide-react";
 import { SuggestInput } from "@/components/ui";
-import { cn } from "@/lib/cn";
+import { cn } from "dsp-shared/cn";
 
 export interface AreaPaxFieldProps {
   value: string;

@@ -5,14 +5,17 @@
 // "Download PDF" appears once the incident is resolved or closed; the PDF code is loaded only when it is pressed.
 import * as React from "react";
 import { DateTime } from "luxon";
+import dynamic from "next/dynamic";
 import { Download, History } from "lucide-react";
 import { Badge, Button, EmptyState, Rating } from "@/components/ui";
-import { cn } from "@/lib/cn";
+import { cn } from "dsp-shared/cn";
 import { INCIDENT_STATUS } from "@/lib/constants";
 import { finalEntryIndex, initialsOf, isFinalEntry } from "@/lib/incident-view-rules";
 import { SEARCH_ZONE } from "@/lib/search-rules";
 import type { AuditEntryDTO, IncidentDTO } from "@/lib/types";
-import { EditableComment } from "./EditableComment";
+
+// The comment renderer carries the Markdown libraries; it loads as its own chunk (still drawn on the server, so the thread does not jump).
+const EditableComment = dynamic(() => import("./EditableComment").then((m) => m.EditableComment));
 
 export interface AuditThreadHandle { scrollToBottom: () => void }
 

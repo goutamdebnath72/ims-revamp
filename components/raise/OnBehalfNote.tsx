@@ -12,7 +12,7 @@ export function OnBehalfNote({ subject }: { subject: RaiseSubject }) {
     <p role="note" className="flex items-start gap-2.5 rounded-2xl border border-primary-500/25 bg-primary-500/8 px-4 py-3 text-sm font-medium text-ink">
       <UsersRound className="mt-0.5 size-4 shrink-0 text-primary-600 dark:text-sky-300" aria-hidden />
       <span>
-        Raised on behalf of <strong>{subject.name ?? `ticket ${subject.ticketNo}`}</strong> ({subject.ticketNo}). The department, contact number and location below are theirs; none of your own details are used.
+        Raised on behalf of <strong>{subject.name ?? `ticket ${subject.ticketNo}`}</strong> ({subject.ticketNo}). The department, contact number and location below are theirs; none of your own details are used. They will see this incident in their own login, with your name as the one who raised it for them.
       </span>
     </p>
   );

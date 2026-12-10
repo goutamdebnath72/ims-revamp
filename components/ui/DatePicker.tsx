@@ -4,7 +4,7 @@ import * as React from "react";
 import { CalendarDays, X } from "lucide-react";
 import { DayPicker } from "react-day-picker";
 import { DateTime } from "luxon";
-import { cn } from "@/lib/cn";
+import { cn } from "dsp-shared/cn";
 import { Popover, PopoverContent, PopoverTrigger } from "./Popover";
 
 export interface DatePickerProps {
@@ -102,7 +102,7 @@ export function DatePicker({
               month_grid: "w-full border-collapse",
               weekdays: "grid grid-cols-7",
               weekday:
-                "py-1 text-center text-[11px] font-semibold uppercase text-ink-soft",
+                "py-1 text-center text-[0.6875rem] font-semibold uppercase text-ink-soft",
               week: "mt-1 grid grid-cols-7",
               day: "p-0.5 text-center",
               day_button:

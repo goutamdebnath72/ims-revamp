@@ -7,6 +7,7 @@ import { DateTime } from "luxon";
 import { useLoading } from "@/context/LoadingContext";
 import { Tooltip } from "@/components/ui";
 import { PriorityMark, StatusBadge } from "@/components/incident";
+import { OnBehalfTag } from "@/components/incident/OnBehalfTag";
 import type { IncidentDTO } from "@/lib/types";
 
 function toLuxon(value: string | Date): DateTime {
@@ -78,6 +79,7 @@ export default function RecentIncidentsCard({
                   </span>{" "}
                   · Reported by {incident.requestor?.name || "Unknown"}
                 </p>
+                <OnBehalfTag incident={incident} className="mt-1" />
               </div>
 
               <div className="flex shrink-0 items-center gap-3">

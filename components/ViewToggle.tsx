@@ -4,7 +4,7 @@
 import * as React from "react";
 import { Cpu } from "lucide-react";
 import { SYSTEM_INCIDENT_TYPES } from "@/lib/constants";
-import { cn } from "@/lib/cn";
+import { cn } from "dsp-shared/cn";
 import { Tooltip } from "@/components/ui";
 
 export interface ViewToggleProps {

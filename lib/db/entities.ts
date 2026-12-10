@@ -206,7 +206,8 @@ export function createEntities(schema?: string): ImsEntityBundle {
       id: { type: "varchar", length: 36, primary: true },
       role: { type: "varchar", length: 40 },
       name: { type: "varchar", length: 255 },
-      password: { type: "varchar", length: 255 },
+      // never read back with a person (the incident lists load whole rows); only written when a record is created
+      password: { type: "varchar", length: 255, select: false },
       ticketNo: { name: "ticket_no", type: "varchar", length: 32, unique: true },
       essUserId: { name: "ess_user_id", type: "varchar", length: 32, nullable: true, unique: true },
       designation: { type: "varchar", length: 255, nullable: true },
@@ -349,6 +350,8 @@ export function createEntities(schema?: string): ImsEntityBundle {
       { name: "idx_incidents_type_id", columns: ["incidentTypeId"] },
       { name: "idx_incidents_requestor_id", columns: ["requestorId"] },
       { name: "idx_incidents_affected_id", columns: ["affectedUserId"] },
+      { name: "idx_incidents_aff_ticket", columns: ["affectedTicketNo"] },
+      { name: "idx_incidents_reported_on", columns: ["reportedOn"] },
     ],
     relations: {
       incidentType: {

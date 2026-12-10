@@ -8,7 +8,7 @@
 // The overlay measures where the picture really sits inside its box (it may be letterboxed by object-contain), so the marks stay on target at any size and when zoomed.
 
 import * as React from "react";
-import { cn } from "@/lib/cn";
+import { cn } from "dsp-shared/cn";
 import type { GuideBase, GuideMark } from "./types";
 
 /** Frame: a crisp red line and NO glow (a red glow bled into the screenshot and was rejected). Red-600 reads on both the light and the dark screenshots. */

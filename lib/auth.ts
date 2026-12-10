@@ -14,6 +14,7 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { getCurrentShift } from "@/lib/date-helpers";
 import { isOutsideAccount, isRetiredLogin } from "dsp-shared/outsideAccounts";
+import { callerAddress, createLoginThrottle } from "dsp-shared/loginThrottle";
 import { findIntranetEmployee } from "@/lib/employeeDirectory";
 import { findImsUser } from "@/lib/imsUsers";
 import { findVendorAccount } from "@/lib/vendorAccounts";
@@ -43,6 +44,10 @@ export const employeeDeps: VerifyEmployeeDeps = {
   syncEmployee,
 };
 
+// WRONG PASSWORDS ARE COUNTED (dsp-shared/loginThrottle, the same rule as the intranet and ESS): a ticket or an address with too many wrong tries in 15 minutes is refused before any password work, so guessing cannot go on.
+// The intranet's IMS button (app/api/gate/route.ts) has its own one-time-code limiter and is not counted here.
+const throttle = createLoginThrottle();
+
 export const authOptions: NextAuthOptions = {
   providers: [
     CredentialsProvider({
@@ -52,15 +57,23 @@ export const authOptions: NextAuthOptions = {
         password: { label: "Password", type: "password" },
       },
 
-      async authorize(credentials) {
+      async authorize(credentials, req) {
         if (!credentials?.ticketNo || !credentials?.password) return null;
         const { ticketNo, password } = credentials;
+        // The ticket is trimmed here the same way lib/verifyEmployee.ts trims it, so a stray space cannot be a second key.
+        const key = ticketNo.trim();
+        const ip = callerAddress(req?.headers);
+        if (throttle.blocked(key, ip)) return null;
 
         // ONE check for everybody (lib/verifyEmployee.ts): an employee with the intranet's password (role from the department), or one of the two vendors' shared logins from their own table (ims.vendor_accounts, hashed password).
         // The old environment-password logins and the retired `telecom` / `etl` logins no longer exist.
         try {
           const result = await verifyEmployee({ ticketNo, password }, employeeDeps);
-          if (!result.ok) return null;
+          if (!result.ok) {
+            if (result.reason === "wrong") throttle.fail(key, ip);
+            return null;
+          }
+          throttle.succeed(key, ip);
           return result.vendor
             ? vendorSessionUser(result.user, getCurrentShift())
             : toSessionUser(result.user, getCurrentShift());

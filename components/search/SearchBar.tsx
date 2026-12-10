@@ -8,7 +8,7 @@ import * as React from "react";
 import { ArrowLeftRight, Search, X } from "lucide-react";
 import type { SearchCriteria } from "@/context/SearchContext";
 import { classifyQuery, criteriaWithQuery, queryFromCriteria, type QueryField } from "@/lib/search-rules";
-import { cn } from "@/lib/cn";
+import { cn } from "dsp-shared/cn";
 
 const WHAT: Record<QueryField, string> = { incidentId: "Incident no.", requestor: "Requestor" };
 

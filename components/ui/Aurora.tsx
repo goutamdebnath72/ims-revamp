@@ -7,7 +7,7 @@
 //  - "app": the signed-in shell (dashboard and every page with the sidebar). LIGHT: the blobs sit over the content area, because the sidebar and the cards cover much of the screen.
 //    DARK: nothing but the flat page colour (--ess-page). That is what ESS's home page really shows in the dark theme (its aurora layer sits behind the page's own background there, so no blob or grid reaches the eye), and ESS's home page is the gold standard for the dark theme (2026-12-06).
 
-import { cn } from "@/lib/cn";
+import { cn } from "dsp-shared/cn";
 
 /** What the "app" look hides in the dark theme. */
 const DARK_HIDDEN = "dark:hidden";

@@ -7,21 +7,17 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { fingerprintOf } from "./lockFingerprint";
+import { fingerprintOf } from "dsp-shared/lockFingerprint";
 
-const LOCKED_FINGERPRINT = "99d9e8d1b970215f";
+const LOCKED_FINGERPRINT = "4ed14aa3125fbace";
 
 const TSX = [
   "app/login/page.tsx",
   "components/LoginInfoPanel.tsx",
-  "components/login/NeuLoginCard.tsx",
-  "components/login/NeuField.tsx",
-  "components/login/NeuTick.tsx",
-  "components/login/SailLogoBadge.tsx",
-];
-const CSS_FILES = ["components/login/neu-login.css"];
+]; // the round card itself (NeuLoginCard and its parts, neu-login.css) is locked once, in dsp-shared (src/login/login.lock.selftest.ts)
+const CSS_FILES: string[] = [];
 
 test("the sign-in page and its card are exactly as approved", () => {
-  const now = fingerprintOf(TSX, CSS_FILES);
+  const now = fingerprintOf(TSX, { cssFiles: CSS_FILES, withCx: true });
   assert.equal(now, LOCKED_FINGERPRINT, `The sign-in page changed. If that was deliberate, set LOCKED_FINGERPRINT to "${now}" in this file (and check ESS's sign-in page still matches it). Now: ${now}`);
 });

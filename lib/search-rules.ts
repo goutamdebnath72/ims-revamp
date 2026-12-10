@@ -12,6 +12,7 @@ import type { SearchCriteria } from "@/context/SearchContext";
 import { isSystemIncident } from "@/lib/incident-helpers";
 import { parsePriorities } from "@/lib/priority-filter";
 import { INCIDENT_TYPES } from "@/lib/constants";
+import { citName } from "dsp-shared/citName";
 
 export const SEARCH_ZONE = "Asia/Kolkata";
 
@@ -132,7 +133,7 @@ export function activeFilters(criteria: SearchCriteria, role?: string | null): A
   const add = (key: FilterKey, label: string, value: string, without: SearchCriteria) => out.push({ key, label, value, without });
   if (isSet(criteria.incidentId)) add("incidentId", "Incident", criteria.incidentId.trim(), { ...criteria, incidentId: "" });
   if (fields.requestor && isSet(criteria.requestor)) add("requestor", "Requestor", criteria.requestor.trim(), { ...criteria, requestor: "" });
-  if (fields.department && isSet(criteria.department)) add("department", "Department", criteria.department, { ...criteria, department: "any" });
+  if (fields.department && isSet(criteria.department)) add("department", "Department", citName(criteria.department), { ...criteria, department: "any" });
   if (fields.incidentType === "select" && isSet(criteria.incidentType)) add("incidentType", "Type", criteria.incidentType.toUpperCase(), { ...criteria, incidentType: "any", category: fields.category ? "any" : criteria.category });
   if (isSet(criteria.status)) add("status", "Status", pretty(STATUS_CHOICES, criteria.status), { ...criteria, status: "any" });
   if (fields.priority && parsePriorities(criteria.priority).length > 0) add("priority", "Priority", parsePriorities(criteria.priority).map((p) => pretty(PRIORITY_CHOICES, p)).join(", "), { ...criteria, priority: "any" });

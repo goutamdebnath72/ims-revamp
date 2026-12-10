@@ -11,7 +11,7 @@
 
 import * as React from "react";
 import { PictureModal } from "dsp-shared/PictureModal";
-import { cn } from "@/lib/cn";
+import { cn } from "dsp-shared/cn";
 import { GuideImage } from "./GuideImage";
 import { StepCard } from "./StepCard";
 import type { GuideStep } from "./types";

@@ -5,7 +5,7 @@ import {
   CheckCircle2,
   Info,
 } from "lucide-react";
-import { cn } from "@/lib/cn";
+import { cn } from "dsp-shared/cn";
 
 export type AlertTone = "info" | "success" | "warning" | "error";
 

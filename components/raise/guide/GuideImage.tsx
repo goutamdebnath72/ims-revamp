@@ -5,7 +5,7 @@
 // A guide screenshot with its red marks on top. The three places a step picture is shown (equal-height card frame, natural-size card, the enlarged modal) all use this, so the marks can never be left off one of them.
 
 import Image from "next/image";
-import { cn } from "@/lib/cn";
+import { cn } from "dsp-shared/cn";
 import { GuideMarks } from "./GuideMarks";
 import type { GuideStep } from "./types";
 

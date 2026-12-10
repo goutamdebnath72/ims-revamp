@@ -9,6 +9,7 @@ import * as React from "react";
 import { Building2 } from "lucide-react";
 import { Input, Select, type SelectOption } from "@/components/ui";
 import type { DepartmentPlan } from "@/lib/raise-department";
+import { citName } from "dsp-shared/citName";
 
 export function DepartmentField({ plan, value, options, error, onChange }: { plan: DepartmentPlan; value: string; options: SelectOption[]; error?: string; onChange: (id: string) => void }) {
   if (plan.kind === "choose") {
@@ -20,7 +21,7 @@ export function DepartmentField({ plan, value, options, error, onChange }: { pla
       </div>
     );
   }
-  const text = plan.kind === "known" ? plan.name : plan.kind === "loading" ? "Loading departments..." : "";
+  const text = plan.kind === "known" ? citName(plan.name) : plan.kind === "loading" ? "Loading departments..." : "";
   return (
     <Input
       label="Department"

@@ -4,7 +4,7 @@ import * as React from "react";
 import { CalendarDays, ChevronDown, RotateCcw } from "lucide-react";
 import { DateTime } from "luxon";
 import type { DashboardFilters } from "@/context/DashboardFilterContext";
-import { cn } from "@/lib/cn";
+import { cn } from "dsp-shared/cn";
 import {
   Badge,
   DatePicker,

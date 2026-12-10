@@ -3,7 +3,7 @@
 import * as React from "react";
 import { Select as RadixSelect } from "radix-ui";
 import { Check, ChevronDown } from "lucide-react";
-import { cn } from "@/lib/cn";
+import { cn } from "dsp-shared/cn";
 
 export interface SelectOption {
   value: string;

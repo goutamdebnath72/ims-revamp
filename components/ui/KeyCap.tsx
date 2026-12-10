@@ -5,12 +5,12 @@
 // Use <WindowsKey /> for that key and <KeyCap>Pause / Break</KeyCap> for any other key (its name as text). Both come in two sizes so every instruction in the app looks the same.
 
 import * as React from "react";
-import { cn } from "@/lib/cn";
+import { cn } from "dsp-shared/cn";
 
 type KeySize = "sm" | "md";
 
 const BASE =
-  "inline-flex shrink-0 items-center justify-center border border-b-[3px] shadow-sm select-none";
+  "inline-flex shrink-0 items-center justify-center border border-b-[0.1875rem] shadow-sm select-none";
 
 const SIZES: Record<KeySize, string> = {
   sm: "h-6 min-w-[1.75rem] rounded-md px-1.5 text-[0.6875rem]",

@@ -8,7 +8,7 @@ import * as React from "react";
 import { CalendarRange, X } from "lucide-react";
 import { DayPicker } from "react-day-picker";
 import { DateTime } from "luxon";
-import { cn } from "@/lib/cn";
+import { cn } from "dsp-shared/cn";
 import { Popover, PopoverContent, PopoverTrigger } from "./Popover";
 
 export interface PeriodValue { start: DateTime | null; end: DateTime | null }

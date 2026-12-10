@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { getAdminDashboardIncidents } from "@/lib/incident-repo";
 import { USER_ROLES } from "@/lib/constants";
+import { withoutPrivateFields } from "@/lib/public-people";
 
 export async function GET(request: Request) {
   const session = await getServerSession(authOptions);
@@ -19,7 +20,7 @@ export async function GET(request: Request) {
 
   try {
     const incidents = await getAdminDashboardIncidents(filters, session.user);
-    return NextResponse.json(incidents);
+    return NextResponse.json(withoutPrivateFields(incidents));
   } catch (error) {
     console.error("Failed to fetch admin dashboard incidents:", error);
     return NextResponse.json(

@@ -12,7 +12,7 @@ import { issueCode } from "dsp-shared/gateCodes";
 import { employeeDeps } from "@/lib/auth";
 import { verifyEmployee } from "@/lib/verifyEmployee";
 import { typeormCodeStore } from "@/lib/gate/gateStore";
-import { clientIp, createLimiter } from "@/lib/gate/limiter";
+import { clientIp, createLimiter } from "dsp-shared/rateLimit";
 
 export const dynamic = "force-dynamic";
 
