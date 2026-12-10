@@ -2,19 +2,19 @@
 
 // components/raise/cctv/CctvTroubleshooter.tsx
 //
-// THE SELF-CHECK OF THE "CCTV" INCIDENT TYPE on the Raise page. The rules are lib/cctv-triage.ts (read its header: all or some cameras, DVR on a PC or on a TV, the PC's four checks); this file only asks the questions and shows the result.
+// THE SELF-CHECK OF THE "CCTV" INCIDENT TYPE on the Raise page. The rules are lib/cctv-triage.ts (read its header: all or some cameras, views seen on a PC over the network or on a TV / monitor plugged into the DVR, the PC's four checks, what the viewer shows); this file only asks the questions and shows the result.
 // Same contract as the other self-checks: it tells the form when it is complete and what to add to the description (onStateChange), and it hands over its answers to be saved with the draft (onDraftChange) and takes them back (initialDraft + draftVersion).
 // The four PC rows are the shared ServiceChecks, the same as in the Network self-check.
 
 import * as React from "react";
-import { ArrowRight, Cable, Cctv, Info, Monitor, ShieldAlert, Tv, Video, VideoOff } from "lucide-react";
+import { ArrowRight, Cable, Cctv, Info, Monitor, ShieldAlert, Tv, Unplug, Video, VideoOff } from "lucide-react";
 import { Badge } from "@/components/ui";
 import { OutcomeGroup } from "@/components/raise/outcome";
 import { ServiceChecks } from "@/components/raise/connectivity/ServiceChecks";
 import { WindowsProxyGuideModal } from "@/components/raise/connectivity/WindowsProxyGuideModal";
 import type { CctvDraftSnapshot, ConnectivityTriageState } from "@/components/raise/types";
-import { cctvTriage, INITIAL_CCTV_ANSWERS, type CctvLink, type CctvScope, type CctvVerdict } from "@/lib/cctv-triage";
-import { INITIAL_SERVICE_STATUS, SERVICES, type ServiceId, type ServiceStatus } from "@/lib/connectivity-services";
+import { cctvTriage, INITIAL_CCTV_ANSWERS, type CctvLink, type CctvScope, type CctvVerdict, type CctvViewer } from "@/lib/cctv-triage";
+import { INITIAL_SERVICE_STATUS, SERVICES, tallyServices, type ServiceId, type ServiceStatus } from "@/lib/connectivity-services";
 import { cn } from "dsp-shared/cn";
 
 export interface CctvTroubleshooterProps {
@@ -24,12 +24,13 @@ export interface CctvTroubleshooterProps {
   onDraftChange?: (snapshot: CctvDraftSnapshot, lastAnchor: string) => void;
 }
 
-/** The verdict card's colours, by verdict: network = the app's blue, Telecom = violet, "cannot check" = amber. */
+/** The verdict card's colours, by verdict: network = the app's blue, Telecom = violet, a screen that does not use the network = amber. */
 const VERDICT_STYLE: Record<Exclude<CctvVerdict, "">, string> = {
   network: "border-sky-500/40 bg-sky-500/10 dark:border-sky-400/40",
   camera_or_cable: "border-violet-500/40 bg-violet-500/10 dark:border-violet-400/40",
   not_network: "border-violet-500/40 bg-violet-500/10 dark:border-violet-400/40",
-  tv_unchecked: "border-amber-500/45 bg-amber-500/10 dark:border-amber-400/45",
+  direct_screen: "border-amber-500/45 bg-amber-500/10 dark:border-amber-400/45",
+  dvr_unreachable: "border-sky-500/40 bg-sky-500/10 dark:border-sky-400/40",
 };
 
 const CHOICE_BASE = "press flex cursor-pointer items-start gap-3 rounded-xl border px-3.5 py-3 text-left transition";
@@ -52,22 +53,31 @@ export function CctvTroubleshooter({ onStateChange, initialDraft, draftVersion =
   const [scope, setScope] = React.useState<CctvScope>(INITIAL_CCTV_ANSWERS.scope);
   const [link, setLink] = React.useState<CctvLink>(INITIAL_CCTV_ANSWERS.link);
   const [services, setServices] = React.useState(INITIAL_SERVICE_STATUS);
+  const [viewer, setViewer] = React.useState<CctvViewer>(INITIAL_CCTV_ANSWERS.viewer);
   const [proxyModalOpen, setProxyModalOpen] = React.useState(false);
 
-  const triage = React.useMemo(() => cctvTriage({ scope, link, services }), [scope, link, services]);
+  const triage = React.useMemo(() => cctvTriage({ scope, link, services, viewer }), [scope, link, services, viewer]);
 
   // pressing the chosen answer again clears it; changing an earlier answer clears the later ones, so an old answer never decides a new question
   const chooseScope = (next: CctvScope) => {
     setScope((cur) => (cur === next ? "" : next));
     setLink("");
     setServices(INITIAL_SERVICE_STATUS);
+    setViewer("");
   };
   const chooseLink = (next: CctvLink) => {
     setLink((cur) => (cur === next ? "" : next));
     setServices(INITIAL_SERVICE_STATUS);
+    setViewer("");
   };
-  const setOneService = (id: ServiceId, next: ServiceStatus) => setServices((prev) => ({ ...prev, [id]: prev[id] === next ? "" : next }));
-  const markRemainingNotApplicable = () =>
+  const chooseViewer = (next: CctvViewer) => setViewer((cur) => (cur === next ? "" : next));
+  // a changed PC answer clears the viewer answer: it is asked only when the PC's network is fine
+  const setOneService = (id: ServiceId, next: ServiceStatus) => {
+    setServices((prev) => ({ ...prev, [id]: prev[id] === next ? "" : next }));
+    setViewer("");
+  };
+  const markRemainingNotApplicable = () => {
+    setViewer("");
     setServices((prev) => {
       const next = { ...prev };
       SERVICES.forEach((s) => {
@@ -75,6 +85,7 @@ export function CctvTroubleshooter({ onStateChange, initialDraft, draftVersion =
       });
       return next;
     });
+  };
 
   // tell the form, only when something meant has changed
   const lastEmittedRef = React.useRef("");
@@ -93,28 +104,35 @@ export function CctvTroubleshooter({ onStateChange, initialDraft, draftVersion =
     if (!initialDraft || draftVersion <= 0) return;
     if (appliedDraftVersionRef.current === draftVersion) return;
     appliedDraftVersionRef.current = draftVersion;
-    const restored: CctvDraftSnapshot = {
+    const restored: CctvDraftSnapshot & { link: CctvLink } = {
       scope: initialDraft.scope ?? "",
-      link: initialDraft.link ?? "",
+      link: initialDraft.link === "tv" ? "screen" : (initialDraft.link ?? ""),
       services: initialDraft.services ?? INITIAL_SERVICE_STATUS,
+      viewer: initialDraft.viewer ?? "",
     };
     lastSnapshotJsonRef.current = JSON.stringify(restored);
     setScope(restored.scope);
     setLink(restored.link);
     setServices(restored.services);
+    setViewer(restored.viewer ?? "");
   }, [initialDraft, draftVersion]);
 
-  const activeAnchor = scope === "" ? "raise-anchor-cctv-scope" : scope === "all" && link === "" ? "raise-anchor-cctv-link" : scope === "all" && link === "pc" ? "raise-anchor-cctv-services" : "raise-anchor-cctv-result";
+  // the viewer question comes only when the PC's four checks are all answered and none failed
+  const pcTally = tallyServices(services);
+  const askViewer = scope === "all" && link === "pc" && pcTally.allAnswered && pcTally.failing.length === 0;
+
+  const activeAnchor =
+    scope === "" ? "raise-anchor-cctv-scope" : scope === "all" && link === "" ? "raise-anchor-cctv-link" : scope === "all" && link === "pc" ? (askViewer ? "raise-anchor-cctv-viewer" : "raise-anchor-cctv-services") : "raise-anchor-cctv-result";
 
   // hand the answers to the form to be saved with the draft
   React.useEffect(() => {
     if (!onDraftChange) return;
-    const snapshot: CctvDraftSnapshot = { scope, link, services };
+    const snapshot: CctvDraftSnapshot = { scope, link, services, viewer };
     const serialized = JSON.stringify(snapshot);
     if (serialized === lastSnapshotJsonRef.current) return;
     lastSnapshotJsonRef.current = serialized;
     onDraftChange(snapshot, activeAnchor);
-  }, [scope, link, services, activeAnchor, onDraftChange]);
+  }, [scope, link, services, viewer, activeAnchor, onDraftChange]);
 
   return (
     <div className="space-y-4 rounded-2xl border border-sky-500/25 bg-sky-500/[0.06] p-4 dark:border-sky-400/25 dark:bg-sky-950/35">
@@ -125,7 +143,7 @@ export function CctvTroubleshooter({ onStateChange, initialDraft, draftVersion =
           <Badge tone="info">Co-operation Solicited</Badge>
         </div>
         <p className="mt-1 max-w-2xl text-[0.75rem] leading-relaxed text-ink-soft">
-          A camera view can be lost in the <strong>network</strong> between the DVR and your screen, or in the <strong>cables of the cameras</strong>. Two quick answers tell us which team should come, so the right people reach you first.
+          A camera view can be lost in the <strong>network</strong> that carries it to a PC, or in the <strong>DVR, the cameras or their cables</strong>. A few quick answers tell us which team should come, so the right people reach you first.
         </p>
       </div>
 
@@ -142,11 +160,11 @@ export function CctvTroubleshooter({ onStateChange, initialDraft, draftVersion =
       {scope === "all" && (
         <div id="raise-anchor-cctv-link">
           <p className="text-[0.8125rem] font-bold text-ink">
-            2. Where does the network cable from the <u>front</u> of the DVR go? <span className="text-red-500">*</span>
+            2. How are the camera views seen here? <span className="text-red-500">*</span>
           </p>
           <OutcomeGroup value={link} className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <Choice chosen={link === "pc"} onClick={() => chooseLink("pc")} icon={<Monitor className="size-4" />} title="To a PC" note="The camera views are seen on a computer." />
-            <Choice chosen={link === "tv"} onClick={() => chooseLink("tv")} icon={<Tv className="size-4" />} title="To a TV" note="The camera views are seen on a large TV screen." />
+            <Choice chosen={link === "pc"} onClick={() => chooseLink("pc")} icon={<Monitor className="size-4" />} title="On a PC" note="Opened through the viewer software or a browser, over the network." />
+            <Choice chosen={link === "screen"} onClick={() => chooseLink("screen")} icon={<Tv className="size-4" />} title="On a TV or monitor" note="Plugged straight into the DVR with an HDMI, VGA or AV cable." />
           </OutcomeGroup>
         </div>
       )}
@@ -154,12 +172,24 @@ export function CctvTroubleshooter({ onStateChange, initialDraft, draftVersion =
       {scope === "all" && link === "pc" && (
         <div id="raise-anchor-cctv-services">
           <p className="text-[0.8125rem] font-bold text-ink">
-            3. On that same PC, check the items below: <span className="text-red-500">*</span>
+            3. On that PC, check the items below: <span className="text-red-500">*</span>
           </p>
           <p className="mt-0.5 text-[0.75rem] leading-relaxed text-ink-soft">
             They all come through the same DSP network as the camera views. <code>www.dsp.com</code>, <code>SAP</code> &amp; <code>iLink</code> work inside DSP Intranet even without Internet. <code>sail.in</code> &amp; <code>Google</code> work only when Internet &amp; Windows Proxy are set.
           </p>
           <ServiceChecks statuses={services} onSet={setOneService} onMarkRemainingNotApplicable={markRemainingNotApplicable} onOpenProxyGuide={() => setProxyModalOpen(true)} />
+        </div>
+      )}
+
+      {askViewer && (
+        <div id="raise-anchor-cctv-viewer">
+          <p className="text-[0.8125rem] font-bold text-ink">
+            4. What does the camera viewer on that PC show? <span className="text-red-500">*</span>
+          </p>
+          <OutcomeGroup value={viewer} className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <Choice chosen={viewer === "no_connect"} onClick={() => chooseViewer("no_connect")} icon={<Unplug className="size-4" />} title="It cannot connect to the DVR" note="Offline, device not found, or a connection error." />
+            <Choice chosen={viewer === "no_picture"} onClick={() => chooseViewer("no_picture")} icon={<VideoOff className="size-4" />} title="It connects, but pictures are black" note="The camera tiles appear, but show no picture." />
+          </OutcomeGroup>
         </div>
       )}
 

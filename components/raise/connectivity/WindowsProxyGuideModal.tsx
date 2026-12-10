@@ -203,16 +203,18 @@ const FIREFOX_STEPS: GuideStep[] = [
     imageWidth: 1420,
     imageHeight: 612,
     base: "dark",
+    // first mark: the search box to type "proxy" in; second: the result to click (the picture's own pixels)
     marks: [
+      { x: 436, y: 56, w: 922, h: 66 },
       { x: 482, y: 444, w: 830, h: 77 },
     ],
     caption: (
       <>
-        In <strong>Find in Settings</strong> type{" "}
+        Click the search box at the top (<strong>Find in Settings</strong>, marked in red) and type{" "}
         <code className="rounded bg-cyan-500/18 px-1.5 py-0.5 font-mono font-bold text-cyan-800 dark:text-cyan-300">
           proxy
-        </code>{" "}
-        and click{" "}
+        </code>
+        . Firefox jumps straight to the proxy setting, so there is no need to hunt through the menus. Then click{" "}
         <span className="rounded bg-cyan-500/18 px-1.5 py-0.5 font-bold text-cyan-800 dark:text-cyan-300">
           Advanced settings
         </span>

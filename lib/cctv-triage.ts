@@ -2,39 +2,48 @@
 //
 // THE LOGIC OF THE "CCTV" INCIDENT TYPE, pure (no screen, no database): what the person answers on the Raise page and what the administrator is told. The screen is components/raise/cctv/CctvTroubleshooter.tsx.
 //
-// How a camera view reaches a screen: each camera's cable goes to the back of the DVR; one network cable leaves the front of the DVR and goes to a PC or to a large TV. So a view can be lost in two different places:
-//   - the NETWORK between the DVR and the screen (then the C&IT network team goes to the area), or
-//   - the CABLES from the cameras, or a camera (then it is Telecom's work, and the administrator refers the incident to Telecom).
+// THE SETUP (as the owner confirmed it, 2026-12-10): each camera's cable goes to the back of the DVR. The DVR then gives the pictures out in TWO separate ways:
+//   - a VIDEO cable (HDMI / VGA / AV) straight to a TV or monitor: the network is NOT involved in this view at all;
+//   - a LAN cable (RJ45, at the back) to the network switch: a PC on the DSP network opens the DVR through viewer software or a browser, so the network IS involved in this view.
+// So a view can be lost in different places: the network (the C&IT network team goes to the area), or the cameras' cables / the cameras / the DVR itself (Telecom's work; the administrator refers the incident to Telecom).
 // The questions, in order:
-//   1. Are ALL the cameras not showing, or only SOME?  A network fault takes every view away; one dead camera is its cable or the camera itself -> Telecom, nothing else to ask.
-//   2. (All cameras) Where does the DVR's network cable go: a PC or a TV?
+//   1. Are ALL the cameras not showing, or only SOME?  A network fault, or a dead DVR, takes every view away; one dead camera is its cable or the camera itself -> Telecom, nothing else to ask.
+//   2. (All cameras) How are the views seen: on a PC (viewer software / browser, over the network) or on a TV / monitor plugged into the DVR?
+//        TV / monitor -> the network cannot be the cause -> Telecom; the person is told the two things they can check themselves (the screen's input, the DVR's power light).
 //   3. (PC) The same four checks as the Network self-check (lib/connectivity-services.ts): does www.dsp.com, SAP, iLink and Internet open on that PC?
-//        something does not open -> the network is the suspect -> C&IT network team;   everything that is installed opens -> the network is fine -> the cameras' cables -> Telecom.
-//      (TV) A TV cannot be used to test anything, so there is nothing to ask: the network team looks at the network first and, when it is fine, the administrator refers the incident to Telecom.
+//        something does not open -> the PC's network is the suspect -> C&IT network team.
+//   4. (PC, everything opens) What does the viewer show?
+//        it cannot connect to the DVR -> the PC's network is fine, so the DVR's own LAN cable / switch port / power is the suspect -> C&IT network team;
+//        it connects but the pictures are black -> the network is fine -> the cameras' cables -> Telecom.
 // The result is a verdict line and a short log, added to the incident's description (like the other self-checks), so the administrator sees at once where to send it. Nothing here moves the incident by itself: the administrator refers it to Telecom with the usual button.
 
 import { INITIAL_SERVICE_STATUS, SERVICES, serviceLabel, tallyServices, type ServiceStatuses } from "./connectivity-services";
 
 export type CctvScope = "" | "all" | "some";
-export type CctvLink = "" | "pc" | "tv";
+/** How the camera views are seen: "pc" = viewer software / browser over the network; "screen" = a TV or monitor plugged into the DVR. */
+export type CctvLink = "" | "pc" | "screen";
+/** What the viewer on the PC shows when the PC's own network is fine. */
+export type CctvViewer = "" | "no_connect" | "no_picture";
 
 export interface CctvAnswers {
   scope: CctvScope;
   link: CctvLink;
   services: ServiceStatuses;
+  viewer: CctvViewer;
 }
 
-export const INITIAL_CCTV_ANSWERS: CctvAnswers = { scope: "", link: "", services: INITIAL_SERVICE_STATUS };
+export const INITIAL_CCTV_ANSWERS: CctvAnswers = { scope: "", link: "", services: INITIAL_SERVICE_STATUS, viewer: "" };
 
 /** Why the view is lost, as far as the answers can tell. "" = not enough answers yet. */
 export type CctvVerdict =
   | ""
   | "camera_or_cable" // only some cameras are lost
-  | "network" // all cameras lost and something on the PC does not open
-  | "not_network" // all cameras lost and everything on the PC opens
-  | "tv_unchecked"; // all cameras lost and the DVR is on a TV
+  | "direct_screen" // all cameras lost on a TV / monitor plugged into the DVR: not the network
+  | "network" // all cameras lost on a PC and something on the PC does not open
+  | "dvr_unreachable" // the PC's network is fine but its viewer cannot connect to the DVR
+  | "not_network"; // the PC's network is fine and the viewer connects, but the pictures are black
 
-export type CctvTeam = "C&IT network team" | "Telecom" | "C&IT network team, then Telecom";
+export type CctvTeam = "C&IT network team" | "Telecom";
 
 export interface CctvTriage {
   /** The self-check is complete: the form may go on. */
@@ -77,14 +86,14 @@ export function cctvTriage(a: CctvAnswers): CctvTriage {
   }
   if (a.scope !== "all") return NOTHING;
 
-  if (a.link === "tv") {
+  if (a.link === "screen") {
     return {
       ready: true,
-      verdict: "tv_unchecked",
-      team: "C&IT network team, then Telecom",
-      headline: "A TV cannot be used to check the network.",
-      advice: "Nothing can be tested from a TV, so the network team will look at the network first. If the network is found fine, the administrator will refer this to Telecom (cameras' cables). Please give the exact place and a contact number you will answer.",
-      summaryLines: [HEAD, SCOPE_LINE.all, "2. DVR Output: The DVR's front network cable goes to a TV — no self-check is possible.", "RESULT: Cannot self-check. C&IT network team to check the network first; if the network is fine, refer to Telecom (cameras' cables)."],
+      verdict: "direct_screen",
+      team: "Telecom",
+      headline: "A TV or monitor plugged into the DVR does not use the network, so this is not a network fault.",
+      advice: "Please check two things: the TV / monitor is switched on and set to the right input (HDMI, VGA or AV), and the DVR's power light is on. If both are fine, the DVR, the cameras or their cables are the suspect, which is Telecom's work: the administrator will refer this incident to Telecom, and you may also contact Telecom directly.",
+      summaryLines: [HEAD, SCOPE_LINE.all, "2. Views Seen On: a TV / monitor plugged straight into the DVR (HDMI / VGA / AV) — the network is not involved in this view.", "RESULT: NOT a network fault. DVR / cameras / their cables suspected — refer to Telecom (Camera issue)."],
     };
   }
   if (a.link !== "pc") return NOTHING;
@@ -96,9 +105,9 @@ export function cctvTriage(a: CctvAnswers): CctvTriage {
     if (t.failing.length) parts.push(`Does Not Open: ${names(t.failing)}`);
     if (t.open.length) parts.push(`Opens: ${names(t.open)}`);
     if (t.notApplicable.length) parts.push(`Not Installed / Proxy N/A: ${names(t.notApplicable)}`);
-    return `3. PC Services Checked (the PC the DVR is connected to): ${parts.join(" | ")}`;
+    return `3. PC Services Checked (the PC that shows the cameras): ${parts.join(" | ")}`;
   };
-  const link = "2. DVR Output: The DVR's front network cable goes to a PC.";
+  const link = "2. Views Seen On: a PC (viewer software / browser over the network).";
 
   if (t.failing.length > 0) {
     return {
@@ -110,14 +119,26 @@ export function cctvTriage(a: CctvAnswers): CctvTriage {
       summaryLines: [HEAD, SCOPE_LINE.all, link, pcLine(), "RESULT: Network suspected (the PC itself cannot open everything). C&IT network team to visit."],
     };
   }
-  if (t.allAnswered) {
+  if (!t.allAnswered) return NOTHING;
+
+  if (a.viewer === "no_connect") {
+    return {
+      ready: true,
+      verdict: "dvr_unreachable",
+      team: "C&IT network team",
+      headline: "Your PC's network is fine, but the viewer cannot reach the DVR.",
+      advice: "The DVR's own network cable or switch port may be faulty, or the DVR may be switched off. Please check that the DVR's power light is on. The C&IT network team will check the DVR's network link. Please give the exact place and a contact number you will answer.",
+      summaryLines: [HEAD, SCOPE_LINE.all, link, pcLine(), "4. Viewer: cannot connect to the DVR (offline / not found / connection error).", "RESULT: The PC's network is fine but the DVR cannot be reached. DVR's LAN cable / switch port / power suspected — C&IT network team to check the DVR's link; if that is fine, refer to Telecom."],
+    };
+  }
+  if (a.viewer === "no_picture") {
     return {
       ready: true,
       verdict: "not_network",
       team: "Telecom",
-      headline: "Everything opens on that PC, so the network is fine.",
+      headline: "The viewer reaches the DVR but the pictures are black, so the network is fine.",
       advice: "The cameras' cables (or the cameras) are the suspect, which is Telecom's work. Please contact Telecom, and the administrator will also refer this incident to Telecom.",
-      summaryLines: [HEAD, SCOPE_LINE.all, link, pcLine(), "RESULT: NOT a network fault (everything installed opens on the PC). Cables from the cameras suspected — refer to Telecom (Camera issue)."],
+      summaryLines: [HEAD, SCOPE_LINE.all, link, pcLine(), "4. Viewer: connects to the DVR but the camera pictures are black / missing.", "RESULT: NOT a network fault (everything installed opens on the PC and the viewer reaches the DVR). Cables from the cameras suspected — refer to Telecom (Camera issue)."],
     };
   }
   return NOTHING;

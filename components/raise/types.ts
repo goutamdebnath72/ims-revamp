@@ -102,13 +102,15 @@ export interface BiometricDraftSnapshot {
 /** The answers of the CCTV self-check (lib/cctv-triage.ts), kept with the draft. */
 export interface CctvDraftSnapshot {
   scope: "" | "all" | "some";
-  link: "" | "pc" | "tv";
+  /** "tv" was the value of an earlier version of the question; a saved draft may still hold it (read as "screen"). */
+  link: "" | "pc" | "screen" | "tv";
   services: {
     dsp_com: "" | "open" | "not_open" | "not_applicable";
     sap: "" | "open" | "not_open" | "not_applicable";
     ilink: "" | "open" | "not_open" | "not_applicable";
     internet: "" | "open" | "not_open" | "not_applicable";
   };
+  viewer?: "" | "no_connect" | "no_picture";
 }
 
 export interface RaiseDraftSnapshot {
