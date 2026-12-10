@@ -112,6 +112,8 @@ export interface CctvDraftSnapshot {
   };
   viewer?: "" | "no_connect" | "no_picture";
   power?: "" | "cut" | "on" | "unknown";
+  modem?: "" | "none" | "fixed" | "not_fixed";
+  switchPower?: "" | "cut" | "on" | "unknown";
 }
 
 export interface RaiseDraftSnapshot {

@@ -13,6 +13,8 @@ const answers = (o: In = {}): CctvAnswers => ({
   services: { ...INITIAL_SERVICE_STATUS, ...(o.services ?? {}) },
   viewer: o.viewer ?? "",
   power: o.power ?? "",
+  modem: o.modem ?? "",
+  switchPower: o.switchPower ?? "",
 });
 const allOpen = { dsp_com: "open", sap: "open", ilink: "open", internet: "open" } as const;
 
@@ -93,8 +95,9 @@ test("PC: everything opens -> the viewer question is still to answer", () => {
   assert.equal(cctvTriage(answers({ scope: "all", power: "on", link: "pc", services: allOpen })).ready, false);
 });
 
-test("PC: everything opens and the viewer cannot connect to the DVR -> the DVR's own link is the suspect -> the network team", () => {
-  const t = cctvTriage(answers({ scope: "all", power: "on", link: "pc", services: allOpen, viewer: "no_connect" }));
+test("PC: everything opens and the viewer cannot connect to the DVR -> the switch's power is asked, then the DVR's own link is the suspect -> the network team", () => {
+  assert.equal(cctvTriage(answers({ scope: "all", power: "on", link: "pc", services: allOpen, viewer: "no_connect" })).ready, false);
+  const t = cctvTriage(answers({ scope: "all", power: "on", link: "pc", services: allOpen, viewer: "no_connect", switchPower: "on" }));
   assert.equal(t.ready, true);
   assert.equal(t.verdict, "dvr_unreachable");
   assert.equal(t.team, "C&IT network team");
@@ -114,21 +117,70 @@ test("PC: software that is not installed does not count against the PC", () => {
   assert.ok(t.summaryLines.some((l) => l.includes("Not Installed / Proxy N/A: SAP, iLink, Internet")));
 });
 
-test("PC: any service that does not open -> network suspected -> the network team, even before the rest is answered", () => {
-  const t = cctvTriage(answers({ scope: "all", power: "on", link: "pc", services: { dsp_com: "not_open" } }));
-  assert.equal(t.ready, true);
+const failing = { dsp_com: "not_open" } as const;
+
+test("PC: something does not open -> the modem is asked next, nothing is decided before it is answered", () => {
+  const t = cctvTriage(answers({ scope: "all", power: "on", link: "pc", services: failing }));
+  assert.equal(t.ready, false);
+  assert.equal(t.verdict, "");
+});
+
+test("PC: no modem, switch's place has power (or not found out) -> network suspected -> the network team", () => {
+  for (const sp of ["on", "unknown"] as const) {
+    const t = cctvTriage(answers({ scope: "all", power: "on", link: "pc", services: failing, modem: "none", switchPower: sp }));
+    assert.equal(t.ready, true);
+    assert.equal(t.verdict, "network");
+    assert.equal(t.team, "C&IT network team");
+    assert.ok(t.summaryLines.some((l) => l.includes("Does Not Open: www.dsp.com (Intranet)")));
+    assert.ok(t.summaryLines.some((l) => l.includes("does not go through a modem")));
+  }
+  assert.equal(cctvTriage(answers({ scope: "all", power: "on", link: "pc", services: failing, modem: "none" })).ready, false);
+  assert.equal(cctvVerdict(answers({ scope: "all", power: "on", link: "pc", services: { sap: "not_open", dsp_com: "open", ilink: "open", internet: "open" }, modem: "none", switchPower: "on" })), "network");
+});
+
+test("PC: the modem was restarted and something still does not open -> the network team, and the log says the restart did not help", () => {
+  const t = cctvTriage(answers({ scope: "all", power: "on", link: "pc", services: failing, modem: "not_fixed", switchPower: "on" }));
   assert.equal(t.verdict, "network");
-  assert.equal(t.team, "C&IT network team");
-  assert.ok(t.summaryLines.some((l) => l.includes("Does Not Open: www.dsp.com (Intranet)")));
-  assert.equal(cctvVerdict(answers({ scope: "all", power: "on", link: "pc", services: { sap: "not_open", dsp_com: "open", ilink: "open", internet: "open" } })), "network");
+  assert.ok(t.advice.includes("Restarting the modem did not help"));
+  assert.ok(t.summaryLines.some((l) => l.includes("restarted and something still does not open")));
+  assert.ok(t.summaryLines[t.summaryLines.length - 1].includes("modem was restarted without effect"));
+});
+
+test("PC: the modem was restarted and everything opens now -> the PC's network is fine -> the viewer question follows", () => {
+  const base = { scope: "all", power: "on", link: "pc", services: failing, modem: "fixed" } as const;
+  assert.equal(cctvTriage(answers(base)).ready, false);
+  const black = cctvTriage(answers({ ...base, viewer: "no_picture" }));
+  assert.equal(black.verdict, "not_network");
+  assert.ok(black.summaryLines.some((l) => l.includes("it was restarted and everything opens now")));
+  assert.equal(cctvVerdict(answers({ ...base, viewer: "no_connect", switchPower: "on" })), "dvr_unreachable");
+});
+
+test("PC: no power at the network switch's place -> the MRS department with its PAX numbers, in both network cases", () => {
+  const net = cctvTriage(answers({ scope: "all", power: "on", link: "pc", services: failing, modem: "none", switchPower: "cut" }), { mrsPax: ["41694", "42222"] });
+  assert.equal(net.verdict, "switch_power_cut");
+  assert.equal(net.team, "MRS department");
+  assert.ok(net.advice.includes("PAX 41694 / 42222") && net.advice.includes("this PC's area"));
+  assert.ok(net.summaryLines.some((l) => l.includes("LOAD SHEDDING")));
+  const dvr = cctvTriage(answers({ scope: "all", power: "on", link: "pc", services: allOpen, viewer: "no_connect", switchPower: "cut" }), { mrsPax: ["41694"] });
+  assert.equal(dvr.verdict, "switch_power_cut");
+  assert.ok(dvr.advice.includes("the DVR's area") && dvr.advice.includes("PAX 41694"));
+  // without the numbers it still names MRS and says where to look
+  assert.ok(cctvTriage(answers({ scope: "all", power: "on", link: "pc", services: failing, modem: "none", switchPower: "cut" })).advice.includes("PAX directory"));
+});
+
+test("the log numbers the steps in the order they are shown, however many were asked", () => {
+  const t = cctvTriage(answers({ scope: "all", power: "on", link: "pc", services: failing, modem: "none", switchPower: "on" }));
+  const numbered = t.summaryLines.filter((l) => /^\d+\. /.test(l));
+  assert.deepEqual(numbered.map((l) => l.split(".")[0]), ["1", "2", "3", "4", "5", "6"]);
+  assert.ok(numbered[1].startsWith("2. Power At The DVR's Place"));
 });
 
 test("PC: a service that does not open decides 'network' whatever the viewer answer was before", () => {
-  assert.equal(cctvVerdict(answers({ scope: "all", power: "on", link: "pc", viewer: "no_picture", services: { dsp_com: "not_open" } })), "network");
+  assert.equal(cctvVerdict(answers({ scope: "all", power: "on", link: "pc", viewer: "no_picture", services: failing, modem: "none", switchPower: "on" })), "network");
 });
 
 test("every ready result has a header, a result line and a team; a result that is not ready has none", () => {
-  const ready = [answers({ scope: "some" }), answers({ scope: "all", power: "cut" }), answers({ scope: "all", power: "on", link: "screen" }), answers({ scope: "all", power: "on", link: "pc", services: allOpen, viewer: "no_connect" }), answers({ scope: "all", power: "on", link: "pc", services: allOpen, viewer: "no_picture" }), answers({ scope: "all", power: "on", link: "pc", services: { sap: "not_open" } })];
+  const ready = [answers({ scope: "some" }), answers({ scope: "all", power: "cut" }), answers({ scope: "all", power: "on", link: "screen" }), answers({ scope: "all", power: "on", link: "pc", services: allOpen, viewer: "no_connect", switchPower: "on" }), answers({ scope: "all", power: "on", link: "pc", services: allOpen, viewer: "no_picture" }), answers({ scope: "all", power: "on", link: "pc", services: { sap: "not_open" }, modem: "none", switchPower: "on" }), answers({ scope: "all", power: "on", link: "pc", services: failing, modem: "none", switchPower: "cut" })];
   for (const a of ready) {
     const t = cctvTriage(a);
     assert.ok(t.ready && t.team && t.headline && t.advice);

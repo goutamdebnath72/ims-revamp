@@ -7,7 +7,7 @@
 // The four PC rows are the shared ServiceChecks, the same as in the Network self-check.
 
 import * as React from "react";
-import { ArrowRight, Cable, Cctv, CircleHelp, Info, Monitor, ShieldAlert, Tv, Unplug, Video, VideoOff, Zap, ZapOff } from "lucide-react";
+import { ArrowRight, Cable, Cctv, CircleHelp, Info, Monitor, ShieldAlert, Tv, Router, Unplug, Video, VideoOff, Zap, ZapOff } from "lucide-react";
 import { Badge } from "@/components/ui";
 import { CctvSetupDiagram } from "@/components/cctv/CctvSetupDiagram";
 import { useMrsPax } from "@/components/cctv/useMrsPax";
@@ -15,7 +15,7 @@ import { OutcomeGroup } from "@/components/raise/outcome";
 import { ServiceChecks } from "@/components/raise/connectivity/ServiceChecks";
 import { WindowsProxyGuideModal } from "@/components/raise/connectivity/WindowsProxyGuideModal";
 import type { CctvDraftSnapshot, ConnectivityTriageState } from "@/components/raise/types";
-import { cctvTriage, INITIAL_CCTV_ANSWERS, type CctvLink, type CctvPower, type CctvScope, type CctvVerdict, type CctvViewer } from "@/lib/cctv-triage";
+import { cctvTriage, INITIAL_CCTV_ANSWERS, type CctvLink, type CctvModem, type CctvPower, type CctvScope, type CctvVerdict, type CctvViewer } from "@/lib/cctv-triage";
 import { INITIAL_SERVICE_STATUS, SERVICES, tallyServices, type ServiceId, type ServiceStatus } from "@/lib/connectivity-services";
 import { cn } from "dsp-shared/cn";
 
@@ -32,6 +32,7 @@ const VERDICT_STYLE: Record<Exclude<CctvVerdict, "">, string> = {
   camera_or_cable: "border-violet-500/40 bg-violet-500/10 dark:border-violet-400/40",
   not_network: "border-violet-500/40 bg-violet-500/10 dark:border-violet-400/40",
   power_cut: "border-amber-500/45 bg-amber-500/10 dark:border-amber-400/45",
+  switch_power_cut: "border-amber-500/45 bg-amber-500/10 dark:border-amber-400/45",
   direct_screen: "border-amber-500/45 bg-amber-500/10 dark:border-amber-400/45",
   dvr_unreachable: "border-sky-500/40 bg-sky-500/10 dark:border-sky-400/40",
 };
@@ -58,39 +59,58 @@ export function CctvTroubleshooter({ onStateChange, initialDraft, draftVersion =
   const [services, setServices] = React.useState(INITIAL_SERVICE_STATUS);
   const [viewer, setViewer] = React.useState<CctvViewer>(INITIAL_CCTV_ANSWERS.viewer);
   const [power, setPower] = React.useState<CctvPower>(INITIAL_CCTV_ANSWERS.power);
-  // the MRS department's PAX numbers are fetched only when the person says there is load shedding at the DVR's place
-  const mrsPax = useMrsPax(power === "cut");
+  const [modem, setModem] = React.useState<CctvModem>(INITIAL_CCTV_ANSWERS.modem);
+  const [switchPower, setSwitchPower] = React.useState<CctvPower>(INITIAL_CCTV_ANSWERS.switchPower);
+  // the MRS department's PAX numbers are fetched only when the person says there is load shedding (at the DVR's place or at the network switch)
+  const mrsPax = useMrsPax(power === "cut" || switchPower === "cut");
   const [proxyModalOpen, setProxyModalOpen] = React.useState(false);
 
-  const triage = React.useMemo(() => cctvTriage({ scope, link, services, viewer, power }, { mrsPax }), [scope, link, services, viewer, power, mrsPax]);
+  const triage = React.useMemo(() => cctvTriage({ scope, link, services, viewer, power, modem, switchPower }, { mrsPax }), [scope, link, services, viewer, power, modem, switchPower, mrsPax]);
 
   // pressing the chosen answer again clears it; changing an earlier answer clears the later ones, so an old answer never decides a new question
+  const clearFrom = {
+    services: () => setServices(INITIAL_SERVICE_STATUS),
+    modem: () => setModem(""),
+    viewer: () => setViewer(""),
+    switchPower: () => setSwitchPower(""),
+  };
+  /** Everything asked after the PC's four checks (the modem, the viewer, the switch's power). */
+  const clearAfterServices = () => { clearFrom.modem(); clearFrom.viewer(); clearFrom.switchPower(); };
   const chooseScope = (next: CctvScope) => {
     setScope((cur) => (cur === next ? "" : next));
     setPower("");
     setLink("");
-    setServices(INITIAL_SERVICE_STATUS);
-    setViewer("");
+    clearFrom.services();
+    clearAfterServices();
   };
   const choosePower = (next: CctvPower) => {
     setPower((cur) => (cur === next ? "" : next));
     setLink("");
-    setServices(INITIAL_SERVICE_STATUS);
-    setViewer("");
+    clearFrom.services();
+    clearAfterServices();
   };
   const chooseLink = (next: CctvLink) => {
     setLink((cur) => (cur === next ? "" : next));
-    setServices(INITIAL_SERVICE_STATUS);
-    setViewer("");
+    clearFrom.services();
+    clearAfterServices();
   };
-  const chooseViewer = (next: CctvViewer) => setViewer((cur) => (cur === next ? "" : next));
-  // a changed PC answer clears the viewer answer: it is asked only when the PC's network is fine
+  const chooseModem = (next: CctvModem) => {
+    setModem((cur) => (cur === next ? "" : next));
+    clearFrom.viewer();
+    clearFrom.switchPower();
+  };
+  const chooseViewer = (next: CctvViewer) => {
+    setViewer((cur) => (cur === next ? "" : next));
+    clearFrom.switchPower();
+  };
+  const chooseSwitchPower = (next: CctvPower) => setSwitchPower((cur) => (cur === next ? "" : next));
+  // a changed PC answer clears what was asked after it: those questions depend on how the four checks stand
   const setOneService = (id: ServiceId, next: ServiceStatus) => {
     setServices((prev) => ({ ...prev, [id]: prev[id] === next ? "" : next }));
-    setViewer("");
+    clearAfterServices();
   };
   const markRemainingNotApplicable = () => {
-    setViewer("");
+    clearAfterServices();
     setServices((prev) => {
       const next = { ...prev };
       SERVICES.forEach((s) => {
@@ -123,6 +143,8 @@ export function CctvTroubleshooter({ onStateChange, initialDraft, draftVersion =
       services: initialDraft.services ?? INITIAL_SERVICE_STATUS,
       viewer: initialDraft.viewer ?? "",
       power: initialDraft.power ?? "",
+      modem: initialDraft.modem ?? "",
+      switchPower: initialDraft.switchPower ?? "",
     };
     lastSnapshotJsonRef.current = JSON.stringify(restored);
     setScope(restored.scope);
@@ -130,24 +152,38 @@ export function CctvTroubleshooter({ onStateChange, initialDraft, draftVersion =
     setServices(restored.services);
     setViewer(restored.viewer ?? "");
     setPower(restored.power ?? "");
+    setModem(restored.modem ?? "");
+    setSwitchPower(restored.switchPower ?? "");
   }, [initialDraft, draftVersion]);
 
-  // the viewer question comes only when the PC's four checks are all answered and none failed
+  // which of the later questions are asked (the rules are lib/cctv-triage.ts: the same conditions, seen from the screen)
   const pcTally = tallyServices(services);
-  const askViewer = scope === "all" && (power === "on" || power === "unknown") && link === "pc" && pcTally.allAnswered && pcTally.failing.length === 0;
+  const pcBranch = scope === "all" && (power === "on" || power === "unknown") && link === "pc";
+  const pcFailing = pcBranch && pcTally.failing.length > 0;
+  const askModem = pcFailing;
+  const pcNetworkFine = pcBranch && (pcFailing ? modem === "fixed" : pcTally.allAnswered);
+  const askViewer = pcNetworkFine;
+  const askSwitch = pcBranch && ((pcFailing && (modem === "none" || modem === "not_fixed")) || (pcNetworkFine && viewer === "no_connect"));
 
   const activeAnchor =
-    scope === "" ? "raise-anchor-cctv-scope" : scope === "all" && power === "" ? "raise-anchor-cctv-power" : scope === "all" && power !== "cut" && link === "" ? "raise-anchor-cctv-link" : scope === "all" && link === "pc" ? (askViewer ? "raise-anchor-cctv-viewer" : "raise-anchor-cctv-services") : "raise-anchor-cctv-result";
+    scope === "" ? "raise-anchor-cctv-scope"
+    : scope === "all" && power === "" ? "raise-anchor-cctv-power"
+    : scope === "all" && power !== "cut" && link === "" ? "raise-anchor-cctv-link"
+    : askSwitch ? "raise-anchor-cctv-switch"
+    : askViewer ? "raise-anchor-cctv-viewer"
+    : askModem ? "raise-anchor-cctv-modem"
+    : pcBranch ? "raise-anchor-cctv-services"
+    : "raise-anchor-cctv-result";
 
   // hand the answers to the form to be saved with the draft
   React.useEffect(() => {
     if (!onDraftChange) return;
-    const snapshot: CctvDraftSnapshot = { scope, link, services, viewer, power };
+    const snapshot: CctvDraftSnapshot = { scope, link, services, viewer, power, modem, switchPower };
     const serialized = JSON.stringify(snapshot);
     if (serialized === lastSnapshotJsonRef.current) return;
     lastSnapshotJsonRef.current = serialized;
     onDraftChange(snapshot, activeAnchor);
-  }, [scope, link, services, viewer, power, activeAnchor, onDraftChange]);
+  }, [scope, link, services, viewer, power, modem, switchPower, activeAnchor, onDraftChange]);
 
   return (
     <div className="space-y-4 rounded-2xl border border-sky-500/25 bg-sky-500/[0.06] p-4 dark:border-sky-400/25 dark:bg-sky-950/35">
@@ -213,14 +249,46 @@ export function CctvTroubleshooter({ onStateChange, initialDraft, draftVersion =
         </div>
       )}
 
+      {askModem && (
+        <div id="raise-anchor-cctv-modem">
+          <p className="text-[0.8125rem] font-bold text-ink">
+            5. Does this PC get its connection through a modem? <span className="text-red-500">*</span>
+          </p>
+          <p className="mt-0.5 text-[0.75rem] leading-relaxed text-ink-soft">
+            A modem is a small box with blinking lights between the wall socket and the PC. After running for long it can hang and cut the PC off. <strong>Switch it off, wait 30 seconds, switch it on, wait about 2 minutes</strong>, then try the items above again.
+          </p>
+          <OutcomeGroup value={modem} className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
+            <Choice chosen={modem === "none"} onClick={() => chooseModem("none")} icon={<Cable className="size-4" />} title="No modem" note="A network cable goes straight to the wall socket or switch." />
+            <Choice chosen={modem === "fixed"} onClick={() => chooseModem("fixed")} icon={<Router className="size-4" />} title="Modem restarted: all open now" note="Everything opens on the PC after the restart." />
+            <Choice chosen={modem === "not_fixed"} onClick={() => chooseModem("not_fixed")} icon={<Router className="size-4" />} title="Modem restarted: still not open" note="Something still does not open after the restart." />
+          </OutcomeGroup>
+        </div>
+      )}
+
       {askViewer && (
         <div id="raise-anchor-cctv-viewer">
           <p className="text-[0.8125rem] font-bold text-ink">
-            5. What does the camera viewer on that PC show? <span className="text-red-500">*</span>
+            {pcFailing ? "6" : "5"}. What does the camera viewer on that PC show? <span className="text-red-500">*</span>
           </p>
           <OutcomeGroup value={viewer} className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
             <Choice chosen={viewer === "no_connect"} onClick={() => chooseViewer("no_connect")} icon={<Unplug className="size-4" />} title="It cannot connect to the DVR" note="Offline, device not found, or a connection error." />
             <Choice chosen={viewer === "no_picture"} onClick={() => chooseViewer("no_picture")} icon={<VideoOff className="size-4" />} title="It connects, but pictures are black" note="The camera tiles appear, but show no picture." />
+          </OutcomeGroup>
+        </div>
+      )}
+
+      {askSwitch && (
+        <div id="raise-anchor-cctv-switch">
+          <p className="text-[0.8125rem] font-bold text-ink">
+            {askViewer && pcFailing ? 7 : 6}. Is there load shedding at the place of the network switch that serves {pcNetworkFine ? "the DVR's area" : "this PC's area"}? <span className="text-red-500">*</span>
+          </p>
+          <p className="mt-0.5 text-[0.75rem] leading-relaxed text-ink-soft">
+            The network reaches an area through a switch, and the switch needs power too. When the switch&apos;s place has a power cut, the connection of the whole area is lost. Please ask at that place, or check with the MRS department.
+          </p>
+          <OutcomeGroup value={switchPower} className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
+            <Choice chosen={switchPower === "cut"} onClick={() => chooseSwitchPower("cut")} icon={<ZapOff className="size-4" />} title="Yes, power is off" note="Load shedding / no power where the switch is." />
+            <Choice chosen={switchPower === "on"} onClick={() => chooseSwitchPower("on")} icon={<Zap className="size-4" />} title="No, power is on" note="The switch's place has power." />
+            <Choice chosen={switchPower === "unknown"} onClick={() => chooseSwitchPower("unknown")} icon={<CircleHelp className="size-4" />} title="Could not find out" note="Nobody there could be reached." />
           </OutcomeGroup>
         </div>
       )}
@@ -232,7 +300,7 @@ export function CctvTroubleshooter({ onStateChange, initialDraft, draftVersion =
             <div className="space-y-1.5 text-[0.8125rem] leading-relaxed text-ink">
               <p className="font-bold">{triage.headline}</p>
               <p className="text-ink-soft">{triage.advice}</p>
-              {triage.verdict === "power_cut" && mrsPax.length > 0 && (
+              {(triage.verdict === "power_cut" || triage.verdict === "switch_power_cut") && mrsPax.length > 0 && (
                 <p className="flex flex-wrap items-center gap-2 pt-0.5 text-[0.8125rem] font-bold">
                   MRS PAX:
                   {mrsPax.map((n) => (
