@@ -37,6 +37,8 @@ export interface SubmitInput {
   connectivityReady: boolean;
   isBiometricType: boolean;
   biometricReady: boolean;
+  isCctvType: boolean;
+  cctvReady: boolean;
   isCard2Unlocked: boolean;
   isCard3Unlocked: boolean;
 }
@@ -58,6 +60,8 @@ export interface PayloadInput {
   connectivitySummaryLines: readonly string[];
   isBiometricType: boolean;
   biometricSummaryLines: readonly string[];
+  isCctvType: boolean;
+  cctvSummaryLines: readonly string[];
   /** The person an administrator raises for (the one found by ticket), when there is one. */
   affectedUserId?: string;
 }
@@ -123,6 +127,9 @@ export function submitProblems(input: SubmitInput): { errors: Record<string, str
   if (input.isBiometricType && !input.biometricReady) {
     errors.biometricCheck = "Please complete the Biometric self-check (or choose Skip & Raise Directly) before proceeding.";
   }
+  if (input.isCctvType && !input.cctvReady) {
+    errors.cctvCheck = "Please answer the CCTV camera check questions before proceeding.";
+  }
   if (!input.isCard2Unlocked || Object.keys(errors).length > 0) return { errors, ready: false };
 
   // ---- the second card
@@ -172,6 +179,9 @@ export function buildPayload(input: PayloadInput): RaiseIncidentPayload {
   }
   if (input.isBiometricType && input.biometricSummaryLines.length > 0) {
     payload.description = `${payload.description}\n\n${input.biometricSummaryLines.join("\n")}`;
+  }
+  if (input.isCctvType && input.cctvSummaryLines.length > 0) {
+    payload.description = `${payload.description}\n\n${input.cctvSummaryLines.join("\n")}`;
   }
   if (input.affectedUserId) payload.affectedUserId = input.affectedUserId;
   return payload;

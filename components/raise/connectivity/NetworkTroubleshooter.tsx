@@ -5,22 +5,21 @@ import {
   AlertCircle,
   ArrowRight,
   Clock,
-  Globe,
   Info,
-  Laptop,
   MonitorCheck,
   PhoneCall,
   RefreshCw,
   ShieldAlert,
   Sparkles,
   UserCheck,
-  WifiOff,
   Wrench,
 } from "lucide-react";
 import { Badge, Button } from "@/components/ui";
 import { OutcomeGroup, ResolvedExitCard } from "@/components/raise/outcome";
 import { LanPortVisual } from "@/components/raise/connectivity/LanPortVisual";
 import { WindowsProxyGuideModal } from "@/components/raise/connectivity/WindowsProxyGuideModal";
+import { PROXY_TRIGGER_CLASS, ServiceChecks } from "@/components/raise/connectivity/ServiceChecks";
+import { INITIAL_SERVICE_STATUS, SERVICES, type ServiceId, type ServiceStatus } from "@/lib/connectivity-services";
 import { SapIlinkClientChecks } from "@/components/raise/connectivity/SapIlinkClientChecks";
 import { ResumeAssurance } from "@/components/raise/resume/ResumeAssurance";
 import { ResumeHint } from "@/components/raise/resume/ResumeHint";
@@ -34,53 +33,8 @@ import type { IncidentTypeDTO } from "@/lib/types";
 
 export { isConnectivityIncidentType, type ConnectivityTriageState };
 
-const DAILY_SERVICES = [
-  {
-    id: "dsp_com",
-    label: "www.dsp.com (Intranet)",
-    hint: "Available on every DSP PC",
-    optional: false,
-    naLabel: "",
-    icon: Globe,
-  },
-  {
-    id: "sap",
-    label: "SAP",
-    hint: "Optional software on PC",
-    optional: true,
-    naLabel: "Not Installed",
-    icon: Laptop,
-  },
-  {
-    id: "ilink",
-    label: "iLink",
-    hint: "Optional software on PC",
-    optional: true,
-    naLabel: "Not Installed",
-    icon: Wrench,
-  },
-  {
-    id: "internet",
-    label: "Internet (Google / sail.in)",
-    hint: "Only if Windows Proxy is set",
-    optional: true,
-    naLabel: "Proxy Not Set / N/A",
-    icon: WifiOff,
-  },
-] as const;
-
-const PROXY_TRIGGER_CLASS =
-  "inline-flex cursor-pointer items-center gap-1 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 px-2.5 py-0.5 text-[0.75rem] font-extrabold text-white shadow-[0_2px_10px_-2px_rgb(245_158_11/0.65)] ring-1 ring-amber-300/60 transition hover:from-amber-600 hover:to-orange-600 dark:from-amber-400 dark:to-orange-500 dark:text-slate-950";
-
-type ServiceId = (typeof DAILY_SERVICES)[number]["id"];
-type ServiceStatus = "" | "open" | "not_open" | "not_applicable";
-
-const INITIAL_SERVICE_STATUS: Record<ServiceId, ServiceStatus> = {
-  dsp_com: "",
-  sap: "",
-  ilink: "",
-  internet: "",
-};
+// The four services (lib/connectivity-services.ts) and their rows (ServiceChecks.tsx) are shared with the CCTV self-check.
+const DAILY_SERVICES = SERVICES;
 
 function findMatchingTypeName(
   types: IncidentTypeDTO[],
@@ -767,129 +721,12 @@ export function NetworkTroubleshooter({
               when Internet &amp; Windows Proxy are configured.
             </p>
 
-            <div className="mt-3 space-y-2">
-              {DAILY_SERVICES.map((svc) => {
-                const status = serviceStatus[svc.id];
-                const Icon = svc.icon;
-                return (
-                  <div
-                    key={svc.id}
-                    className={cn(
-                      "flex flex-col gap-2 rounded-xl border bg-white/75 px-3.5 py-2.5 transition sm:flex-row sm:items-center sm:justify-between dark:bg-white/[0.04]",
-                      status === "not_open"
-                        ? "border-rose-500/45 bg-rose-500/[0.06] dark:border-rose-400/45"
-                        : status === "open"
-                          ? "border-emerald-500/45 bg-emerald-500/[0.06] dark:border-emerald-400/45"
-                          : "border-line"
-                    )}
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <Icon className="size-4 shrink-0 text-sky-600 dark:text-sky-300" />
-                      <div>
-                        <span className="text-[0.8125rem] font-bold text-ink">
-                          {svc.label}
-                        </span>
-                        <div className="flex flex-wrap items-center gap-2 text-[0.6875rem] text-ink-soft">
-                          <span>{svc.hint}</span>
-                          {svc.id === "internet" && (
-                            <button
-                              type="button"
-                              onClick={() => setProxyModalOpen(true)}
-                              className={PROXY_TRIGGER_CLASS}
-                            >
-                              Check Windows Proxy
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => setOneServiceStatus(svc.id, "open")}
-                        className={cn(
-                          "press cursor-pointer rounded-lg border px-2.5 py-1 text-[0.75rem] font-bold transition",
-                          status === "open"
-                            ? "border-emerald-600 bg-emerald-600 text-white shadow-sm"
-                            : "border-line bg-white/80 text-ink-soft hover:border-emerald-500/45 hover:text-ink dark:bg-white/[0.05]"
-                        )}
-                      >
-                        Opens
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setOneServiceStatus(svc.id, "not_open")}
-                        className={cn(
-                          "press cursor-pointer rounded-lg border px-2.5 py-1 text-[0.75rem] font-bold transition",
-                          status === "not_open"
-                            ? "border-rose-600 bg-rose-600 text-white shadow-sm"
-                            : "border-line bg-white/80 text-ink-soft hover:border-rose-500/45 hover:text-ink dark:bg-white/[0.05]"
-                        )}
-                      >
-                        Does Not Open
-                      </button>
-                      {svc.optional && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setOneServiceStatus(svc.id, "not_applicable")
-                          }
-                          className={cn(
-                            "press cursor-pointer rounded-lg border px-2.5 py-1 text-[0.75rem] font-bold transition",
-                            status === "not_applicable"
-                              ? "border-slate-600 bg-slate-600 text-white shadow-sm dark:border-slate-500 dark:bg-slate-600"
-                              : "border-line bg-white/80 text-ink-soft hover:border-slate-500/45 hover:text-ink dark:bg-white/[0.05]"
-                          )}
-                        >
-                          {svc.naLabel}
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            {failingServices.length > 0 &&
-              openServices.length === 0 &&
-              hasUnansweredOptional && (
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sky-500/25 bg-white/75 px-3.5 py-2.5 text-[0.75rem] dark:border-sky-400/20 dark:bg-white/[0.03]">
-                  <span className="font-medium text-ink-soft">
-                    Please select the status of the remaining item(s) above — or
-                    if they are not installed / proxy is not set on this PC:
-                  </span>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={markRemainingNotApplicable}
-                  >
-                    Remaining Not Installed / N/A
-                  </Button>
-                </div>
-              )}
-
-            {allServicesAnswered &&
-              failingServices.length === 0 &&
-              openServices.length > 0 && (
-                <div className="mt-3 flex items-start gap-2 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3.5 py-2.5 text-[0.75rem] text-ink">
-                  <Info className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-300" />
-                  <span>
-                    All available items on your PC are opening. If{" "}
-                    <code>Internet (Google / sail.in)</code> should work after
-                    setting{" "}
-                    <button
-                      type="button"
-                      onClick={() => setProxyModalOpen(true)}
-                      className={PROXY_TRIGGER_CLASS}
-                    >
-                      Windows Proxy
-                    </button>
-                    , mark it as <strong>Does Not Open</strong> above.
-                  </span>
-                </div>
-              )}
+            <ServiceChecks
+              statuses={serviceStatus}
+              onSet={setOneServiceStatus}
+              onMarkRemainingNotApplicable={markRemainingNotApplicable}
+              onOpenProxyGuide={() => setProxyModalOpen(true)}
+            />
           </div>
 
           {/* Partial Branch: Application-Level Checks */}

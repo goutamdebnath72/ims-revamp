@@ -22,6 +22,8 @@ const base: ChecklistInput = {
   connectivityReady: false,
   isBiometricType: false,
   biometricReady: false,
+  isCctvType: false,
+  cctvReady: false,
   forOtherByAdmin: false,
   affectedFound: false,
 };
@@ -54,6 +56,9 @@ test("the extra line of the incident type sits second, and an administrator's 'A
 test("the triage lines follow the self-checks", () => {
   assert.equal(buildChecklist({ ...base, isConnectivityType: true, connectivityReady: true })[1].done, true);
   assert.equal(buildChecklist({ ...base, isBiometricType: true })[1].done, false);
+  assert.deepEqual(labels({ ...base, isCctvType: true }).slice(0, 2), ["Incident Type", "CCTV Self-Check"]);
+  assert.equal(buildChecklist({ ...base, isCctvType: true })[1].done, false);
+  assert.equal(buildChecklist({ ...base, isCctvType: true, cctvReady: true })[1].done, true);
 });
 
 test("the SAP line is named after the mode and done by its own rules", () => {

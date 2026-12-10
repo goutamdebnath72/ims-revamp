@@ -77,6 +77,11 @@ export function isBiometricIncidentType(typeName?: string | null): boolean {
   return n.includes("biometric");
 }
 
+/** The CCTV type (camera views not showing): its self-check is lib/cctv-triage.ts. Any type whose name has "cctv" in it. */
+export function isCctvIncidentType(typeName?: string | null): boolean {
+  return String(typeName ?? "").toLowerCase().includes("cctv");
+}
+
 export function validateRaiseField(
   name: string,
   value: string,

@@ -2,7 +2,7 @@
 //
 // THE "WHAT IS LEFT" CHECKLIST on the Raise page's side panel (RaiseSidebarSummary): one line per thing the form still needs, each ticked when it is done.
 // It was a 120-line block inside RaiseIncidentForm; here it is pure, so the order of the lines and the meaning of "done" can be read and tested alone (lib/raise-checklist.test.ts).
-// The lines in order: [Affected Employee, when an administrator raises for another person], Incident Type, [the extra line of the incident type: Biometric Self-Check, Connectivity Triage, SAP, or Target Ticket No.], Department & Location, Contact Number, Job Title, Detailed Description.
+// The lines in order: [Affected Employee, when an administrator raises for another person], Incident Type, [the extra line of the incident type: Biometric Self-Check, Connectivity Triage, CCTV Self-Check, SAP, or Target Ticket No.], Department & Location, Contact Number, Job Title, Detailed Description.
 import { validateRaiseField } from "@/components/raise/constants";
 import type { ChecklistItem, FieldValidationContext, RaiseIncidentFormData, SapMultiAction, SapMultiLockStatus, SapUserMode } from "@/components/raise/types";
 
@@ -23,6 +23,8 @@ export interface ChecklistInput {
   connectivityReady: boolean;
   isBiometricType: boolean;
   biometricReady: boolean;
+  isCctvType: boolean;
+  cctvReady: boolean;
   /** An administrator raising for another person, and whether that person has been found. */
   forOtherByAdmin: boolean;
   affectedFound: boolean;
@@ -65,6 +67,7 @@ export function buildChecklist(i: ChecklistInput): ChecklistItem[] {
   }
   if (i.isConnectivityType) items.splice(1, 0, { label: "Connectivity Triage", done: i.connectivityReady });
   if (i.isBiometricType) items.splice(1, 0, { label: "Biometric Self-Check", done: i.biometricReady });
+  if (i.isCctvType) items.splice(1, 0, { label: "CCTV Self-Check", done: i.cctvReady });
   if (i.forOtherByAdmin) items.unshift({ label: "Affected Employee", done: i.affectedFound });
   return items;
 }

@@ -1,0 +1,194 @@
+"use client";
+
+// components/raise/cctv/CctvTroubleshooter.tsx
+//
+// THE SELF-CHECK OF THE "CCTV" INCIDENT TYPE on the Raise page. The rules are lib/cctv-triage.ts (read its header: all or some cameras, DVR on a PC or on a TV, the PC's four checks); this file only asks the questions and shows the result.
+// Same contract as the other self-checks: it tells the form when it is complete and what to add to the description (onStateChange), and it hands over its answers to be saved with the draft (onDraftChange) and takes them back (initialDraft + draftVersion).
+// The four PC rows are the shared ServiceChecks, the same as in the Network self-check.
+
+import * as React from "react";
+import { ArrowRight, Cable, Cctv, Info, Monitor, ShieldAlert, Tv, Video, VideoOff } from "lucide-react";
+import { Badge } from "@/components/ui";
+import { OutcomeGroup } from "@/components/raise/outcome";
+import { ServiceChecks } from "@/components/raise/connectivity/ServiceChecks";
+import { WindowsProxyGuideModal } from "@/components/raise/connectivity/WindowsProxyGuideModal";
+import type { CctvDraftSnapshot, ConnectivityTriageState } from "@/components/raise/types";
+import { cctvTriage, INITIAL_CCTV_ANSWERS, type CctvLink, type CctvScope, type CctvVerdict } from "@/lib/cctv-triage";
+import { INITIAL_SERVICE_STATUS, SERVICES, type ServiceId, type ServiceStatus } from "@/lib/connectivity-services";
+import { cn } from "dsp-shared/cn";
+
+export interface CctvTroubleshooterProps {
+  onStateChange: (state: ConnectivityTriageState) => void;
+  initialDraft?: CctvDraftSnapshot | null;
+  draftVersion?: number;
+  onDraftChange?: (snapshot: CctvDraftSnapshot, lastAnchor: string) => void;
+}
+
+/** The verdict card's colours, by verdict: network = the app's blue, Telecom = violet, "cannot check" = amber. */
+const VERDICT_STYLE: Record<Exclude<CctvVerdict, "">, string> = {
+  network: "border-sky-500/40 bg-sky-500/10 dark:border-sky-400/40",
+  camera_or_cable: "border-violet-500/40 bg-violet-500/10 dark:border-violet-400/40",
+  not_network: "border-violet-500/40 bg-violet-500/10 dark:border-violet-400/40",
+  tv_unchecked: "border-amber-500/45 bg-amber-500/10 dark:border-amber-400/45",
+};
+
+const CHOICE_BASE = "press flex cursor-pointer items-start gap-3 rounded-xl border px-3.5 py-3 text-left transition";
+const choiceClass = (chosen: boolean) =>
+  cn(CHOICE_BASE, chosen ? "border-primary-500 bg-primary-500/12 text-ink ring-1 ring-primary-500/40" : "border-line bg-white/75 text-ink-soft hover:border-primary-500/45 hover:text-ink dark:bg-white/[0.04]");
+
+function Choice({ chosen, onClick, icon, title, note }: { chosen: boolean; onClick: () => void; icon: React.ReactNode; title: string; note: string }) {
+  return (
+    <button type="button" aria-pressed={chosen} onClick={onClick} className={choiceClass(chosen)}>
+      <span className="mt-0.5 shrink-0 text-sky-600 dark:text-sky-300">{icon}</span>
+      <span>
+        <span className="block text-[0.8125rem] font-bold text-ink">{title}</span>
+        <span className="mt-0.5 block text-[0.75rem] leading-snug text-ink-soft">{note}</span>
+      </span>
+    </button>
+  );
+}
+
+export function CctvTroubleshooter({ onStateChange, initialDraft, draftVersion = 0, onDraftChange }: CctvTroubleshooterProps) {
+  const [scope, setScope] = React.useState<CctvScope>(INITIAL_CCTV_ANSWERS.scope);
+  const [link, setLink] = React.useState<CctvLink>(INITIAL_CCTV_ANSWERS.link);
+  const [services, setServices] = React.useState(INITIAL_SERVICE_STATUS);
+  const [proxyModalOpen, setProxyModalOpen] = React.useState(false);
+
+  const triage = React.useMemo(() => cctvTriage({ scope, link, services }), [scope, link, services]);
+
+  // pressing the chosen answer again clears it; changing an earlier answer clears the later ones, so an old answer never decides a new question
+  const chooseScope = (next: CctvScope) => {
+    setScope((cur) => (cur === next ? "" : next));
+    setLink("");
+    setServices(INITIAL_SERVICE_STATUS);
+  };
+  const chooseLink = (next: CctvLink) => {
+    setLink((cur) => (cur === next ? "" : next));
+    setServices(INITIAL_SERVICE_STATUS);
+  };
+  const setOneService = (id: ServiceId, next: ServiceStatus) => setServices((prev) => ({ ...prev, [id]: prev[id] === next ? "" : next }));
+  const markRemainingNotApplicable = () =>
+    setServices((prev) => {
+      const next = { ...prev };
+      SERVICES.forEach((s) => {
+        if (s.optional && next[s.id] === "") next[s.id] = "not_applicable";
+      });
+      return next;
+    });
+
+  // tell the form, only when something meant has changed
+  const lastEmittedRef = React.useRef("");
+  React.useEffect(() => {
+    const state: ConnectivityTriageState = { isReadyToProceed: triage.ready, resolvedByUser: false, summaryLines: triage.summaryLines };
+    const serialized = JSON.stringify(state);
+    if (serialized === lastEmittedRef.current) return;
+    lastEmittedRef.current = serialized;
+    onStateChange(state);
+  }, [triage, onStateChange]);
+
+  // take a saved draft back (once for each version the form announces)
+  const appliedDraftVersionRef = React.useRef(0);
+  const lastSnapshotJsonRef = React.useRef("");
+  React.useEffect(() => {
+    if (!initialDraft || draftVersion <= 0) return;
+    if (appliedDraftVersionRef.current === draftVersion) return;
+    appliedDraftVersionRef.current = draftVersion;
+    const restored: CctvDraftSnapshot = {
+      scope: initialDraft.scope ?? "",
+      link: initialDraft.link ?? "",
+      services: initialDraft.services ?? INITIAL_SERVICE_STATUS,
+    };
+    lastSnapshotJsonRef.current = JSON.stringify(restored);
+    setScope(restored.scope);
+    setLink(restored.link);
+    setServices(restored.services);
+  }, [initialDraft, draftVersion]);
+
+  const activeAnchor = scope === "" ? "raise-anchor-cctv-scope" : scope === "all" && link === "" ? "raise-anchor-cctv-link" : scope === "all" && link === "pc" ? "raise-anchor-cctv-services" : "raise-anchor-cctv-result";
+
+  // hand the answers to the form to be saved with the draft
+  React.useEffect(() => {
+    if (!onDraftChange) return;
+    const snapshot: CctvDraftSnapshot = { scope, link, services };
+    const serialized = JSON.stringify(snapshot);
+    if (serialized === lastSnapshotJsonRef.current) return;
+    lastSnapshotJsonRef.current = serialized;
+    onDraftChange(snapshot, activeAnchor);
+  }, [scope, link, services, activeAnchor, onDraftChange]);
+
+  return (
+    <div className="space-y-4 rounded-2xl border border-sky-500/25 bg-sky-500/[0.06] p-4 dark:border-sky-400/25 dark:bg-sky-950/35">
+      <div className="border-b border-sky-500/15 pb-3.5 dark:border-sky-400/15">
+        <div className="flex flex-wrap items-center gap-2">
+          <Cctv className="size-4.5 shrink-0 text-sky-600 dark:text-sky-300" />
+          <p className="text-[0.875rem] font-bold text-ink">CCTV Camera Check</p>
+          <Badge tone="info">Co-operation Solicited</Badge>
+        </div>
+        <p className="mt-1 max-w-2xl text-[0.75rem] leading-relaxed text-ink-soft">
+          A camera view can be lost in the <strong>network</strong> between the DVR and your screen, or in the <strong>cables of the cameras</strong>. Two quick answers tell us which team should come, so the right people reach you first.
+        </p>
+      </div>
+
+      <div id="raise-anchor-cctv-scope">
+        <p className="text-[0.8125rem] font-bold text-ink">
+          1. Which camera views are missing? <span className="text-red-500">*</span>
+        </p>
+        <OutcomeGroup value={scope} className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <Choice chosen={scope === "all"} onClick={() => chooseScope("all")} icon={<VideoOff className="size-4" />} title="All the cameras" note="Every camera of this DVR shows no view." />
+          <Choice chosen={scope === "some"} onClick={() => chooseScope("some")} icon={<Video className="size-4" />} title="Only some cameras" note="The other cameras of this DVR show their views properly." />
+        </OutcomeGroup>
+      </div>
+
+      {scope === "all" && (
+        <div id="raise-anchor-cctv-link">
+          <p className="text-[0.8125rem] font-bold text-ink">
+            2. Where does the network cable from the <u>front</u> of the DVR go? <span className="text-red-500">*</span>
+          </p>
+          <OutcomeGroup value={link} className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <Choice chosen={link === "pc"} onClick={() => chooseLink("pc")} icon={<Monitor className="size-4" />} title="To a PC" note="The camera views are seen on a computer." />
+            <Choice chosen={link === "tv"} onClick={() => chooseLink("tv")} icon={<Tv className="size-4" />} title="To a TV" note="The camera views are seen on a large TV screen." />
+          </OutcomeGroup>
+        </div>
+      )}
+
+      {scope === "all" && link === "pc" && (
+        <div id="raise-anchor-cctv-services">
+          <p className="text-[0.8125rem] font-bold text-ink">
+            3. On that same PC, check the items below: <span className="text-red-500">*</span>
+          </p>
+          <p className="mt-0.5 text-[0.75rem] leading-relaxed text-ink-soft">
+            They all come through the same DSP network as the camera views. <code>www.dsp.com</code>, <code>SAP</code> &amp; <code>iLink</code> work inside DSP Intranet even without Internet. <code>sail.in</code> &amp; <code>Google</code> work only when Internet &amp; Windows Proxy are set.
+          </p>
+          <ServiceChecks statuses={services} onSet={setOneService} onMarkRemainingNotApplicable={markRemainingNotApplicable} onOpenProxyGuide={() => setProxyModalOpen(true)} />
+        </div>
+      )}
+
+      {triage.ready && triage.verdict !== "" ? (
+        <div id="raise-anchor-cctv-result" className={cn("rounded-xl border p-4", VERDICT_STYLE[triage.verdict])}>
+          <div className="flex items-start gap-2.5">
+            <ArrowRight className="mt-0.5 size-4 shrink-0 text-ink" />
+            <div className="space-y-1.5 text-[0.8125rem] leading-relaxed text-ink">
+              <p className="font-bold">{triage.headline}</p>
+              <p className="text-ink-soft">{triage.advice}</p>
+              <p className="flex flex-wrap items-center gap-2 pt-0.5 text-[0.75rem] font-semibold">
+                <Cable className="size-4 shrink-0" />
+                Looked at first by: <Badge tone="info">{triage.team}</Badge>
+              </p>
+              <p className="flex items-start gap-1.5 text-[0.75rem] text-ink-soft">
+                <Info className="mt-0.5 size-3.5 shrink-0" />
+                This result is written into the incident for the administrator. Continue below to raise it.
+              </p>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="flex items-center gap-2 rounded-xl border border-sky-500/20 bg-white/60 px-3 py-2 text-[0.75rem] text-ink-soft dark:border-sky-400/15 dark:bg-white/[0.03]">
+          <ShieldAlert className="size-4 shrink-0 text-sky-600 dark:text-sky-300" />
+          <span>Answer the question(s) above to unlock Step 2.</span>
+        </div>
+      )}
+
+      <WindowsProxyGuideModal open={proxyModalOpen} onOpenChange={setProxyModalOpen} />
+    </div>
+  );
+}

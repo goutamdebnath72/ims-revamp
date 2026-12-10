@@ -24,6 +24,8 @@ const base: SubmitInput = {
   connectivityReady: false,
   isBiometricType: false,
   biometricReady: false,
+  isCctvType: false,
+  cctvReady: false,
   isCard2Unlocked: true,
   isCard3Unlocked: true,
 };
@@ -42,6 +44,8 @@ const pay: PayloadInput = {
   connectivitySummaryLines: [],
   isBiometricType: false,
   biometricSummaryLines: [],
+  isCctvType: false,
+  cctvSummaryLines: [],
 };
 
 test("a complete form is ready and has no problems", () => {
@@ -98,6 +102,11 @@ test("the connectivity and biometric self-checks must be completed (or skipped) 
   assert.ok(submitProblems({ ...base, isBiometricType: true }).errors.biometricCheck);
 });
 
+test("the CCTV camera check must be answered first", () => {
+  assert.ok(submitProblems({ ...base, isCctvType: true }).errors.cctvCheck);
+  assert.equal(submitProblems({ ...base, isCctvType: true, cctvReady: true }).ready, true);
+});
+
 test("an administrator raising for another person needs that person found", () => {
   assert.ok(submitProblems({ ...base, forOtherByAdmin: true, affectedTicketNoInput: "222222" }).errors.affectedTicketNoInput);
 });
@@ -134,6 +143,8 @@ test("the SAP, connectivity and biometric lines are added to the description in 
   assert.deepEqual([multi.sapMultiUserId, multi.sapMultiLockStatus, multi.sapMultiAction], ["SHARED01", "locked", "reset_and_unlock"]);
   const all = buildPayload({ ...pay, isConnectivityType: true, connectivitySummaryLines: ["Ping: ok"], isBiometricType: true, biometricSummaryLines: ["Finger: dry"] });
   assert.equal(all.description, "It is slow.\n\nPing: ok\n\nFinger: dry");
+  assert.equal(buildPayload({ ...pay, isCctvType: true, cctvSummaryLines: ["=== CCTV ===", "RESULT: x"] }).description, "It is slow.\n\n=== CCTV ===\nRESULT: x");
+  assert.equal(buildPayload({ ...pay, isCctvType: false, cctvSummaryLines: ["x"] }).description, "It is slow.");
 });
 
 test("the person an administrator raises for is named by id", () => {

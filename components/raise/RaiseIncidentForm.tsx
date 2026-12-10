@@ -45,6 +45,7 @@ import {
 import InfoTooltip from "@/components/InfoTooltip";
 import { NetworkTroubleshooter } from "@/components/raise/connectivity/NetworkTroubleshooter";
 import { BiometricTroubleshooter } from "@/components/raise/biometric/BiometricTroubleshooter";
+import { CctvTroubleshooter } from "@/components/raise/cctv/CctvTroubleshooter";
 import { SapPasswordTriageSection } from "@/components/raise/SapPasswordTriageSection";
 import { RaiseSidebarSummary } from "@/components/raise/RaiseSidebarSummary";
 import {
@@ -55,6 +56,7 @@ import {
   SAIL_PNO_PATTERN,
   initialFormState,
   isBiometricIncidentType,
+  isCctvIncidentType,
   isConnectivityIncidentType,
   panelGlassClass,
   priorities,
@@ -62,6 +64,7 @@ import {
 } from "@/components/raise/constants";
 import type {
   BiometricDraftSnapshot,
+  CctvDraftSnapshot,
   ChecklistItem,
   ConnectivityDraftSnapshot,
   ConnectivityTriageState,
@@ -135,6 +138,16 @@ export default function RaiseIncidentForm({
       resolvedByUser: false,
       summaryLines: [],
     });
+  const [cctvTriage, setCctvTriage] =
+    React.useState<ConnectivityTriageState>({
+      isReadyToProceed: false,
+      resolvedByUser: false,
+      summaryLines: [],
+    });
+  const [cctvSnapshot, setCctvSnapshot] =
+    React.useState<CctvDraftSnapshot | null>(null);
+  const [restoredCctvDraft, setRestoredCctvDraft] =
+    React.useState<CctvDraftSnapshot | null>(null);
   const [connectivitySnapshot, setConnectivitySnapshot] =
     React.useState<ConnectivityDraftSnapshot | null>(null);
   const [biometricSnapshot, setBiometricSnapshot] =
@@ -191,6 +204,7 @@ export default function RaiseIncidentForm({
     formData.incidentType?.toLowerCase() === "ess password";
   const isConnectivityType = isConnectivityIncidentType(formData.incidentType);
   const isBiometricType = isBiometricIncidentType(formData.incidentType);
+  const isCctvType = isCctvIncidentType(formData.incidentType);
 
   // The affected person's ticket is verified against the employee directory in two places: the admin's "Another User" box, and the colleague of an ESS password reset. Their department then fills the Department box (lib/raise-department.ts).
   const { found: foundUser, error: lookupError, loading: isLookingUp } = useEmployeeLookup(affectedTicketNoInput, isAdmin && raiseFor === "other");
@@ -348,6 +362,7 @@ export default function RaiseIncidentForm({
       const nextIsSap = rawValue.toLowerCase().includes("sap password");
       const nextIsConnectivity = isConnectivityIncidentType(rawValue);
       const nextIsBiometric = isBiometricIncidentType(rawValue);
+      const nextIsCctv = isCctvIncidentType(rawValue);
       if (nextIsSap && sapUserMode !== "multi" && raiseFor === "other") {
         setRaiseFor("self");
       }
@@ -384,6 +399,15 @@ export default function RaiseIncidentForm({
         });
         setBiometricSnapshot(null);
         setRestoredBiometricDraft(null);
+      }
+      if (!nextIsCctv) {
+        setCctvTriage({
+          isReadyToProceed: false,
+          resolvedByUser: false,
+          summaryLines: [],
+        });
+        setCctvSnapshot(null);
+        setRestoredCctvDraft(null);
       }
       const typeErr = validateRaiseField("incidentType", rawValue, {
         ...validationCtx,
@@ -430,6 +454,18 @@ export default function RaiseIncidentForm({
     []
   );
 
+  const handleCctvStateChange = React.useCallback(
+    (nextState: ConnectivityTriageState) => {
+      setCctvTriage(nextState);
+      if (nextState.isReadyToProceed) {
+        setErrors((prev) =>
+          prev.cctvCheck ? { ...prev, cctvCheck: "" } : prev
+        );
+      }
+    },
+    []
+  );
+
   const triggerSpotlight = React.useCallback((anchorId: string) => {
     window.setTimeout(() => {
       const target =
@@ -463,14 +499,17 @@ export default function RaiseIncidentForm({
       sapSingleConfirmed,
       connectivity: isConnectivityType ? connectivitySnapshot : null,
       biometric: isBiometricType ? biometricSnapshot : null,
+      cctv: isCctvType ? cctvSnapshot : null,
       lastAnchor: lastAnchorRef.current,
     }),
     [
       affectedTicketNoInput,
       biometricSnapshot,
+      cctvSnapshot,
       connectivitySnapshot,
       formData,
       isBiometricType,
+      isCctvType,
       isConnectivityType,
       raiseFor,
       sapMultiAction,
@@ -531,6 +570,8 @@ export default function RaiseIncidentForm({
       setConnectivitySnapshot(snap.connectivity ?? null);
       setRestoredBiometricDraft(snap.biometric ?? null);
       setBiometricSnapshot(snap.biometric ?? null);
+      setRestoredCctvDraft(snap.cctv ?? null);
+      setCctvSnapshot(snap.cctv ?? null);
       setDraftVersion((v) => v + 1);
       setResumedAt(draft.updatedAt ?? new Date().toISOString());
       setSaveState("saved");
@@ -832,6 +873,15 @@ export default function RaiseIncidentForm({
     []
   );
 
+  const handleCctvDraftChange = React.useCallback(
+    (snapshot: CctvDraftSnapshot, anchorId: string) => {
+      setCctvSnapshot(snapshot);
+      setRestartArmed(false);
+      lastAnchorRef.current = anchorId;
+    },
+    []
+  );
+
   const handleReset = () => {
     if (debounceSaveTimerRef.current !== null) {
       window.clearTimeout(debounceSaveTimerRef.current);
@@ -866,10 +916,17 @@ export default function RaiseIncidentForm({
       resolvedByUser: false,
       summaryLines: [],
     });
+    setCctvTriage({
+      isReadyToProceed: false,
+      resolvedByUser: false,
+      summaryLines: [],
+    });
     setConnectivitySnapshot(null);
     setBiometricSnapshot(null);
+    setCctvSnapshot(null);
     setRestoredConnectivityDraft(null);
     setRestoredBiometricDraft(null);
+    setRestoredCctvDraft(null);
     setResumedAt(null);
     setRestartArmed(false);
     setAffectedTicketNoInput("");
@@ -926,6 +983,7 @@ export default function RaiseIncidentForm({
       isSapCard1Ready &&
       (!isConnectivityType || connectivityTriage.isReadyToProceed) &&
       (!isBiometricType || biometricTriage.isReadyToProceed) &&
+      (!isCctvType || cctvTriage.isReadyToProceed) &&
       formData.priority.trim() &&
       formData.department.trim() &&
       formData.location.trim()
@@ -975,6 +1033,8 @@ export default function RaiseIncidentForm({
       connectivityReady: connectivityTriage.isReadyToProceed,
       isBiometricType,
       biometricReady: biometricTriage.isReadyToProceed,
+      isCctvType,
+      cctvReady: cctvTriage.isReadyToProceed,
       isCard2Unlocked,
       isCard3Unlocked,
     });
@@ -996,6 +1056,8 @@ export default function RaiseIncidentForm({
         connectivitySummaryLines: connectivityTriage.summaryLines,
         isBiometricType,
         biometricSummaryLines: biometricTriage.summaryLines,
+        isCctvType,
+        cctvSummaryLines: cctvTriage.summaryLines,
         affectedUserId: isAdmin && raiseFor === "other" && foundUser ? foundUser.id : undefined,
       }),
     );
@@ -1027,6 +1089,8 @@ export default function RaiseIncidentForm({
         connectivityReady: connectivityTriage.isReadyToProceed,
         isBiometricType,
         biometricReady: biometricTriage.isReadyToProceed,
+        isCctvType,
+        cctvReady: cctvTriage.isReadyToProceed,
         forOtherByAdmin: isAdmin && raiseFor === "other",
         affectedFound: Boolean(foundUser),
       }),
@@ -1047,6 +1111,8 @@ export default function RaiseIncidentForm({
       connectivityTriage.isReadyToProceed,
       isBiometricType,
       biometricTriage.isReadyToProceed,
+      isCctvType,
+      cctvTriage.isReadyToProceed,
       isAdmin,
       raiseFor,
       foundUser,
@@ -1437,6 +1503,22 @@ export default function RaiseIncidentForm({
                   {errors.biometricCheck && (
                     <p className="text-[0.75rem] font-semibold text-red-600 dark:text-red-400">
                       {errors.biometricCheck}
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {isCctvType && (
+                <div className="space-y-2">
+                  <CctvTroubleshooter
+                    onStateChange={handleCctvStateChange}
+                    initialDraft={restoredCctvDraft}
+                    draftVersion={draftVersion}
+                    onDraftChange={handleCctvDraftChange}
+                  />
+                  {errors.cctvCheck && (
+                    <p className="text-[0.75rem] font-semibold text-red-600 dark:text-red-400">
+                      {errors.cctvCheck}
                     </p>
                   )}
                 </div>

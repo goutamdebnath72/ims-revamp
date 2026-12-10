@@ -99,6 +99,18 @@ export interface BiometricDraftSnapshot {
   otpStep2: "" | "resolved" | "still_missing";
 }
 
+/** The answers of the CCTV self-check (lib/cctv-triage.ts), kept with the draft. */
+export interface CctvDraftSnapshot {
+  scope: "" | "all" | "some";
+  link: "" | "pc" | "tv";
+  services: {
+    dsp_com: "" | "open" | "not_open" | "not_applicable";
+    sap: "" | "open" | "not_open" | "not_applicable";
+    ilink: "" | "open" | "not_open" | "not_applicable";
+    internet: "" | "open" | "not_open" | "not_applicable";
+  };
+}
+
 export interface RaiseDraftSnapshot {
   raiseFor: "self" | "other";
   affectedTicketNoInput: string;
@@ -110,5 +122,6 @@ export interface RaiseDraftSnapshot {
   sapSingleConfirmed: boolean;
   connectivity?: ConnectivityDraftSnapshot | null;
   biometric?: BiometricDraftSnapshot | null;
+  cctv?: CctvDraftSnapshot | null;
   lastAnchor?: string | null;
 }
