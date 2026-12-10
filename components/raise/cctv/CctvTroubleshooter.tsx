@@ -7,13 +7,15 @@
 // The four PC rows are the shared ServiceChecks, the same as in the Network self-check.
 
 import * as React from "react";
-import { ArrowRight, Cable, Cctv, Info, Monitor, ShieldAlert, Tv, Unplug, Video, VideoOff } from "lucide-react";
+import { ArrowRight, Cable, Cctv, CircleHelp, Info, Monitor, ShieldAlert, Tv, Unplug, Video, VideoOff, Zap, ZapOff } from "lucide-react";
 import { Badge } from "@/components/ui";
+import { CctvSetupDiagram } from "@/components/cctv/CctvSetupDiagram";
+import { useMrsPax } from "@/components/cctv/useMrsPax";
 import { OutcomeGroup } from "@/components/raise/outcome";
 import { ServiceChecks } from "@/components/raise/connectivity/ServiceChecks";
 import { WindowsProxyGuideModal } from "@/components/raise/connectivity/WindowsProxyGuideModal";
 import type { CctvDraftSnapshot, ConnectivityTriageState } from "@/components/raise/types";
-import { cctvTriage, INITIAL_CCTV_ANSWERS, type CctvLink, type CctvScope, type CctvVerdict, type CctvViewer } from "@/lib/cctv-triage";
+import { cctvTriage, INITIAL_CCTV_ANSWERS, type CctvLink, type CctvPower, type CctvScope, type CctvVerdict, type CctvViewer } from "@/lib/cctv-triage";
 import { INITIAL_SERVICE_STATUS, SERVICES, tallyServices, type ServiceId, type ServiceStatus } from "@/lib/connectivity-services";
 import { cn } from "dsp-shared/cn";
 
@@ -29,6 +31,7 @@ const VERDICT_STYLE: Record<Exclude<CctvVerdict, "">, string> = {
   network: "border-sky-500/40 bg-sky-500/10 dark:border-sky-400/40",
   camera_or_cable: "border-violet-500/40 bg-violet-500/10 dark:border-violet-400/40",
   not_network: "border-violet-500/40 bg-violet-500/10 dark:border-violet-400/40",
+  power_cut: "border-amber-500/45 bg-amber-500/10 dark:border-amber-400/45",
   direct_screen: "border-amber-500/45 bg-amber-500/10 dark:border-amber-400/45",
   dvr_unreachable: "border-sky-500/40 bg-sky-500/10 dark:border-sky-400/40",
 };
@@ -54,13 +57,23 @@ export function CctvTroubleshooter({ onStateChange, initialDraft, draftVersion =
   const [link, setLink] = React.useState<CctvLink>(INITIAL_CCTV_ANSWERS.link);
   const [services, setServices] = React.useState(INITIAL_SERVICE_STATUS);
   const [viewer, setViewer] = React.useState<CctvViewer>(INITIAL_CCTV_ANSWERS.viewer);
+  const [power, setPower] = React.useState<CctvPower>(INITIAL_CCTV_ANSWERS.power);
+  // the MRS department's PAX numbers are fetched only when the person says there is load shedding at the DVR's place
+  const mrsPax = useMrsPax(power === "cut");
   const [proxyModalOpen, setProxyModalOpen] = React.useState(false);
 
-  const triage = React.useMemo(() => cctvTriage({ scope, link, services, viewer }), [scope, link, services, viewer]);
+  const triage = React.useMemo(() => cctvTriage({ scope, link, services, viewer, power }, { mrsPax }), [scope, link, services, viewer, power, mrsPax]);
 
   // pressing the chosen answer again clears it; changing an earlier answer clears the later ones, so an old answer never decides a new question
   const chooseScope = (next: CctvScope) => {
     setScope((cur) => (cur === next ? "" : next));
+    setPower("");
+    setLink("");
+    setServices(INITIAL_SERVICE_STATUS);
+    setViewer("");
+  };
+  const choosePower = (next: CctvPower) => {
+    setPower((cur) => (cur === next ? "" : next));
     setLink("");
     setServices(INITIAL_SERVICE_STATUS);
     setViewer("");
@@ -109,30 +122,32 @@ export function CctvTroubleshooter({ onStateChange, initialDraft, draftVersion =
       link: initialDraft.link === "tv" ? "screen" : (initialDraft.link ?? ""),
       services: initialDraft.services ?? INITIAL_SERVICE_STATUS,
       viewer: initialDraft.viewer ?? "",
+      power: initialDraft.power ?? "",
     };
     lastSnapshotJsonRef.current = JSON.stringify(restored);
     setScope(restored.scope);
     setLink(restored.link);
     setServices(restored.services);
     setViewer(restored.viewer ?? "");
+    setPower(restored.power ?? "");
   }, [initialDraft, draftVersion]);
 
   // the viewer question comes only when the PC's four checks are all answered and none failed
   const pcTally = tallyServices(services);
-  const askViewer = scope === "all" && link === "pc" && pcTally.allAnswered && pcTally.failing.length === 0;
+  const askViewer = scope === "all" && (power === "on" || power === "unknown") && link === "pc" && pcTally.allAnswered && pcTally.failing.length === 0;
 
   const activeAnchor =
-    scope === "" ? "raise-anchor-cctv-scope" : scope === "all" && link === "" ? "raise-anchor-cctv-link" : scope === "all" && link === "pc" ? (askViewer ? "raise-anchor-cctv-viewer" : "raise-anchor-cctv-services") : "raise-anchor-cctv-result";
+    scope === "" ? "raise-anchor-cctv-scope" : scope === "all" && power === "" ? "raise-anchor-cctv-power" : scope === "all" && power !== "cut" && link === "" ? "raise-anchor-cctv-link" : scope === "all" && link === "pc" ? (askViewer ? "raise-anchor-cctv-viewer" : "raise-anchor-cctv-services") : "raise-anchor-cctv-result";
 
   // hand the answers to the form to be saved with the draft
   React.useEffect(() => {
     if (!onDraftChange) return;
-    const snapshot: CctvDraftSnapshot = { scope, link, services, viewer };
+    const snapshot: CctvDraftSnapshot = { scope, link, services, viewer, power };
     const serialized = JSON.stringify(snapshot);
     if (serialized === lastSnapshotJsonRef.current) return;
     lastSnapshotJsonRef.current = serialized;
     onDraftChange(snapshot, activeAnchor);
-  }, [scope, link, services, viewer, activeAnchor, onDraftChange]);
+  }, [scope, link, services, viewer, power, activeAnchor, onDraftChange]);
 
   return (
     <div className="space-y-4 rounded-2xl border border-sky-500/25 bg-sky-500/[0.06] p-4 dark:border-sky-400/25 dark:bg-sky-950/35">
@@ -143,8 +158,9 @@ export function CctvTroubleshooter({ onStateChange, initialDraft, draftVersion =
           <Badge tone="info">Co-operation Solicited</Badge>
         </div>
         <p className="mt-1 max-w-2xl text-[0.75rem] leading-relaxed text-ink-soft">
-          A camera view can be lost in the <strong>network</strong> that carries it to a PC, or in the <strong>DVR, the cameras or their cables</strong>. A few quick answers tell us which team should come, so the right people reach you first.
+          A camera view can be lost for want of <strong>power</strong> at the DVR, in the <strong>network</strong> that carries it to a PC, or in the <strong>DVR, the cameras or their cables</strong>. A few quick answers tell us which team should come, so the right people reach you first.
         </p>
+        <CctvSetupDiagram className="mt-3" />
       </div>
 
       <div id="raise-anchor-cctv-scope">
@@ -158,9 +174,25 @@ export function CctvTroubleshooter({ onStateChange, initialDraft, draftVersion =
       </div>
 
       {scope === "all" && (
+        <div id="raise-anchor-cctv-power">
+          <p className="text-[0.8125rem] font-bold text-ink">
+            2. Is there load shedding (a power cut) at the place where the DVR is? <span className="text-red-500">*</span>
+          </p>
+          <p className="mt-0.5 text-[0.75rem] leading-relaxed text-ink-soft">
+            The DVR is often far from where you watch, and a power cut there is the commonest reason every view is gone. Please ask the people at that place, or check with their PAX.
+          </p>
+          <OutcomeGroup value={power} className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
+            <Choice chosen={power === "cut"} onClick={() => choosePower("cut")} icon={<ZapOff className="size-4" />} title="Yes, power is off" note="Load shedding / no power at the DVR's place." />
+            <Choice chosen={power === "on"} onClick={() => choosePower("on")} icon={<Zap className="size-4" />} title="No, power is on" note="The DVR's place has power." />
+            <Choice chosen={power === "unknown"} onClick={() => choosePower("unknown")} icon={<CircleHelp className="size-4" />} title="Could not find out" note="Nobody there could be reached." />
+          </OutcomeGroup>
+        </div>
+      )}
+
+      {scope === "all" && (power === "on" || power === "unknown") && (
         <div id="raise-anchor-cctv-link">
           <p className="text-[0.8125rem] font-bold text-ink">
-            2. How are the camera views seen here? <span className="text-red-500">*</span>
+            3. How are the camera views seen here? <span className="text-red-500">*</span>
           </p>
           <OutcomeGroup value={link} className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
             <Choice chosen={link === "pc"} onClick={() => chooseLink("pc")} icon={<Monitor className="size-4" />} title="On a PC" note="Opened through the viewer software or a browser, over the network." />
@@ -169,10 +201,10 @@ export function CctvTroubleshooter({ onStateChange, initialDraft, draftVersion =
         </div>
       )}
 
-      {scope === "all" && link === "pc" && (
+      {scope === "all" && (power === "on" || power === "unknown") && link === "pc" && (
         <div id="raise-anchor-cctv-services">
           <p className="text-[0.8125rem] font-bold text-ink">
-            3. On that PC, check the items below: <span className="text-red-500">*</span>
+            4. On that PC, check the items below: <span className="text-red-500">*</span>
           </p>
           <p className="mt-0.5 text-[0.75rem] leading-relaxed text-ink-soft">
             They all come through the same DSP network as the camera views. <code>www.dsp.com</code>, <code>SAP</code> &amp; <code>iLink</code> work inside DSP Intranet even without Internet. <code>sail.in</code> &amp; <code>Google</code> work only when Internet &amp; Windows Proxy are set.
@@ -184,7 +216,7 @@ export function CctvTroubleshooter({ onStateChange, initialDraft, draftVersion =
       {askViewer && (
         <div id="raise-anchor-cctv-viewer">
           <p className="text-[0.8125rem] font-bold text-ink">
-            4. What does the camera viewer on that PC show? <span className="text-red-500">*</span>
+            5. What does the camera viewer on that PC show? <span className="text-red-500">*</span>
           </p>
           <OutcomeGroup value={viewer} className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
             <Choice chosen={viewer === "no_connect"} onClick={() => chooseViewer("no_connect")} icon={<Unplug className="size-4" />} title="It cannot connect to the DVR" note="Offline, device not found, or a connection error." />
@@ -200,6 +232,14 @@ export function CctvTroubleshooter({ onStateChange, initialDraft, draftVersion =
             <div className="space-y-1.5 text-[0.8125rem] leading-relaxed text-ink">
               <p className="font-bold">{triage.headline}</p>
               <p className="text-ink-soft">{triage.advice}</p>
+              {triage.verdict === "power_cut" && mrsPax.length > 0 && (
+                <p className="flex flex-wrap items-center gap-2 pt-0.5 text-[0.8125rem] font-bold">
+                  MRS PAX:
+                  {mrsPax.map((n) => (
+                    <span key={n} className="rounded-lg bg-amber-500/25 px-2.5 py-0.5 font-mono text-[0.9375rem] text-amber-900 ring-1 ring-amber-500/50 dark:text-amber-200">{n}</span>
+                  ))}
+                </p>
+              )}
               <p className="flex flex-wrap items-center gap-2 pt-0.5 text-[0.75rem] font-semibold">
                 <Cable className="size-4 shrink-0" />
                 Looked at first by: <Badge tone="info">{triage.team}</Badge>

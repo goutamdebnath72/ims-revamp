@@ -6,6 +6,7 @@
 import { paxForPlace, type PaxDirectoryRow } from "dsp-shared/paxMatch";
 import { getPaxDirectory } from "./db";
 import { getIntranetDepartments } from "./intranetDepartments";
+import { mrsPaxNumbers } from "./mrs-pax";
 
 export const PAX_DIRECTORY_TTL_MS = 60_000;
 
@@ -27,6 +28,20 @@ export async function directoryPaxFor(departmentCode: number | null | undefined,
   try {
     const { rows, names } = await loadDirectory();
     return paxForPlace(rows, names.get(departmentCode) ?? "", text);
+  } catch (err) {
+    if (!warned) {
+      warned = true;
+      console.warn("[PAX DIRECTORY] reading skipped (run sql/postgres/09_pax_directory_read.sql if the door is missing):", err instanceof Error ? err.message : err);
+    }
+    return [];
+  }
+}
+
+/** The PAX numbers of the MRS department (lib/mrs-pax.ts), for the CCTV self-check's "no power at the DVR" advice. Empty when the directory has none or cannot be read: the advice then names the MRS department without a number. */
+export async function mrsPax(): Promise<string[]> {
+  try {
+    const { rows } = await loadDirectory();
+    return mrsPaxNumbers(rows);
   } catch (err) {
     if (!warned) {
       warned = true;

@@ -111,6 +111,7 @@ export interface CctvDraftSnapshot {
     internet: "" | "open" | "not_open" | "not_applicable";
   };
   viewer?: "" | "no_connect" | "no_picture";
+  power?: "" | "cut" | "on" | "unknown";
 }
 
 export interface RaiseDraftSnapshot {

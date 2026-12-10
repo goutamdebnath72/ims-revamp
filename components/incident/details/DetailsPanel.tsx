@@ -3,10 +3,12 @@
 // components/incident/details/DetailsPanel.tsx
 // EVERYTHING KNOWN ABOUT THE INCIDENT, in four short cards: classification, the requestor, system and location, and the description. Facts sit in an auto-fitting grid (as many columns as the width holds, 10 rem each at least), so the panel is as good in a narrow side column as in a wide page. Empty facts are left out.
 import * as React from "react";
-import { FileText, MapPin, Tag, UserRound, UsersRound } from "lucide-react";
+import { Cctv, FileText, MapPin, Tag, UserRound, UsersRound } from "lucide-react";
 import { affectedTicketOf } from "@/lib/on-behalf";
 import type { IncidentDTO } from "@/lib/types";
 import { Button } from "@/components/ui";
+import { CctvSetupDiagram } from "@/components/cctv/CctvSetupDiagram";
+import { isCctvIncidentType } from "@/components/raise/constants";
 import { when } from "@/components/search/results/shared";
 import { PriorityMark } from "../PriorityMark";
 import { StatusBadge } from "../StatusBadge";
@@ -96,6 +98,14 @@ export function DetailsPanel({ incident, onOpenDescription }: { incident: Incide
         <p className={`whitespace-pre-wrap break-words text-sm leading-relaxed text-ink ${isLong ? "line-clamp-6" : ""}`}>{description || "N/A"}</p>
         {isLong && <Button variant="ghost" size="sm" onClick={onOpenDescription} className="-ml-2 mt-2">Read the full description</Button>}
       </section>
+
+      {/* a CCTV incident: the same setup diagram as on the Raise page, for whoever handles it (administrator, super administrator, Telecom) */}
+      {isCctvIncidentType(incident.incidentType?.name) && (
+        <section className="tile rounded-2xl p-4 sm:p-5">
+          <CardTitle icon={<Cctv />}>CCTV setup diagram</CardTitle>
+          <CctvSetupDiagram />
+        </section>
+      )}
     </div>
   );
 }
