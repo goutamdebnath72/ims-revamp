@@ -75,6 +75,7 @@ import type {
 } from "@/components/raise/types";
 import { Badge, Button, Input, Select, SuggestInput, TicketNoInput, Textarea } from "@/components/ui";
 import { cn } from "dsp-shared/cn";
+import SlideSwitch from "dsp-shared/SlideSwitch";
 import { jsonFetcher } from "@/lib/fetcher";
 import type { SaveFailure, SaveState } from "@/lib/resumeCopy";
 import { citName } from "dsp-shared/citName";
@@ -1210,41 +1211,22 @@ export default function RaiseIncidentForm({
                   {isCard1Valid ? "Complete" : "Step 1 Active"}
                 </Badge>
                 {isAdmin && (
-                  <div
-                    role="group"
-                    aria-label="Raise incident scope"
-                    className="inline-grid grid-cols-2 rounded-full border border-sky-500/20 bg-white/75 p-1 dark:border-sky-400/20 dark:bg-white/[0.04]"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => setRaiseFor("self")}
-                      className={cn(
-                        "inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-[0.75rem] font-bold transition",
-                        raiseFor === "self"
-                          ? "bg-gradient-to-r from-primary-500 to-primary-700 text-white shadow-sm"
-                          : "text-ink-soft hover:text-ink"
-                      )}
-                    >
-                      <UserCheck className="size-3.5" />
-                      For Myself
-                    </button>
-                    <button
-                      type="button"
-                      disabled={Boolean(
-                        isSapIncidentType && sapUserMode !== "multi"
-                      )}
-                      onClick={() => setRaiseFor("other")}
-                      className={cn(
-                        "inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-[0.75rem] font-bold transition disabled:cursor-not-allowed disabled:opacity-45",
-                        raiseFor === "other"
-                          ? "bg-gradient-to-r from-primary-500 to-primary-700 text-white shadow-sm"
-                          : "text-ink-soft hover:text-ink"
-                      )}
-                    >
-                      <UserPlus className="size-3.5" />
-                      Another User
-                    </button>
-                  </div>
+                  <SlideSwitch<"self" | "other">
+                    ariaLabel="Raise incident scope"
+                    tone="amber"
+                    size="sm"
+                    value={raiseFor}
+                    onChange={setRaiseFor}
+                    options={[
+                      { value: "self", label: "For Myself", icon: <UserCheck className="size-3.5" /> },
+                      {
+                        value: "other",
+                        label: "Another User",
+                        icon: <UserPlus className="size-3.5" />,
+                        disabled: Boolean(isSapIncidentType && sapUserMode !== "multi"),
+                      },
+                    ]}
+                  />
                 )}
               </div>
             </div>

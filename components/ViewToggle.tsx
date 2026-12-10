@@ -1,10 +1,12 @@
 // components/ViewToggle.tsx
+// The dashboard's General / System switch. The sliding pill itself is dsp-shared/SlideSwitch (shared with the Raise form); this file only says what the two choices are and the tooltip of the System one.
 "use client";
 
 import * as React from "react";
 import { Cpu } from "lucide-react";
 import { SYSTEM_INCIDENT_TYPES } from "@/lib/constants";
 import { cn } from "dsp-shared/cn";
+import SlideSwitch from "dsp-shared/SlideSwitch";
 import { Tooltip } from "@/components/ui";
 
 export interface ViewToggleProps {
@@ -78,44 +80,28 @@ export default function ViewToggle({ selectedView, onChange }: ViewToggleProps) 
   );
 
   return (
-    <div className="relative inline-grid grid-cols-2 rounded-full border border-sky-500/25 bg-white/85 p-1 shadow-[0_1px_0_rgb(255_255_255/0.85)_inset,0_0.35rem_1rem_-0.4rem_rgb(3_105_161/0.18)] backdrop-blur-xl dark:border-sky-400/25 dark:bg-gradient-to-r dark:from-sky-950/75 dark:via-[#0d2236]/90 dark:to-[#071522]/95 dark:shadow-[0_1px_0_rgb(255_255_255/0.12)_inset,0_0.5rem_1.25rem_-0.4rem_rgb(0_0_0/0.6)]">
-      <span
-        aria-hidden
-        className={cn(
-          "pointer-events-none absolute bottom-1 top-1 w-[calc(50%-0.25rem)] rounded-full bg-gradient-to-br from-primary-500 to-primary-700 shadow-sm transition-transform duration-300 ease-out",
-          isGeneral ? "left-1 translate-x-0" : "left-1 translate-x-full"
-        )}
-      />
-
-      <button
-        type="button"
-        onClick={() => onChange("general")}
-        className={cn(
-          "relative z-10 cursor-pointer rounded-full px-4 py-1.5 text-xs font-semibold transition-colors sm:px-5 sm:text-sm",
-          isGeneral ? "text-white" : "text-ink-soft hover:text-ink"
-        )}
-      >
-        General View
-      </button>
-
-      <Tooltip
-        content={systemTooltipContent}
-        side="bottom"
-        sideOffset={10}
-        className="w-[29rem] max-w-[calc(100vw-2rem)] rounded-[1.5rem] border border-sky-500/25 bg-gradient-to-br from-sky-50/95 via-white/95 to-white/95 p-0 text-ink backdrop-blur-xl shadow-[0_1px_0_rgb(255_255_255/0.9)_inset,0_1.35rem_3rem_-0.75rem_rgb(3_105_161/0.25)] dark:border-sky-400/30 dark:bg-gradient-to-br dark:from-sky-950/90 dark:via-[#0b1f33]/95 dark:to-[#071420]/98 dark:text-ink dark:shadow-[0_1px_0_rgb(255_255_255/0.14)_inset,0_1.5rem_3.25rem_-0.75rem_rgb(0_0_0/0.85)]"
-        arrowClassName="fill-sky-50 dark:fill-[#0d2236]"
-      >
-        <button
-          type="button"
-          onClick={() => onChange("system")}
-          className={cn(
-            "relative z-10 cursor-pointer rounded-full px-4 py-1.5 text-xs font-semibold transition-colors sm:px-5 sm:text-sm",
-            !isGeneral ? "text-white" : "text-ink-soft hover:text-ink"
-          )}
-        >
-          System View
-        </button>
-      </Tooltip>
-    </div>
+    <SlideSwitch<"general" | "system">
+      ariaLabel="Dashboard view"
+      value={isGeneral ? "general" : "system"}
+      onChange={onChange}
+      options={[
+        { value: "general", label: "General View" },
+        {
+          value: "system",
+          label: "System View",
+          wrap: (button) => (
+            <Tooltip
+              content={systemTooltipContent}
+              side="bottom"
+              sideOffset={10}
+              className="w-[29rem] max-w-[calc(100vw-2rem)] rounded-[1.5rem] border border-sky-500/25 bg-gradient-to-br from-sky-50/95 via-white/95 to-white/95 p-0 text-ink backdrop-blur-xl shadow-[0_1px_0_rgb(255_255_255/0.9)_inset,0_1.35rem_3rem_-0.75rem_rgb(3_105_161/0.25)] dark:border-sky-400/30 dark:bg-gradient-to-br dark:from-sky-950/90 dark:via-[#0b1f33]/95 dark:to-[#071420]/98 dark:text-ink dark:shadow-[0_1px_0_rgb(255_255_255/0.14)_inset,0_1.5rem_3.25rem_-0.75rem_rgb(0_0_0/0.85)]"
+              arrowClassName="fill-sky-50 dark:fill-[#0d2236]"
+            >
+              {button}
+            </Tooltip>
+          ),
+        },
+      ]}
+    />
   );
 }
