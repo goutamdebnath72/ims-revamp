@@ -81,6 +81,9 @@ export interface ConnectivityDraftSnapshot {
   afterRestartOutcome: "" | "resolved" | "partial" | "still_down";
   lanLightsOutcome: "" | "off" | "blinking_ok";
   tenMinWaitOutcome: "" | "resolved" | "still_down";
+  /** The modem and the power at the network switch's place (lib/connectivity-power.ts); a draft saved before they existed has neither. */
+  modemOutcome?: "" | "none" | "fixed" | "not_fixed";
+  switchPower?: "" | "cut" | "on" | "unknown";
 }
 
 export interface BiometricDraftSnapshot {

@@ -26,16 +26,17 @@
 // The result is a verdict line and a short log, added to the incident's description (like the other self-checks), so the administrator sees at once where to send it. Nothing here moves the incident by itself: the administrator refers it to Telecom with the usual button.
 
 import { INITIAL_SERVICE_STATUS, SERVICES, serviceLabel, tallyServices, type ServiceStatuses } from "./connectivity-services";
+import { modemLine, paxText, switchPowerCutAdvice, switchPowerCutResult, switchPowerLine, type ModemAnswer, type PowerAnswer } from "./connectivity-power";
 
 export type CctvScope = "" | "all" | "some";
 /** How the camera views are seen: "pc" = viewer software / browser over the network; "screen" = a TV or monitor plugged into the DVR. */
 export type CctvLink = "" | "pc" | "screen";
 /** What the viewer on the PC shows when the PC's own network is fine. */
 export type CctvViewer = "" | "no_connect" | "no_picture";
-/** Load shedding (a power cut) at a place: "cut" = yes; "on" = no, the power is on there; "unknown" = the person could not find out. Used for the DVR's place and for the network switch's place. */
-export type CctvPower = "" | "cut" | "on" | "unknown";
-/** The PC's connection and its modem: "none" = no modem; "fixed" = a modem, restarted, and everything opens now; "not_fixed" = a modem, restarted, and something still does not open. */
-export type CctvModem = "" | "none" | "fixed" | "not_fixed";
+/** Load shedding (a power cut) at a place (lib/connectivity-power.ts): the DVR's place, and the network switch's place. */
+export type CctvPower = PowerAnswer;
+/** The PC's connection and its modem (lib/connectivity-power.ts). */
+export type CctvModem = ModemAnswer;
 
 export interface CctvAnswers {
   scope: CctvScope;
@@ -103,12 +104,6 @@ export function cctvVerdict(a: CctvAnswers): CctvVerdict {
   return cctvTriage(a).verdict;
 }
 
-/** "PAX 42222 / 41694", or where to find the number when none could be read. */
-function paxText(mrsPax: readonly string[] | undefined): string {
-  const numbers = (mrsPax ?? []).filter(Boolean);
-  return numbers.length ? `PAX ${numbers.join(" / ")}` : "their PAX number (it is in the PAX directory)";
-}
-
 export function cctvTriage(a: CctvAnswers, ctx: CctvContext = {}): CctvTriage {
   if (a.scope === "some") {
     return {
@@ -167,11 +162,8 @@ export function cctvTriage(a: CctvAnswers, ctx: CctvContext = {}): CctvTriage {
   if (failing) {
     // 5. the modem
     if (a.modem === "") return NOTHING;
-    if (a.modem === "none") steps.push("Modem: The PC's connection does not go through a modem.");
-    else {
-      modemTried = true;
-      steps.push(a.modem === "fixed" ? "Modem: The PC's connection goes through a modem; it was restarted and everything opens now." : "Modem: The PC's connection goes through a modem; it was restarted and something still does not open.");
-    }
+    modemTried = a.modem !== "none";
+    steps.push(modemLine(a.modem, "services"));
     pcNetworkFine = a.modem === "fixed";
   } else {
     if (!t.allAnswered) return NOTHING;
@@ -198,19 +190,17 @@ export function cctvTriage(a: CctvAnswers, ctx: CctvContext = {}): CctvTriage {
   // 7. a network fault is suspected: power at the network switch's place
   if (a.switchPower === "") return NOTHING;
   const whose = pcNetworkFine ? "the DVR's area" : "this PC's area";
+  steps.push(switchPowerLine(whose, a.switchPower));
   if (a.switchPower === "cut") {
-    const pax = paxText(ctx.mrsPax);
-    steps.push(`Power At The Network Switch's Place (${whose}): LOAD SHEDDING / power cut there.`);
     return {
       ready: true,
       verdict: "switch_power_cut",
       team: "MRS department",
       headline: "With load shedding where the network switch is, the network cannot work.",
-      advice: `The network switch that serves ${whose} has no power, so the connection is lost there. Please contact the MRS department on ${pax} and ask them to restore the power. The network returns by itself when the power is back; look at the views again then. If it does not return, raise this incident and the C&IT network team will visit.`,
-      summaryLines: logOf(steps, `RESULT: No power at the network switch of ${whose}, so the network is down there. User advised to contact MRS (${pax}) to restore the power. If the network does not return after the power is back, C&IT network team to visit.`),
+      advice: switchPowerCutAdvice(whose, ctx.mrsPax),
+      summaryLines: logOf(steps, switchPowerCutResult(whose, ctx.mrsPax)),
     };
   }
-  steps.push(a.switchPower === "on" ? `Power At The Network Switch's Place (${whose}): No load shedding / power cut there.` : `Power At The Network Switch's Place (${whose}): The person could not find out whether there is load shedding (worth asking MRS).`);
   if (pcNetworkFine) {
     return {
       ready: true,

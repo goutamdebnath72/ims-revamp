@@ -21,6 +21,9 @@ import { WindowsProxyGuideModal } from "@/components/raise/connectivity/WindowsP
 import { PROXY_TRIGGER_CLASS, ServiceChecks } from "@/components/raise/connectivity/ServiceChecks";
 import { INITIAL_SERVICE_STATUS, SERVICES, type ServiceId, type ServiceStatus } from "@/lib/connectivity-services";
 import { SapIlinkClientChecks } from "@/components/raise/connectivity/SapIlinkClientChecks";
+import { ModemQuestion, MrsPaxChips, SwitchPowerQuestion } from "@/components/raise/connectivity/PowerQuestions";
+import { useMrsPax } from "@/components/raise/connectivity/useMrsPax";
+import { modemLine, switchPowerCutAdvice, switchPowerCutResult, switchPowerLine, type ModemAnswer, type PowerAnswer } from "@/lib/connectivity-power";
 import { ResumeAssurance } from "@/components/raise/resume/ResumeAssurance";
 import { ResumeHint } from "@/components/raise/resume/ResumeHint";
 import { isConnectivityIncidentType } from "@/components/raise/constants";
@@ -113,6 +116,10 @@ export function NetworkTroubleshooter({
   const [tenMinWaitOutcome, setTenMinWaitOutcome] = React.useState<
     "" | "resolved" | "still_down"
   >("");
+  // The two power checks of a total outage (lib/connectivity-power.ts): a modem that hangs, and no power at the network switch's place.
+  const [modemOutcome, setModemOutcome] = React.useState<ModemAnswer>("");
+  const [switchPower, setSwitchPower] = React.useState<PowerAnswer>("");
+  const mrsPax = useMrsPax(switchPower === "cut");
 
   const setOneServiceStatus = (id: ServiceId, next: ServiceStatus) => {
     const resolvedNext = serviceStatus[id] === next ? "" : next;
@@ -136,6 +143,8 @@ export function NetworkTroubleshooter({
     setAfterRestartOutcome("");
     setLanLightsOutcome("");
     setTenMinWaitOutcome("");
+    setModemOutcome("");
+    setSwitchPower("");
   };
 
   const markRemainingNotApplicable = () => {
@@ -205,9 +214,11 @@ export function NetworkTroubleshooter({
 
   const recommendedTypeName = React.useMemo(() => {
     const currentLower = selectedIncidentType.trim().toLowerCase();
+    // a total outage is a Network matter once the power is ruled out (no power at the switch is MRS's to put right, not a network fault)
     if (
       outageScope === "total" &&
-      (lanLightsOutcome === "off" || tenMinWaitOutcome === "still_down")
+      ((lanLightsOutcome === "off" && (switchPower === "on" || switchPower === "unknown")) ||
+        tenMinWaitOutcome === "still_down")
     ) {
       if (currentLower === "network") return null;
       return findMatchingTypeName(availableIncidentTypes, (l) => l === "network");
@@ -244,8 +255,12 @@ export function NetworkTroubleshooter({
     lanLightsOutcome,
     outageScope,
     selectedIncidentType,
+    switchPower,
     tenMinWaitOutcome,
   ]);
+
+  // after the PC restart the modem is asked; the LAN lights follow only when the modem is no cure
+  const modemDone = modemOutcome === "none" || modemOutcome === "not_fixed";
 
   const sapSubCheckComplete =
     !failingServices.includes("sap") ||
@@ -335,6 +350,7 @@ export function NetworkTroubleshooter({
       sapPatchOutcome === "resolved" ||
       sapRestartOutcome === "resolved" ||
       afterRestartOutcome === "resolved" ||
+      modemOutcome === "fixed" ||
       tenMinWaitOutcome === "resolved"
     ) {
       nextState = {
@@ -423,34 +439,40 @@ export function NetworkTroubleshooter({
         resolvedByUser: false,
         summaryLines: sequentialSteps,
       };
-    } else if (outageScope === "total" && afterRestartOutcome === "still_down") {
+    } else if (outageScope === "total" && afterRestartOutcome === "still_down" && modemDone) {
       const naLabels = notApplicableServices.map((s) => s.label);
-      const step1Line = `1. PC Services Checked: Does Not Open: ${failingLabels.join(", ")}${naLabels.length > 0 ? ` | Not Installed / Proxy N/A: ${naLabels.join(", ")}` : ""}`;
-      if (lanLightsOutcome === "off") {
+      const steps: string[] = [
+        `PC Services Checked: Does Not Open: ${failingLabels.join(", ")}${naLabels.length > 0 ? ` | Not Installed / Proxy N/A: ${naLabels.join(", ")}` : ""}`,
+        "PC Restart & 30s Wait: Performed — no service restored after reboot.",
+        modemLine(modemOutcome as Exclude<ModemAnswer, "">, "network"),
+      ];
+      const log = (result?: string) => [
+        "=== Guided Connectivity Self-Check (Sequential Log) ===",
+        ...steps.map((line, i) => `${i + 1}. ${line}`),
+        ...(result ? [result] : []),
+      ];
+      if (lanLightsOutcome === "off" && switchPower !== "") {
+        steps.push("Rear LAN Port LEDs: OFF / not glowing (no link signal reaches the PC).");
+        steps.push(switchPowerLine("this PC's area", switchPower));
         nextState = {
           isReadyToProceed: true,
           resolvedByUser: false,
-          summaryLines: [
-            "=== Guided Connectivity Self-Check (Sequential Log) ===",
-            step1Line,
-            "2. PC Restart & 30s Wait: Performed — no service restored after reboot.",
-            "3. Rear LAN Port LEDs: OFF / not glowing (physical link issue — forward to Network Team).",
-          ],
+          summaryLines: log(
+            switchPower === "cut"
+              ? switchPowerCutResult("this PC's area", mrsPax)
+              : "RESULT: Physical link issue (LAN port LEDs off, the switch's place has power or it is not known) — forward to Network Team."
+          ),
         };
       } else if (
         lanLightsOutcome === "blinking_ok" &&
         tenMinWaitOutcome === "still_down"
       ) {
+        steps.push("Rear LAN Port LEDs: Confirmed one light fixed and the other blinking (usually Amber blinking, Green fixed) - glowing properly.");
+        steps.push("10-Min Wait & Second Restart: Performed — still offline (C&IT Console PAX 42046 notified; forward to Network Team).");
         nextState = {
           isReadyToProceed: true,
           resolvedByUser: false,
-          summaryLines: [
-            "=== Guided Connectivity Self-Check (Sequential Log) ===",
-            step1Line,
-            "2. PC Restart & 30s Wait: Performed — no service restored after reboot.",
-            "3. Rear LAN Port LEDs: Confirmed one light fixed and the other blinking (usually Amber blinking, Green fixed) - glowing properly.",
-            "4. 10-Min Wait & Second Restart: Performed — still offline (C&IT Console PAX 42046 notified; forward to Network Team).",
-          ],
+          summaryLines: log(),
         };
       }
     }
@@ -466,7 +488,10 @@ export function NetworkTroubleshooter({
     failingServices,
     ilinkShortcutPresent,
     lanLightsOutcome,
+    modemDone,
+    modemOutcome,
     mode,
+    mrsPax,
     notApplicableServices,
     onStateChange,
     openServices,
@@ -481,6 +506,7 @@ export function NetworkTroubleshooter({
     sapShortcutPresent,
     skipConfirmed,
     skipNote,
+    switchPower,
     tenMinWaitOutcome,
   ]);
 
@@ -509,6 +535,8 @@ export function NetworkTroubleshooter({
       afterRestartOutcome: initialDraft.afterRestartOutcome ?? "",
       lanLightsOutcome: initialDraft.lanLightsOutcome ?? "",
       tenMinWaitOutcome: initialDraft.tenMinWaitOutcome ?? "",
+      modemOutcome: initialDraft.modemOutcome ?? "",
+      switchPower: initialDraft.switchPower ?? "",
     };
 
     lastSnapshotJsonRef.current = JSON.stringify(restoredSnapshot);
@@ -528,12 +556,16 @@ export function NetworkTroubleshooter({
     setAfterRestartOutcome(restoredSnapshot.afterRestartOutcome);
     setLanLightsOutcome(restoredSnapshot.lanLightsOutcome);
     setTenMinWaitOutcome(restoredSnapshot.tenMinWaitOutcome);
+    setModemOutcome(restoredSnapshot.modemOutcome ?? "");
+    setSwitchPower(restoredSnapshot.switchPower ?? "");
   }, [initialDraft, draftVersion]);
 
   const activeAnchor = React.useMemo(() => {
     if (outageScope === "total") {
       if (afterRestartOutcome === "still_down") {
+        if (!modemDone) return "raise-anchor-modem-check";
         if (lanLightsOutcome === "blinking_ok") return "raise-anchor-10min-wait";
+        if (lanLightsOutcome === "off") return "raise-anchor-switch-power";
         return "raise-anchor-lan-lights";
       }
       return "raise-anchor-total-outage-restart";
@@ -552,6 +584,7 @@ export function NetworkTroubleshooter({
     afterRestartOutcome,
     failingServices,
     lanLightsOutcome,
+    modemDone,
     outageScope,
     sapLogonEntriesStatus,
     sapShortcutPresent,
@@ -576,6 +609,8 @@ export function NetworkTroubleshooter({
       afterRestartOutcome,
       lanLightsOutcome,
       tenMinWaitOutcome,
+      modemOutcome,
+      switchPower,
     };
     const serialized = JSON.stringify(snapshot);
     if (serialized === lastSnapshotJsonRef.current) return;
@@ -588,6 +623,7 @@ export function NetworkTroubleshooter({
     ilinkShortcutPresent,
     lanLightsOutcome,
     mode,
+    modemOutcome,
     onDraftChange,
     partialOutcome,
     restartedBeforePartial,
@@ -599,6 +635,7 @@ export function NetworkTroubleshooter({
     serviceStatus,
     skipConfirmed,
     skipNote,
+    switchPower,
     tenMinWaitOutcome,
   ]);
 
@@ -608,6 +645,7 @@ export function NetworkTroubleshooter({
       sapPatchOutcome === "resolved" ||
       sapRestartOutcome === "resolved" ||
       afterRestartOutcome === "resolved" ||
+      modemOutcome === "fixed" ||
       tenMinWaitOutcome === "resolved");
 
   return (
@@ -949,7 +987,7 @@ export function NetworkTroubleshooter({
             </div>
           )}
 
-          {/* Total Outage Branch: Step 2 (Restart + 30s) -> Step 3 (LAN Port Lights) -> Step 4 (10 Min Wait) */}
+          {/* Total Outage Branch: Step 2 (Restart + 30s) -> Step 3 (Modem) -> Step 4 (LAN Port Lights) -> Step 5 (power at the switch's place when the lights are dead, or the 10 Min Wait when they glow) */}
           {outageScope === "total" && !isResolvedByUser && (
             <div className="space-y-4">
               <div
@@ -983,7 +1021,11 @@ export function NetworkTroubleshooter({
                 <OutcomeGroup value={afterRestartOutcome} className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
                   <button
                     type="button"
-                    onClick={() => setAfterRestartOutcome("resolved")}
+                    onClick={() => {
+                      setAfterRestartOutcome("resolved");
+                      setModemOutcome("");
+                      setSwitchPower("");
+                    }}
                     className={cn(
                       "press cursor-pointer rounded-xl border px-3 py-2 text-left text-[0.75rem] font-bold transition",
                       afterRestartOutcome === "resolved"
@@ -1001,6 +1043,8 @@ export function NetworkTroubleshooter({
                       setForcedPartialFromRestart(true);
                       setLanLightsOutcome("");
                       setTenMinWaitOutcome("");
+                      setModemOutcome("");
+                      setSwitchPower("");
                     }}
                     className="press cursor-pointer rounded-xl border border-line bg-white/80 px-3 py-2 text-left text-[0.75rem] font-bold text-ink-soft transition hover:text-ink dark:bg-white/[0.04]"
                   >
@@ -1011,6 +1055,8 @@ export function NetworkTroubleshooter({
                     onClick={() => {
                       setAfterRestartOutcome("still_down");
                       setRestartedBeforePartial(false);
+                      setModemOutcome("");
+                      setSwitchPower("");
                     }}
                     className={cn(
                       "press cursor-pointer rounded-xl border px-3 py-2 text-left text-[0.75rem] font-bold transition",
@@ -1025,12 +1071,29 @@ export function NetworkTroubleshooter({
               </div>
 
               {afterRestartOutcome === "still_down" && (
+                <div className="rounded-xl border border-amber-500/30 bg-amber-500/[0.06] p-4 dark:border-amber-400/25 dark:bg-amber-950/25">
+                  <ModemQuestion
+                    id="raise-anchor-modem-check"
+                    number={3}
+                    kind="network"
+                    value={modemOutcome}
+                    onChange={(next) => {
+                      setModemOutcome((cur) => (cur === next ? "" : next));
+                      setLanLightsOutcome("");
+                      setTenMinWaitOutcome("");
+                      setSwitchPower("");
+                    }}
+                  />
+                </div>
+              )}
+
+              {afterRestartOutcome === "still_down" && modemDone && (
                 <div id="raise-anchor-lan-lights" className="space-y-3">
                   <LanPortVisual />
 
                   <div className="rounded-xl border border-sky-500/25 bg-white/75 p-4 dark:border-sky-400/25 dark:bg-white/[0.03]">
                     <p className="text-[0.8125rem] font-bold text-ink">
-                      3. Check the Two Small Round Lights on the LAN Port of That PC
+                      4. Check the Two Small Round Lights on the LAN Port of That PC
                     </p>
                     <p className="mt-0.5 text-[0.75rem] text-ink-soft">
                       Look at the LAN port behind the CPU of that PC and match with the
@@ -1045,6 +1108,7 @@ export function NetworkTroubleshooter({
                         onClick={() => {
                           setLanLightsOutcome("off");
                           setTenMinWaitOutcome("");
+                          setSwitchPower("");
                         }}
                         className={cn(
                           "press cursor-pointer rounded-xl border px-3.5 py-2.5 text-left transition",
@@ -1064,7 +1128,10 @@ export function NetworkTroubleshooter({
 
                       <button
                         type="button"
-                        onClick={() => setLanLightsOutcome("blinking_ok")}
+                        onClick={() => {
+                          setLanLightsOutcome("blinking_ok");
+                          setSwitchPower("");
+                        }}
                         className={cn(
                           "press cursor-pointer rounded-xl border px-3.5 py-2.5 text-left transition",
                           lanLightsOutcome === "blinking_ok"
@@ -1082,6 +1149,31 @@ export function NetworkTroubleshooter({
                     </div>
 
                     {lanLightsOutcome === "off" && (
+                      <div className="mt-3 rounded-xl border border-amber-500/30 bg-amber-500/[0.06] p-3.5 dark:border-amber-400/25 dark:bg-amber-950/25">
+                        <SwitchPowerQuestion
+                          id="raise-anchor-switch-power"
+                          number={5}
+                          whose="this PC's area"
+                          value={switchPower}
+                          onChange={(next) => setSwitchPower((cur) => (cur === next ? "" : next))}
+                        />
+                      </div>
+                    )}
+
+                    {lanLightsOutcome === "off" && switchPower === "cut" && (
+                      <div className="mt-3 space-y-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-[0.75rem] text-ink">
+                        <div className="flex items-start gap-2">
+                          <AlertCircle className="mt-0.5 size-4 shrink-0 text-amber-700 dark:text-amber-300" />
+                          <div className="space-y-1.5">
+                            <p className="font-bold">With load shedding where the network switch is, the network cannot work.</p>
+                            <p className="text-ink-soft">{switchPowerCutAdvice("this PC's area", mrsPax)} You can continue below.</p>
+                            <MrsPaxChips pax={mrsPax} />
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {lanLightsOutcome === "off" && (switchPower === "on" || switchPower === "unknown") && (
                       <div className="mt-3 space-y-2.5 rounded-xl border border-emerald-500/35 bg-emerald-500/10 p-3 text-[0.75rem] text-ink">
                         <div className="flex items-start gap-2">
                           <AlertCircle className="mt-0.5 size-4 shrink-0 text-emerald-700 dark:text-emerald-300" />
@@ -1118,6 +1210,7 @@ export function NetworkTroubleshooter({
               )}
 
               {afterRestartOutcome === "still_down" &&
+                modemDone &&
                 lanLightsOutcome === "blinking_ok" && (
                   <div
                     id="raise-anchor-10min-wait"
@@ -1127,7 +1220,7 @@ export function NetworkTroubleshooter({
                       <Clock className="mt-0.5 size-4.5 shrink-0 text-amber-600 dark:text-amber-300" />
                       <div className="text-[0.8125rem] leading-relaxed text-ink">
                         <p className="font-bold">
-                          4. Physical Link Healthy — Wait 10 Minutes &amp;
+                          5. Physical Link Healthy — Wait 10 Minutes &amp;
                           Restart Again
                         </p>
                         <p className="mt-0.5 text-ink-soft">
@@ -1211,6 +1304,7 @@ export function NetworkTroubleshooter({
                 setSapPatchOutcome("");
                 setSapRestartOutcome("");
                 setAfterRestartOutcome("");
+                setModemOutcome("");
                 setTenMinWaitOutcome("");
               }}
             >
@@ -1228,7 +1322,8 @@ export function NetworkTroubleshooter({
             partialSubChecksReady) ||
           (outageScope === "total" &&
             afterRestartOutcome === "still_down" &&
-            (lanLightsOutcome === "off" ||
+            modemDone &&
+            ((lanLightsOutcome === "off" && switchPower !== "") ||
               (lanLightsOutcome === "blinking_ok" &&
                 tenMinWaitOutcome === "still_down")))
         ) && (

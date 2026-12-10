@@ -10,7 +10,8 @@ import * as React from "react";
 import { ArrowRight, Cable, Cctv, CircleHelp, Info, Monitor, ShieldAlert, Tv, Router, Unplug, Video, VideoOff, Zap, ZapOff } from "lucide-react";
 import { Badge } from "@/components/ui";
 import { CctvSetupDiagram } from "@/components/cctv/CctvSetupDiagram";
-import { useMrsPax } from "@/components/cctv/useMrsPax";
+import { ChoiceCard as Choice, MrsPaxChips, ModemQuestion, SwitchPowerQuestion } from "@/components/raise/connectivity/PowerQuestions";
+import { useMrsPax } from "@/components/raise/connectivity/useMrsPax";
 import { OutcomeGroup } from "@/components/raise/outcome";
 import { ServiceChecks } from "@/components/raise/connectivity/ServiceChecks";
 import { WindowsProxyGuideModal } from "@/components/raise/connectivity/WindowsProxyGuideModal";
@@ -36,22 +37,6 @@ const VERDICT_STYLE: Record<Exclude<CctvVerdict, "">, string> = {
   direct_screen: "border-amber-500/45 bg-amber-500/10 dark:border-amber-400/45",
   dvr_unreachable: "border-sky-500/40 bg-sky-500/10 dark:border-sky-400/40",
 };
-
-const CHOICE_BASE = "press flex cursor-pointer items-start gap-3 rounded-xl border px-3.5 py-3 text-left transition";
-const choiceClass = (chosen: boolean) =>
-  cn(CHOICE_BASE, chosen ? "border-primary-500 bg-primary-500/12 text-ink ring-1 ring-primary-500/40" : "border-line bg-white/75 text-ink-soft hover:border-primary-500/45 hover:text-ink dark:bg-white/[0.04]");
-
-function Choice({ chosen, onClick, icon, title, note }: { chosen: boolean; onClick: () => void; icon: React.ReactNode; title: string; note: string }) {
-  return (
-    <button type="button" aria-pressed={chosen} onClick={onClick} className={choiceClass(chosen)}>
-      <span className="mt-0.5 shrink-0 text-sky-600 dark:text-sky-300">{icon}</span>
-      <span>
-        <span className="block text-[0.8125rem] font-bold text-ink">{title}</span>
-        <span className="mt-0.5 block text-[0.75rem] leading-snug text-ink-soft">{note}</span>
-      </span>
-    </button>
-  );
-}
 
 export function CctvTroubleshooter({ onStateChange, initialDraft, draftVersion = 0, onDraftChange }: CctvTroubleshooterProps) {
   const [scope, setScope] = React.useState<CctvScope>(INITIAL_CCTV_ANSWERS.scope);
@@ -249,21 +234,7 @@ export function CctvTroubleshooter({ onStateChange, initialDraft, draftVersion =
         </div>
       )}
 
-      {askModem && (
-        <div id="raise-anchor-cctv-modem">
-          <p className="text-[0.8125rem] font-bold text-ink">
-            5. Does this PC get its connection through a modem? <span className="text-red-500">*</span>
-          </p>
-          <p className="mt-0.5 text-[0.75rem] leading-relaxed text-ink-soft">
-            A modem is a small box with blinking lights between the wall socket and the PC. After running for long it can hang and cut the PC off. <strong>Switch it off, wait 30 seconds, switch it on, wait about 2 minutes</strong>, then try the items above again.
-          </p>
-          <OutcomeGroup value={modem} className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
-            <Choice chosen={modem === "none"} onClick={() => chooseModem("none")} icon={<Cable className="size-4" />} title="No modem" note="A network cable goes straight to the wall socket or switch." />
-            <Choice chosen={modem === "fixed"} onClick={() => chooseModem("fixed")} icon={<Router className="size-4" />} title="Modem restarted: all open now" note="Everything opens on the PC after the restart." />
-            <Choice chosen={modem === "not_fixed"} onClick={() => chooseModem("not_fixed")} icon={<Router className="size-4" />} title="Modem restarted: still not open" note="Something still does not open after the restart." />
-          </OutcomeGroup>
-        </div>
-      )}
+      {askModem && <ModemQuestion id="raise-anchor-cctv-modem" number={5} value={modem} onChange={chooseModem} kind="services" />}
 
       {askViewer && (
         <div id="raise-anchor-cctv-viewer">
@@ -277,21 +248,7 @@ export function CctvTroubleshooter({ onStateChange, initialDraft, draftVersion =
         </div>
       )}
 
-      {askSwitch && (
-        <div id="raise-anchor-cctv-switch">
-          <p className="text-[0.8125rem] font-bold text-ink">
-            {askViewer && pcFailing ? 7 : 6}. Is there load shedding at the place of the network switch that serves {pcNetworkFine ? "the DVR's area" : "this PC's area"}? <span className="text-red-500">*</span>
-          </p>
-          <p className="mt-0.5 text-[0.75rem] leading-relaxed text-ink-soft">
-            The network reaches an area through a switch, and the switch needs power too. When the switch&apos;s place has a power cut, the connection of the whole area is lost. Please ask at that place, or check with the MRS department.
-          </p>
-          <OutcomeGroup value={switchPower} className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
-            <Choice chosen={switchPower === "cut"} onClick={() => chooseSwitchPower("cut")} icon={<ZapOff className="size-4" />} title="Yes, power is off" note="Load shedding / no power where the switch is." />
-            <Choice chosen={switchPower === "on"} onClick={() => chooseSwitchPower("on")} icon={<Zap className="size-4" />} title="No, power is on" note="The switch's place has power." />
-            <Choice chosen={switchPower === "unknown"} onClick={() => chooseSwitchPower("unknown")} icon={<CircleHelp className="size-4" />} title="Could not find out" note="Nobody there could be reached." />
-          </OutcomeGroup>
-        </div>
-      )}
+      {askSwitch && <SwitchPowerQuestion id="raise-anchor-cctv-switch" number={askViewer && pcFailing ? 7 : 6} whose={pcNetworkFine ? "the DVR's area" : "this PC's area"} value={switchPower} onChange={chooseSwitchPower} />}
 
       {triage.ready && triage.verdict !== "" ? (
         <div id="raise-anchor-cctv-result" className={cn("rounded-xl border p-4", VERDICT_STYLE[triage.verdict])}>
@@ -300,14 +257,7 @@ export function CctvTroubleshooter({ onStateChange, initialDraft, draftVersion =
             <div className="space-y-1.5 text-[0.8125rem] leading-relaxed text-ink">
               <p className="font-bold">{triage.headline}</p>
               <p className="text-ink-soft">{triage.advice}</p>
-              {(triage.verdict === "power_cut" || triage.verdict === "switch_power_cut") && mrsPax.length > 0 && (
-                <p className="flex flex-wrap items-center gap-2 pt-0.5 text-[0.8125rem] font-bold">
-                  MRS PAX:
-                  {mrsPax.map((n) => (
-                    <span key={n} className="rounded-lg bg-amber-500/25 px-2.5 py-0.5 font-mono text-[0.9375rem] text-amber-900 ring-1 ring-amber-500/50 dark:text-amber-200">{n}</span>
-                  ))}
-                </p>
-              )}
+              {(triage.verdict === "power_cut" || triage.verdict === "switch_power_cut") && <MrsPaxChips pax={mrsPax} />}
               <p className="flex flex-wrap items-center gap-2 pt-0.5 text-[0.75rem] font-semibold">
                 <Cable className="size-4 shrink-0" />
                 Looked at first by: <Badge tone="info">{triage.team}</Badge>
