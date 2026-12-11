@@ -200,7 +200,7 @@ function StatCard({
       type="button"
       onClick={onClick}
       className={cn(
-        "press group relative flex min-h-[8.5rem] w-full cursor-pointer flex-col justify-between gap-2 overflow-hidden rounded-[1.5rem] border p-3.5 text-left backdrop-blur-xl transition-all duration-200 hover:-translate-y-1 sm:px-4 sm:py-3.5",
+        "press group relative flex aspect-square min-h-[8.5rem] w-full cursor-pointer self-start flex-col justify-between gap-2 overflow-hidden rounded-[1.5rem] border p-3.5 text-left backdrop-blur-xl transition-all duration-200 hover:-translate-y-1 sm:px-4 sm:py-3.5",
         "shadow-[0_1px_0_rgb(255_255_255/0.85)_inset,0_1.1rem_2.5rem_-1rem_rgb(3_105_161/0.22)]",
         DARK_CARD,
         DARK_CARD_HOVER,
