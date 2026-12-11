@@ -109,6 +109,8 @@ export default function StatusChart({ data }: { data: StatusDatum[] }) {
                 fontWeight: 600,
                 boxShadow: "0 0.75rem 2rem -0.5rem rgba(0,0,0,0.45)",
               }}
+              itemStyle={{ color: "var(--ess-ink)" }}
+              labelStyle={{ color: "var(--ess-ink)" }}
             />
             <Legend
               wrapperStyle={{ paddingTop: "0.375rem" }}

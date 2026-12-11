@@ -51,10 +51,15 @@ export default function PriorityChart({
   const router = useRouter();
   // The pie's radius follows the box it is drawn in (lib/pie-geometry.ts), which follows the card, which follows the window.
   const [size, setSize] = React.useState({ radius: 0, rem: 16 });
+  // The size is taken over only after the box has stopped changing for a moment (the page grows a scrollbar, the data arrives and the layout settles ...). A radius that changes while the grow-in plays cancels it, so the pie is first drawn at its settled size; and Pie is keyed by the radius, so a later change redraws it with the animation again.
+  const settle = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const sized = React.useCallback((width: number, height: number) => {
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-    setSize({ radius: pieRadiusPx(width, height, rem), rem });
+    const radius = Math.round(pieRadiusPx(width, height, rem));
+    clearTimeout(settle.current);
+    settle.current = setTimeout(() => setSize((old) => (Math.abs(old.radius - radius) < 3 && old.rem === rem ? old : { radius, rem })), 250);
   }, []);
+  React.useEffect(() => () => clearTimeout(settle.current), []);
   const hasData = data.some((item) => item.value > 0);
 
   const handlePieClick = (entryData: { name?: string }) => {
@@ -118,6 +123,7 @@ export default function PriorityChart({
               {/* drawn only once the radius is known, so the grow-in animation plays once with its final size (a radius that changes mid-animation cancels it) */}
               {size.radius > 0 && (
                 <Pie
+                  key={size.radius}
                   data={data}
                   cx="50%"
                   cy="50%"
@@ -167,11 +173,14 @@ export default function PriorityChart({
                   fontWeight: 600,
                   boxShadow: "0 0.75rem 2rem -0.5rem rgba(0,0,0,0.45)",
                 }}
+                // the library paints each line in the slice's own colour, which is a gradient here (not a colour), so it fell back to black: unreadable on the dark card
+                itemStyle={{ color: "var(--ess-ink)" }}
+                labelStyle={{ color: "var(--ess-ink)" }}
               />
               <Legend
-                wrapperStyle={{ paddingTop: "0.375rem" }}
+                wrapperStyle={{ paddingTop: "0.375rem", paddingLeft: "1.25rem" }}
                 formatter={(value) => (
-                  <span className="text-[0.8125rem] font-semibold text-ink/90">
+                  <span className="mr-5 text-[0.8125rem] font-semibold text-ink/90">
                     {value}
                   </span>
                 )}

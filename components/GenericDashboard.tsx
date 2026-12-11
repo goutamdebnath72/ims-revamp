@@ -56,112 +56,130 @@ interface CardVisualTheme {
   valueText: string;
   bar: string;
   arrow: string;
+  ring: string;
+  watermark: string;
 }
 
 const cardThemes: Record<string, CardVisualTheme> = {
   warning: {
     surface:
-      "bg-gradient-to-br from-amber-50/90 via-white/85 to-white/95",
+      "bg-gradient-to-br from-amber-200/80 via-amber-50/90 to-white dark:from-amber-500/30 dark:via-amber-500/10 dark:to-transparent",
     border:
       "border-amber-500/25 hover:border-amber-500/60",
     topBeam: "via-amber-400/75",
     glow: "bg-amber-400 dark:bg-amber-500",
     iconBox:
-      "bg-amber-500/15 text-amber-700 ring-amber-500/35 dark:bg-amber-400/20 dark:text-amber-300 dark:ring-amber-400/40",
+      "bg-gradient-to-br from-amber-500 to-amber-400 text-white ring-white/50 shadow-lg shadow-amber-500/40 dark:ring-white/20",
     valueText: "text-amber-700 dark:text-amber-300",
     bar: "bg-gradient-to-r from-amber-500 to-amber-400 shadow-[0_0_12px_rgb(245_158_11/0.45)]",
     arrow: "text-amber-600 dark:text-amber-300",
+    ring: "stroke-amber-500 dark:stroke-amber-300",
+    watermark: "text-amber-500/15 dark:text-amber-300/10",
   },
   info: {
     surface:
-      "bg-gradient-to-br from-sky-50/90 via-white/85 to-white/95",
+      "bg-gradient-to-br from-sky-200/80 via-sky-50/90 to-white dark:from-sky-500/30 dark:via-sky-500/10 dark:to-transparent",
     border:
       "border-sky-500/25 hover:border-sky-500/60",
     topBeam: "via-sky-400/80",
     glow: "bg-sky-400 dark:bg-sky-500",
     iconBox:
-      "bg-sky-500/15 text-sky-700 ring-sky-500/35 dark:bg-sky-400/20 dark:text-sky-300 dark:ring-sky-400/40",
+      "bg-gradient-to-br from-sky-500 to-sky-400 text-white ring-white/50 shadow-lg shadow-sky-500/40 dark:ring-white/20",
     valueText: "text-sky-700 dark:text-sky-300",
     bar: "bg-gradient-to-r from-sky-500 to-cyan-400 shadow-[0_0_12px_rgb(14_165_233/0.5)]",
     arrow: "text-sky-600 dark:text-sky-300",
+    ring: "stroke-sky-500 dark:stroke-sky-300",
+    watermark: "text-sky-500/15 dark:text-sky-300/10",
   },
   secondary: {
     surface:
-      "bg-gradient-to-br from-violet-50/90 via-white/85 to-white/95",
+      "bg-gradient-to-br from-violet-200/80 via-violet-50/90 to-white dark:from-violet-500/30 dark:via-violet-500/10 dark:to-transparent",
     border:
       "border-violet-500/25 hover:border-violet-500/60",
     topBeam: "via-violet-400/80",
     glow: "bg-violet-400 dark:bg-violet-500",
     iconBox:
-      "bg-violet-500/15 text-violet-700 ring-violet-500/35 dark:bg-violet-400/20 dark:text-violet-300 dark:ring-violet-400/40",
+      "bg-gradient-to-br from-violet-500 to-violet-400 text-white ring-white/50 shadow-lg shadow-violet-500/40 dark:ring-white/20",
     valueText: "text-violet-700 dark:text-violet-300",
     bar: "bg-gradient-to-r from-violet-500 to-fuchsia-400 shadow-[0_0_12px_rgb(139_92_246/0.5)]",
     arrow: "text-violet-600 dark:text-violet-300",
+    ring: "stroke-violet-500 dark:stroke-violet-300",
+    watermark: "text-violet-500/15 dark:text-violet-300/10",
   },
   cyan: {
     surface:
-      "bg-gradient-to-br from-cyan-50/90 via-white/85 to-white/95",
+      "bg-gradient-to-br from-cyan-200/80 via-cyan-50/90 to-white dark:from-cyan-500/30 dark:via-cyan-500/10 dark:to-transparent",
     border:
       "border-cyan-500/25 hover:border-cyan-500/60",
     topBeam: "via-cyan-400/80",
     glow: "bg-cyan-400 dark:bg-cyan-500",
     iconBox:
-      "bg-cyan-500/15 text-cyan-700 ring-cyan-500/35 dark:bg-cyan-400/20 dark:text-cyan-300 dark:ring-cyan-400/40",
+      "bg-gradient-to-br from-cyan-500 to-cyan-400 text-white ring-white/50 shadow-lg shadow-cyan-500/40 dark:ring-white/20",
     valueText: "text-cyan-700 dark:text-cyan-300",
     bar: "bg-gradient-to-r from-cyan-500 to-teal-400 shadow-[0_0_12px_rgb(6_182_212/0.5)]",
     arrow: "text-cyan-600 dark:text-cyan-300",
+    ring: "stroke-cyan-500 dark:stroke-cyan-300",
+    watermark: "text-cyan-500/15 dark:text-cyan-300/10",
   },
   rose: {
     surface:
-      "bg-gradient-to-br from-rose-50/90 via-white/85 to-white/95",
+      "bg-gradient-to-br from-rose-200/80 via-rose-50/90 to-white dark:from-rose-500/30 dark:via-rose-500/10 dark:to-transparent",
     border:
       "border-rose-500/25 hover:border-rose-500/60",
     topBeam: "via-rose-400/80",
     glow: "bg-rose-400 dark:bg-rose-500",
     iconBox:
-      "bg-rose-500/15 text-rose-700 ring-rose-500/35 dark:bg-rose-400/20 dark:text-rose-300 dark:ring-rose-400/40",
+      "bg-gradient-to-br from-rose-500 to-rose-400 text-white ring-white/50 shadow-lg shadow-rose-500/40 dark:ring-white/20",
     valueText: "text-rose-700 dark:text-rose-300",
     bar: "bg-gradient-to-r from-rose-500 to-pink-400 shadow-[0_0_12px_rgb(244_63_94/0.5)]",
     arrow: "text-rose-600 dark:text-rose-300",
+    ring: "stroke-rose-500 dark:stroke-rose-300",
+    watermark: "text-rose-500/15 dark:text-rose-300/10",
   },
   primary: {
     surface:
-      "bg-gradient-to-br from-primary-50/90 via-white/85 to-white/95",
+      "bg-gradient-to-br from-primary-200/80 via-primary-50/90 to-white dark:from-primary-500/30 dark:via-primary-500/10 dark:to-transparent",
     border:
       "border-primary-500/25 hover:border-primary-500/60",
     topBeam: "via-primary-400/80",
     glow: "bg-primary-400 dark:bg-primary-500",
     iconBox:
-      "bg-primary-500/15 text-primary-700 ring-primary-500/35 dark:bg-primary-400/20 dark:text-primary-300 dark:ring-primary-400/40",
+      "bg-gradient-to-br from-primary-500 to-primary-400 text-white ring-white/50 shadow-lg shadow-primary-500/40 dark:ring-white/20",
     valueText: "text-primary-700 dark:text-primary-300",
     bar: "bg-gradient-to-r from-primary-500 to-sky-400 shadow-[0_0_12px_rgb(14_165_233/0.5)]",
     arrow: "text-primary-600 dark:text-primary-300",
+    ring: "stroke-primary-500 dark:stroke-primary-300",
+    watermark: "text-primary-500/15 dark:text-primary-300/10",
   },
   success: {
     surface:
-      "bg-gradient-to-br from-emerald-50/90 via-white/85 to-white/95",
+      "bg-gradient-to-br from-emerald-200/80 via-emerald-50/90 to-white dark:from-emerald-500/30 dark:via-emerald-500/10 dark:to-transparent",
     border:
       "border-emerald-500/25 hover:border-emerald-500/60",
     topBeam: "via-emerald-400/80",
     glow: "bg-emerald-400 dark:bg-emerald-500",
     iconBox:
-      "bg-emerald-500/15 text-emerald-700 ring-emerald-500/35 dark:bg-emerald-400/20 dark:text-emerald-300 dark:ring-emerald-400/40",
+      "bg-gradient-to-br from-emerald-500 to-emerald-400 text-white ring-white/50 shadow-lg shadow-emerald-500/40 dark:ring-white/20",
     valueText: "text-emerald-700 dark:text-emerald-300",
     bar: "bg-gradient-to-r from-emerald-500 to-teal-400 shadow-[0_0_12px_rgb(16_185_129/0.5)]",
     arrow: "text-emerald-600 dark:text-emerald-300",
+    ring: "stroke-emerald-500 dark:stroke-emerald-300",
+    watermark: "text-emerald-500/15 dark:text-emerald-300/10",
   },
   default: {
     surface:
-      "bg-gradient-to-br from-slate-100/90 via-white/85 to-white/95",
+      "bg-gradient-to-br from-slate-200/80 via-slate-50/90 to-white dark:from-slate-500/30 dark:via-slate-500/10 dark:to-transparent",
     border:
       "border-slate-400/30 hover:border-slate-400/65",
     topBeam: "via-slate-300/60",
     glow: "bg-slate-400 dark:bg-slate-500",
     iconBox:
-      "bg-slate-500/15 text-slate-700 ring-slate-400/35 dark:bg-slate-400/20 dark:text-slate-200 dark:ring-slate-400/40",
+      "bg-gradient-to-br from-slate-600 to-slate-400 text-white ring-white/50 shadow-lg shadow-slate-500/40 dark:ring-white/20",
     valueText: "text-slate-700 dark:text-slate-200",
     bar: "bg-gradient-to-r from-slate-400 to-slate-300",
     arrow: "text-slate-500 dark:text-slate-300",
+    ring: "stroke-slate-500 dark:stroke-slate-300",
+    watermark: "text-slate-500/15 dark:text-slate-300/10",
   },
 };
 
@@ -200,7 +218,7 @@ function StatCard({
       type="button"
       onClick={onClick}
       className={cn(
-        "press group relative flex aspect-square min-h-[8.5rem] w-full cursor-pointer self-start flex-col justify-between gap-2 overflow-hidden rounded-[1.5rem] border p-3.5 text-left backdrop-blur-xl transition-all duration-200 hover:-translate-y-1 sm:px-4 sm:py-3.5",
+        "press group @container relative block aspect-square w-full cursor-pointer self-start overflow-hidden rounded-[1.5rem] border text-left backdrop-blur-xl transition-all duration-200 hover:-translate-y-1",
         "shadow-[0_1px_0_rgb(255_255_255/0.85)_inset,0_1.1rem_2.5rem_-1rem_rgb(3_105_161/0.22)]",
         DARK_CARD,
         DARK_CARD_HOVER,
@@ -226,63 +244,77 @@ function StatCard({
         )}
       />
 
-      <div className="relative flex items-start justify-between gap-2">
-        <span
-          className={cn(
-            "grid size-8 shrink-0 place-items-center rounded-xl ring-1",
-            theme.iconBox
-          )}
-        >
-          <Icon className="size-4" />
-        </span>
-        <ArrowUpRight
-          className={cn(
-            "size-4 shrink-0 opacity-80 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:opacity-100",
-            theme.arrow
-          )}
-        />
-      </div>
+      <Icon
+        aria-hidden
+        className={cn(
+          "pointer-events-none absolute -bottom-[7cqw] -right-[7cqw] size-[56cqw] -rotate-12 transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110",
+          theme.watermark
+        )}
+        strokeWidth={1.5}
+      />
 
-      <div className="relative space-y-1">
-        <h3 className="min-h-[2.1rem] font-heading text-[1rem] font-bold leading-tight text-ink">
-          {title}
-        </h3>
-        <p
-          className={cn(
-            "font-heading font-extrabold leading-none tracking-tight",
-            value.toString().length > 4 ? "text-3xl" : "text-4xl",
-            theme.valueText
-          )}
-        >
-          <CountUp end={value} duration={1.5} separator="," />
-        </p>
-      </div>
-
-      <div className="relative space-y-1.5">
-        <div className="flex items-center justify-between text-[0.75rem] font-semibold leading-tight text-ink/85 tabular-nums">
-          {totalCount > 0 ? (
-            <span>
-              <strong className="font-bold text-ink">{share}%</strong> of total
-            </span>
-          ) : (
-            <span>No incidents</span>
-          )}
-        </div>
-        <div
-          aria-hidden
-          className="flex h-1.5 w-full overflow-hidden rounded-full bg-slate-900/10 dark:bg-white/10"
-        >
+      {/* Everything inside is sized in cqw (a share of the card's own width), so the content fits a narrow card and a wide card alike while the card stays square. */}
+      <div className="absolute inset-0 flex flex-col justify-between p-[7cqw]">
+        <div className="flex items-start justify-between">
           <span
+            className={cn("grid size-[20cqw] shrink-0 place-items-center rounded-[5.5cqw] ring-1", theme.iconBox)}
+          >
+            <Icon className="size-[55%]" />
+          </span>
+          <ArrowUpRight
             className={cn(
-              "block h-full rounded-full transition-all duration-500",
-              theme.bar
+              "size-[9cqw] shrink-0 opacity-80 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:opacity-100",
+              theme.arrow
             )}
-            style={{
-              width: `${value > 0 ? Math.max(8, share) : 0}%`,
-            }}
           />
         </div>
+
+        <div className="flex items-center justify-between gap-[2cqw]">
+          <p
+            className={cn("font-heading font-extrabold leading-none tracking-tight drop-shadow-sm", theme.valueText)}
+            style={{ fontSize: value.toString().length > 4 ? "24cqw" : "32cqw" }}
+          >
+            <CountUp end={value} duration={1.5} separator="," />
+          </p>
+          <span className="relative grid size-[27cqw] shrink-0 place-items-center" title={`${share}% of total`}>
+            <svg viewBox="0 0 36 36" className="absolute inset-0 size-full -rotate-90" aria-hidden>
+              <circle cx="18" cy="18" r="15.9155" fill="none" strokeWidth="3.4" className="stroke-slate-900/10 dark:stroke-white/15" />
+              {value > 0 && (
+                <circle
+                  cx="18"
+                  cy="18"
+                  r="15.9155"
+                  fill="none"
+                  strokeWidth="3.4"
+                  strokeLinecap="round"
+                  pathLength={100}
+                  strokeDasharray={`${Math.max(4, share)} 100`}
+                  className={cn("transition-all duration-700", theme.ring)}
+                />
+              )}
+            </svg>
+            <span className="relative font-extrabold leading-none tabular-nums text-ink" style={{ fontSize: "clamp(0.6rem, 6.2cqw, 0.95rem)" }}>
+              {share}%
+            </span>
+          </span>
+        </div>
+
+        <div>
+          <h3 className="font-heading font-bold leading-tight text-ink" style={{ fontSize: "clamp(0.8rem, 9.2cqw, 1.25rem)" }}>
+            {title}
+          </h3>
+          <p className="mt-0.5 font-semibold leading-tight text-ink/75" style={{ fontSize: "clamp(0.65rem, 6.6cqw, 0.9rem)" }}>
+            {totalCount > 0 ? `${value} of ${totalCount} incidents` : "No incidents"}
+          </p>
+        </div>
       </div>
+
+      <span aria-hidden className="absolute inset-x-0 bottom-0 h-[2.2cqw] bg-slate-900/10 dark:bg-white/10">
+        <span
+          className={cn("block h-full rounded-r-full transition-all duration-700", theme.bar)}
+          style={{ width: `${value > 0 ? Math.max(6, share) : 0}%` }}
+        />
+      </span>
     </button>
   );
 }

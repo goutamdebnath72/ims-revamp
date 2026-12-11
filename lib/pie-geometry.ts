@@ -5,13 +5,13 @@
 // The pie takes the room the box leaves after three reserves: the side labels ("Medium: 9" sits beside the slice), the legend below, and a little air above and below. The radius is the smaller of what the width and the height allow.
 
 /** Room kept at each side for the slice labels. */
-export const LABEL_SIDE_REM = 5.25;
+export const LABEL_SIDE_REM = 4.9;
 /** How far a slice's label sits outside the rim (the chart library's own gap is a fixed 20 px, so the label is placed here instead). */
 export const LABEL_GAP_REM = 0.9;
 /** Room kept at the top and bottom of the plot for the labels of top and bottom slices: the gap, half a line of text, and a little air. */
-export const LABEL_VERTICAL_REM = 2;
+export const LABEL_VERTICAL_REM = 1.4;
 /** The legend row under the pie. */
-export const LEGEND_REM = 2.5;
+export const LEGEND_REM = 2.1;
 /** The pie never gets smaller than this, however small the box. */
 export const MIN_RADIUS_REM = 3;
 

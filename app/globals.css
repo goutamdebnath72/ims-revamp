@@ -5,6 +5,7 @@
 @source "../node_modules/dsp-shared/src";
 @import "../node_modules/dsp-shared/src/sizeScale.css";
 @import "../node_modules/dsp-shared/src/pageColumn.css";
+@import "../node_modules/dsp-shared/src/thinScroll.css";
 @import "../node_modules/dsp-shared/src/login/neu-login.css";
 @import "../components/raise/outcome/outcome.css";
 
@@ -224,26 +225,7 @@ html.theme-fade *::after {
   }
 }
 
-.thin-scroll {
-  scrollbar-width: thin;
-  scrollbar-color: transparent transparent;
-}
-.thin-scroll:hover {
-  scrollbar-color: color-mix(in srgb, var(--ess-ink) 32%, transparent) transparent;
-}
-@supports not (scrollbar-width: thin) {
-  .thin-scroll::-webkit-scrollbar {
-    width: 0.45rem;
-    height: 0.45rem;
-  }
-  .thin-scroll::-webkit-scrollbar-thumb {
-    background: transparent;
-    border-radius: 0.25rem;
-  }
-  .thin-scroll:hover::-webkit-scrollbar-thumb {
-    background: color-mix(in srgb, var(--ess-ink) 32%, transparent);
-  }
-}
+/* The thin, hover-only scrollbar of every scrolling box: one copy in dsp-shared (thinScroll.css), imported at the top of this file. */
 
 .tile {
   border: 1px solid var(--ess-line);

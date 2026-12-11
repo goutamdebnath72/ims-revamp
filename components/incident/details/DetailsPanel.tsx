@@ -3,6 +3,7 @@
 // components/incident/details/DetailsPanel.tsx
 // EVERYTHING KNOWN ABOUT THE INCIDENT, in four short cards: classification, the requestor, system and location, and the description. Facts sit in an auto-fitting grid (as many columns as the width holds, 10 rem each at least), so the panel is as good in a narrow side column as in a wide page. Empty facts are left out.
 import * as React from "react";
+import { cn } from "dsp-shared/cn";
 import { Cctv, FileText, MapPin, Tag, UserRound, UsersRound } from "lucide-react";
 import { affectedTicketOf } from "@/lib/on-behalf";
 import type { IncidentDTO } from "@/lib/types";
@@ -26,19 +27,31 @@ function Fact({ label, children }: { label: string; children?: React.ReactNode }
   );
 }
 
-function CardTitle({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
+/** Each block of the column has its own colour, so it is found at a glance: the same colour on its band, its line and its icon. (Whole class names, so Tailwind sees them.) */
+const TONES = {
+  sky: { band: "border-sky-500/35 from-sky-500/25 via-sky-500/10", icon: "from-sky-500 to-cyan-400 shadow-sky-500/40" },
+  violet: { band: "border-violet-500/35 from-violet-500/25 via-violet-500/10", icon: "from-violet-500 to-fuchsia-400 shadow-violet-500/40" },
+  amber: { band: "border-amber-500/40 from-amber-500/25 via-amber-500/10", icon: "from-amber-500 to-orange-400 shadow-amber-500/40" },
+  emerald: { band: "border-emerald-500/35 from-emerald-500/25 via-emerald-500/10", icon: "from-emerald-500 to-teal-400 shadow-emerald-500/40" },
+  rose: { band: "border-rose-500/35 from-rose-500/25 via-rose-500/10", icon: "from-rose-500 to-pink-400 shadow-rose-500/40" },
+} as const;
+type Tone = keyof typeof TONES;
+
+/** The heading of a card: a tinted band across the card's top with a hairline under it and a solid icon, so each block of the column is easy to find when scrolling. */
+function CardTitle({ icon, tone, children }: { icon: React.ReactNode; tone: Tone; children: React.ReactNode }) {
+  const t = TONES[tone];
   return (
-    <h2 className="mb-3.5 flex items-center gap-2.5 font-heading text-base font-bold text-ink">
-      <span className="grid size-8 place-items-center rounded-xl bg-primary-500/12 text-primary-700 dark:text-primary-300 [&>svg]:size-4" aria-hidden>{icon}</span>
+    <h2 className={cn("-mx-4 -mt-4 mb-4 flex items-center gap-3 rounded-t-2xl border-b bg-gradient-to-r to-transparent px-4 py-3 font-heading text-[1.0625rem] font-extrabold tracking-tight text-ink sm:-mx-5 sm:-mt-5 sm:px-5", t.band)}>
+      <span className={cn("grid size-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br text-white shadow-md ring-1 ring-white/30 [&>svg]:size-[1.15rem]", t.icon)} aria-hidden>{icon}</span>
       {children}
     </h2>
   );
 }
 
-function Card({ icon, title, children }: { icon: React.ReactNode; title: string; children: React.ReactNode }) {
+function Card({ icon, tone, title, children }: { icon: React.ReactNode; tone: Tone; title: string; children: React.ReactNode }) {
   return (
     <section className="tile rounded-2xl p-4 sm:p-5">
-      <CardTitle icon={icon}>{title}</CardTitle>
+      <CardTitle icon={icon} tone={tone}>{title}</CardTitle>
       <dl className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-x-5 gap-y-3.5">{children}</dl>
     </section>
   );
@@ -51,7 +64,7 @@ export function DetailsPanel({ incident, onOpenDescription }: { incident: Incide
   const isLong = description.length > LONG_DESCRIPTION;
   return (
     <div className="space-y-4">
-      <Card icon={<Tag />} title="Classification">
+      <Card icon={<Tag />} tone="sky" title="Classification">
         <Fact label="Incident no.">{incident.id}</Fact>
         <Fact label="Type">{incident.incidentType?.name}</Fact>
         {/* what the person chose when raising it, shown only when an admin has since changed it */}
@@ -62,7 +75,7 @@ export function DetailsPanel({ incident, onOpenDescription }: { incident: Incide
         <Fact label="Reported on">{when(incident.reportedOn).toFormat("dd MMM yyyy, h:mm a")}</Fact>
       </Card>
 
-      <Card icon={<UserRound />} title="Requestor">
+      <Card icon={<UserRound />} tone="violet" title="Requestor">
         <Fact label="Name">{r?.name}</Fact>
         <Fact label="Ticket no.">{r?.ticketNo}</Fact>
         <Fact label="Department">{citName(r?.department?.name)}</Fact>
@@ -76,7 +89,7 @@ export function DetailsPanel({ incident, onOpenDescription }: { incident: Incide
 
       {/* raised on somebody's behalf: the affected person, whose department, contact number and location these are */}
       {affected && (
-        <Card icon={<UsersRound />} title="Affected person (raised on their behalf)">
+        <Card icon={<UsersRound />} tone="amber" title="Affected person (raised on their behalf)">
           <Fact label="Name">{incident.affectedUser?.name}</Fact>
           <Fact label="Ticket no.">{affected}</Fact>
           <Fact label="Department">{citName(incident.affectedUser?.department?.name)}</Fact>
@@ -84,7 +97,7 @@ export function DetailsPanel({ incident, onOpenDescription }: { incident: Incide
         </Card>
       )}
 
-      <Card icon={<MapPin />} title="System & location">
+      <Card icon={<MapPin />} tone="emerald" title="System & location">
         <Fact label="Location">{incident.location}</Fact>
         {/* given by an executive, who confirmed that it is working: the admin or a vendor can call it to talk to the people at the place */}
         <Fact label="PAX of the area (confirmed working)">{incident.areaPax}</Fact>
@@ -94,7 +107,7 @@ export function DetailsPanel({ incident, onOpenDescription }: { incident: Incide
       </Card>
 
       <section className="tile rounded-2xl p-4 sm:p-5">
-        <CardTitle icon={<FileText />}>Description</CardTitle>
+        <CardTitle icon={<FileText />} tone="rose">Description</CardTitle>
         <p className={`whitespace-pre-wrap break-words text-sm leading-relaxed text-ink ${isLong ? "line-clamp-6" : ""}`}>{description || "N/A"}</p>
         {isLong && <Button variant="ghost" size="sm" onClick={onOpenDescription} className="-ml-2 mt-2">Read the full description</Button>}
       </section>
@@ -102,7 +115,7 @@ export function DetailsPanel({ incident, onOpenDescription }: { incident: Incide
       {/* a CCTV incident: the same setup diagram as on the Raise page, for whoever handles it (administrator, super administrator, Telecom) */}
       {isCctvIncidentType(incident.incidentType?.name) && (
         <section className="tile rounded-2xl p-4 sm:p-5">
-          <CardTitle icon={<Cctv />}>CCTV setup diagram</CardTitle>
+          <CardTitle icon={<Cctv />} tone="sky">CCTV setup diagram</CardTitle>
           <CctvSetupDiagram />
         </section>
       )}
