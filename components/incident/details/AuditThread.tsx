@@ -40,7 +40,7 @@ export const AuditThread = React.forwardRef<AuditThreadHandle, { incident: Incid
           Audit trail
           <Badge tone="neutral">{trail.length}</Badge>
         </h2>
-        {finished && <Button size="sm" variant="outline" onClick={download}><Download className="size-4" aria-hidden />Download PDF</Button>}
+        {finished && <Button size="sm" variant="primary" onClick={download} className="group font-semibold"><Download className="size-4 transition-transform group-hover:translate-y-0.5 motion-reduce:transition-none" aria-hidden />Download PDF</Button>}
       </header>
 
       {trail.length === 0 ? (
