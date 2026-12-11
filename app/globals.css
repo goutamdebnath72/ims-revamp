@@ -6,6 +6,7 @@
 @import "../node_modules/dsp-shared/src/sizeScale.css";
 @import "../node_modules/dsp-shared/src/pageColumn.css";
 @import "../node_modules/dsp-shared/src/thinScroll.css";
+@import "../node_modules/dsp-shared/src/pixelThemeSwitch.css";
 @import "../node_modules/dsp-shared/src/login/neu-login.css";
 @import "../components/raise/outcome/outcome.css";
 
