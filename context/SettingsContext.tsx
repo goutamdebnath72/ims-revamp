@@ -8,12 +8,12 @@ export interface SettingsContextValue {
 }
 
 export const SettingsContext = React.createContext<SettingsContextValue>({
-  isSpellcheckEnabled: false,
+  isSpellcheckEnabled: true,
   toggleSpellcheck: () => {},
 });
 
 export default function SettingsProvider({ children }: { children: React.ReactNode }) {
-  const [isSpellcheckEnabled, setIsSpellcheckEnabled] = React.useState(false);
+  const [isSpellcheckEnabled, setIsSpellcheckEnabled] = React.useState(true);
 
   React.useEffect(() => {
     try {

@@ -13,19 +13,22 @@
 //        yes -> nothing else can work: the person rings the MRS department (its PAX numbers come from the PAX directory, lib/mrs-pax.ts) to have the power put right;  no, or "could not find out" -> the questions below.
 //   3. (All cameras, power not cut) How are the views seen: on a PC (viewer software / browser, over the network) or on a TV / monitor plugged into the DVR?
 //        TV / monitor -> the network cannot be the cause -> Telecom; the person is told the two things they can check themselves (the screen's input, the DVR's power light).
-//   4. (PC) The same four checks as the Network self-check (lib/connectivity-services.ts): does www.dsp.com, SAP, iLink and Internet open on that PC?
-//        everything installed opens -> the PC's network is fine, go to the viewer question (6).
-//        something does not open -> the PC's network is the suspect: first the MODEM question (5), then the SWITCH POWER question (7).
-//   5. (PC, something does not open) Is the PC's connection given through a MODEM?  If it is, restart it (off, 30 seconds, on, about 2 minutes) and look again.
-//        no modem, or the modem was restarted and something still does not open -> the switch question (7);  the modem was restarted and everything opens now -> the PC's network is fine, go on to the viewer question (6).
-//   6. (PC, the PC's network is fine) What does the viewer show?
-//        it cannot connect to the DVR -> the DVR's own LAN cable / switch port / power is the suspect -> the switch question (7);
+//   4. (PC) Does that PC START PROPERLY: Windows loads and the desktop appears (lib/pc-start.ts, asked first, owner 2026-12-11)?
+//        no -> nothing can open on it, whatever the network is: a hardware or Windows fault, which is ETL's work, not the network team's -> verdict pc_not_starting, team ETL; nothing else is asked.
+//   5. (PC, it starts) The same four checks as the Network self-check (lib/connectivity-services.ts): does www.dsp.com, SAP, iLink and Internet open on that PC?
+//        everything installed opens -> the PC's network is fine, go to the viewer question (7).
+//        something does not open -> the PC's network is the suspect: first the MODEM question (6), then the SWITCH POWER question (8).
+//   6. (PC, something does not open) Is the PC's connection given through a MODEM?  If it is, restart it (off, 30 seconds, on, about 2 minutes) and look again.
+//        no modem, or the modem was restarted and something still does not open -> the switch question (8);  the modem was restarted and everything opens now -> the PC's network is fine, go on to the viewer question (7).
+//   7. (PC, the PC's network is fine) What does the viewer show?
+//        it cannot connect to the DVR -> the DVR's own LAN cable / switch port / power is the suspect -> the switch question (8);
 //        it connects but the pictures are black -> the network is fine -> the cameras' cables -> Telecom.
-//   7. (a network fault is suspected) Is there load shedding at the place of the NETWORK SWITCH that serves the area?
+//   8. (a network fault is suspected) Is there load shedding at the place of the NETWORK SWITCH that serves the area?
 //        yes -> the switch has no power: the person rings MRS; the network returns by itself when the power does;  no, or "could not find out" -> the C&IT network team.
 // The result is a verdict line and a short log, added to the incident's description (like the other self-checks), so the administrator sees at once where to send it. Nothing here moves the incident by itself: the administrator refers it to Telecom with the usual button.
 
 import { INITIAL_SERVICE_STATUS, SERVICES, serviceLabel, tallyServices, type ServiceStatuses } from "./connectivity-services";
+import { PC_NOT_STARTING_HEADLINE, PC_START_TEAM, pcNotStartingAdvice, pcNotStartingResult, pcStartLine, type PcStartAnswer } from "./pc-start";
 import { modemLine, paxText, switchPowerCutAdvice, switchPowerCutResult, switchPowerLine, type ModemAnswer, type PowerAnswer } from "./connectivity-power";
 
 export type CctvScope = "" | "all" | "some";
@@ -41,6 +44,8 @@ export type CctvModem = ModemAnswer;
 export interface CctvAnswers {
   scope: CctvScope;
   link: CctvLink;
+  /** Does the PC that shows the cameras start properly (lib/pc-start.ts). */
+  pcStart: PcStartAnswer;
   services: ServiceStatuses;
   viewer: CctvViewer;
   /** Power at the DVR's place. */
@@ -50,11 +55,13 @@ export interface CctvAnswers {
   switchPower: CctvPower;
 }
 
-export const INITIAL_CCTV_ANSWERS: CctvAnswers = { scope: "", link: "", services: INITIAL_SERVICE_STATUS, viewer: "", power: "", modem: "", switchPower: "" };
+export const INITIAL_CCTV_ANSWERS: CctvAnswers = { scope: "", link: "", pcStart: "", services: INITIAL_SERVICE_STATUS, viewer: "", power: "", modem: "", switchPower: "" };
 
 /** What the verdict may need from outside the answers: the MRS department's PAX numbers (lib/mrs-pax.ts), when they could be read. */
 export interface CctvContext {
   mrsPax?: readonly string[];
+  /** The ETL department's PAX numbers, for a PC that does not start. */
+  etlPax?: readonly string[];
 }
 
 /** Why the view is lost, as far as the answers can tell. "" = not enough answers yet. */
@@ -64,11 +71,12 @@ export type CctvVerdict =
   | "power_cut" // all cameras lost and the place of the DVR has load shedding
   | "switch_power_cut" // the network is lost and the place of the network switch has load shedding
   | "direct_screen" // all cameras lost on a TV / monitor plugged into the DVR: not the network
+  | "pc_not_starting" // the PC that shows the cameras does not start properly: hardware / Windows, ETL's work
   | "network" // all cameras lost on a PC and something on the PC does not open
   | "dvr_unreachable" // the PC's network is fine but its viewer cannot connect to the DVR
   | "not_network"; // the PC's network is fine and the viewer connects, but the pictures are black
 
-export type CctvTeam = "C&IT network team" | "Telecom" | "MRS department";
+export type CctvTeam = "C&IT network team" | "Telecom" | "MRS department" | typeof PC_START_TEAM;
 
 export interface CctvTriage {
   /** The self-check is complete: the form may go on. */
@@ -146,7 +154,21 @@ export function cctvTriage(a: CctvAnswers, ctx: CctvContext = {}): CctvTriage {
   if (a.link !== "pc") return NOTHING;
   base.push("Views Seen On: a PC (viewer software / browser over the network).");
 
-  // 4. the PC's four checks
+  // 4. does that PC start properly
+  if (a.pcStart === "") return NOTHING;
+  base.push(pcStartLine("the PC that shows the cameras", a.pcStart));
+  if (a.pcStart === "broken") {
+    return {
+      ready: true,
+      verdict: "pc_not_starting",
+      team: PC_START_TEAM,
+      headline: PC_NOT_STARTING_HEADLINE,
+      advice: pcNotStartingAdvice(ctx.etlPax),
+      summaryLines: logOf(base, pcNotStartingResult(ctx.etlPax)),
+    };
+  }
+
+  // 5. the PC's four checks
   const t = tallyServices(a.services);
   const names = (ids: readonly (typeof SERVICES)[number]["id"][]) => ids.map(serviceLabel).join(", ");
   const parts: string[] = [];
@@ -160,7 +182,7 @@ export function cctvTriage(a: CctvAnswers, ctx: CctvContext = {}): CctvTriage {
   const steps = [...base];
   let modemTried = false;
   if (failing) {
-    // 5. the modem
+    // 6. the modem
     if (a.modem === "") return NOTHING;
     modemTried = a.modem !== "none";
     steps.push(modemLine(a.modem, "services"));
@@ -170,7 +192,7 @@ export function cctvTriage(a: CctvAnswers, ctx: CctvContext = {}): CctvTriage {
     pcNetworkFine = true;
   }
 
-  // 6. what the viewer shows (only when the PC's network is fine)
+  // 7. what the viewer shows (only when the PC's network is fine)
   if (pcNetworkFine) {
     if (a.viewer === "no_picture") {
       steps.push("Viewer: connects to the DVR but the camera pictures are black / missing.");
@@ -187,7 +209,7 @@ export function cctvTriage(a: CctvAnswers, ctx: CctvContext = {}): CctvTriage {
     steps.push("Viewer: cannot connect to the DVR (offline / not found / connection error).");
   }
 
-  // 7. a network fault is suspected: power at the network switch's place
+  // 8. a network fault is suspected: power at the network switch's place
   if (a.switchPower === "") return NOTHING;
   const whose = pcNetworkFine ? "the DVR's area" : "this PC's area";
   steps.push(switchPowerLine(whose, a.switchPower));

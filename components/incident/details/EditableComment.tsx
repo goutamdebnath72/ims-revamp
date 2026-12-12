@@ -21,7 +21,7 @@ const Lines = ({ text }: { text: string }) => (
   </>
 );
 
-export function EditableComment({ entry, incidentStatus, onSave }: { entry: AuditEntryDTO; incidentStatus: string; onSave: (newComment: string) => void }) {
+export function EditableComment({ entry, incidentStatus, onSave }: { entry: AuditEntryDTO; incidentStatus: string; onSave: (newComment: string) => unknown }) {
   const { data: session } = useSession();
   const { isSpellcheckEnabled } = React.useContext(SettingsContext);
   const [editing, setEditing] = React.useState(false);
@@ -35,7 +35,7 @@ export function EditableComment({ entry, incidentStatus, onSave }: { entry: Audi
       <div className="mt-2 space-y-2.5">
         <Textarea label="Edit your comment" rows={4} value={text} onChange={(e) => setText(e.target.value)} autoFocus spellCheck={isSpellcheckEnabled} />
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" onClick={() => { onSave(joinComment(entry.comment, text)); setEditing(false); }} disabled={unchanged}><Save className="size-4" aria-hidden />Save</Button>
+          <Button once size="sm" onClick={() => { const work = onSave(joinComment(entry.comment, text)); setEditing(false); return work; }} disabled={unchanged}><Save className="size-4" aria-hidden />Save</Button>
           <Button size="sm" variant="outline" onClick={() => setEditing(false)}><X className="size-4" aria-hidden />Cancel</Button>
         </div>
       </div>

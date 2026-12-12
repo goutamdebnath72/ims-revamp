@@ -4,11 +4,14 @@
 // THE DATA AND THE ACTIONS OF AN INCIDENT'S PAGE: fetch the incident (admins' pages refresh every 15 seconds), send an update, a resolution step or a comment edit, and show the answer. What is sent is built by lib/incident-update.ts. An update is shown at once (the new entry appears in the trail before the server answers) and put right if the server refuses it.
 import * as React from "react";
 import useSWR from "swr";
+import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { NotificationContext } from "@/context/NotificationContext";
 import { useLoading } from "@/context/LoadingContext";
 import { jsonFetcher } from "@/lib/fetcher";
 import { AUDIT_ACTIONS } from "@/lib/constants";
+import type { ReportInput } from "@/lib/field-report";
+import type { AdminRecord } from "@/lib/troubleshooting";
 import { buildUpdatePayload, resolutionPayload, type IncidentPatchPayload, type ResolutionInput, type UpdateInput } from "@/lib/incident-update";
 import type { AuditEntryDTO, IncidentDTO } from "@/lib/types";
 import type { AuditThreadHandle } from "./details/AuditThread";
@@ -26,6 +29,7 @@ export function useIncidentPage(id: string | undefined) {
   const { showNotification } = React.useContext(NotificationContext);
   const { setIsLoading } = useLoading();
   const { data: session } = useSession();
+  const router = useRouter();
   const user = session?.user;
   const isAdmin = user?.role === "admin" || user?.role === "sys_admin";
   const { data: incident, error, isLoading, mutate } = useSWR<IncidentDTO>(id ? `/api/incidents/${id}` : null, jsonFetcher, { refreshInterval: isAdmin ? 15000 : 0, revalidateOnFocus: !isAdmin });
@@ -78,6 +82,65 @@ export function useIncidentPage(id: string | undefined) {
     }
   };
 
+  // The report of a job (lib/field-report.ts). Telecom and ETL hand the incident back to C&IT with it, so it leaves their lists: they go back to the dashboard.
+  const fileReport = async (report: ReportInput) => {
+    if (!incident || !id) return;
+    setIsLoading(true);
+    try {
+      const saved = await patch(id, { report }, "Failed to file the report");
+      showNotification({ title: "Report filed", message: user?.role === "telecom_user" || user?.role === "etl" ? "Thank you. The incident is back with C&IT." : "The report has been added to the incident." }, "success");
+      if (user?.role === "telecom_user" || user?.role === "etl") { router.replace("/"); return; }
+      mutate(saved, false);
+    } catch (err) {
+      failed("Report not filed", err, "The report could not be filed");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // The admin's troubleshooting by phone, and the referral to a vendor (lib/troubleshooting.ts): each is its own entry of the trail.
+  const recordTroubleshooting = async (troubleshooting: AdminRecord) => {
+    if (!incident || !id) return;
+    setIsLoading(true);
+    try {
+      const saved = await patch(id, { troubleshooting } satisfies IncidentPatchPayload, "Failed to save the troubleshooting");
+      showNotification({ title: "Saved", message: "The troubleshooting is on record. You may now refer the job." }, "success");
+      mutate(saved, false);
+    } catch (err) {
+      failed("Not saved", err, "The troubleshooting could not be saved");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const referToVendor = async (to: "network_vendor" | "biometric_vendor") => {
+    if (!incident || !id) return;
+    setIsLoading(true);
+    try {
+      const saved = await patch(id, { referToVendor: to } satisfies IncidentPatchPayload, "Failed to refer the job");
+      showNotification({ title: "Referred", message: "The vendor can now see this incident." }, "success");
+      mutate(saved, false);
+    } catch (err) {
+      failed("Not referred", err, "The job could not be referred");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const referToSpAdmin = async (reason: string) => {
+    if (!incident || !id) return;
+    setIsLoading(true);
+    try {
+      const saved = await patch(id, { referToSpAdmin: true, comment: reason } satisfies IncidentPatchPayload, "Failed to refer the incident");
+      showNotification({ title: "Referred", message: "The SP Admin will look after this incident now." }, "success");
+      mutate(saved, false);
+    } catch (err) {
+      failed("Not referred", err, "The incident could not be referred");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const editComment = async (entryId: string, newComment: string) => {
     if (!incident || !id) return;
     setIsLoading(true);
@@ -93,5 +156,5 @@ export function useIncidentPage(id: string | undefined) {
 
   const afterPasswordReset = () => { mutate(); showNotification({ title: "Success", message: "Password has been reset successfully." }, "success"); };
 
-  return { user, incident, error, isLoading, resolvingNow, trailRef, update, resolve, editComment, afterPasswordReset };
+  return { user, incident, error, isLoading, resolvingNow, trailRef, update, resolve, fileReport, recordTroubleshooting, referToVendor, referToSpAdmin, editComment, afterPasswordReset };
 }

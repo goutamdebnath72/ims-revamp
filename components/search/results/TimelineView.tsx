@@ -10,6 +10,7 @@ import { ChevronRight, MapPin, User } from "lucide-react";
 import type { IncidentDTO } from "@/lib/types";
 import { PriorityMark, StatusBadge, PRIORITY_STYLE, priorityLevel } from "@/components/incident";
 import { OnBehalfTag } from "@/components/incident/OnBehalfTag";
+import { SpAdminTag } from "@/components/incident/SpAdminTag";
 import { cn } from "dsp-shared/cn";
 import { useLoading } from "@/context/LoadingContext";
 import { groupByDay } from "@/lib/results-view";
@@ -56,6 +57,7 @@ export function TimelineView({ rows }: { rows: IncidentDTO[] }) {
                       </div>
                       {i.jobTitle && <p className="mt-1.5 line-clamp-2 text-sm text-ink-soft">{i.jobTitle}</p>}
                       <OnBehalfTag incident={i} className="mt-2" />
+                      <SpAdminTag incident={i} className="mt-2" />
                       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-line pt-3 text-xs text-ink-soft">
                         <PriorityMark priority={i.priority} className="text-xs" />
                         <span className="flex min-w-0 items-center gap-1.5"><User className="size-3.5 shrink-0" aria-hidden /><span className="truncate font-semibold text-ink">{i.requestor?.name || "—"}</span>{incidentDepartment(i) && <span className="hidden truncate @xl:inline">· {incidentDepartment(i)}</span>}</span>

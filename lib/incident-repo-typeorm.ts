@@ -14,9 +14,11 @@ import type { AuditEntryRow, IncidentRow, IncidentTypeRow, ImsEntityBundle } fro
 import { newId } from "./db/transformers";
 import { isSystemIncident } from "./incident-helpers";
 import { parsePriorities } from "./priority-filter";
-import { nameKey, pickHandlers, type Handlers, type TrailEntry } from "./incident-handlers";
+import { nameKey, pickHandlers, staffByNameOf, type Handlers, type TrailEntry } from "./incident-handlers";
 import { firstChoiceToStore } from "./original-choice";
-import { INCIDENT_STATUS, INCIDENT_TYPES, TEAMS, USER_ROLES } from "./constants";
+import { VENDOR_GATE_FROM } from "./troubleshooting";
+import { isSameSubmission, type Submission } from "./duplicate-incident";
+import { AUDIT_ACTIONS, INCIDENT_STATUS, INCIDENT_TYPES, TEAMS, USER_ROLES } from "./constants";
 
 export interface SessionUserLike {
   id: string;
@@ -38,6 +40,8 @@ export interface IncidentListFilters {
   startDate?: string;
   endDate?: string;
   shift?: string;
+  /** The SP Admin only: the incidents with this team (the "Referred to you" card asks for "SP Admin", lib/sp-admin-referral.ts). */
+  assignedTeam?: string;
 }
 
 export interface RepoDeps {
@@ -62,6 +66,12 @@ function filterByShift<T extends { shiftDate: Date }>(items: T[], shift?: string
     if (wanted === "C") return hour >= 22 || hour < 6;
     return true;
   });
+}
+
+/** The two vendors see an incident only once the admin has referred it to them (an audit entry "Referred to Vendor", lib/troubleshooting.ts); incidents raised before the rule began stay visible as they were. */
+function onlyReferredToVendor(qb: SelectQueryBuilder<IncidentRow>, entities: ImsEntityBundle): void {
+  const referred = qb.subQuery().select("1").from(entities.AuditEntry, "referral").where("referral.incidentId = incident.id").andWhere("referral.action = :referralAction").getQuery();
+  qb.andWhere(`(incident.reportedOn < :vendorGateFrom OR EXISTS ${referred})`, { vendorGateFrom: VENDOR_GATE_FROM, referralAction: AUDIT_ACTIONS.REFERRED_TO_VENDOR });
 }
 
 async function applyCategoryFilter(
@@ -115,15 +125,17 @@ async function loadFullIncident(
 }
 
 /** For the incidents of one page of the list: who took the call and who commented last (rules: lib/incident-handlers.ts). Two small queries for the whole page, never one per incident: the audit entries (only author and time), then the people who are not ordinary employees, by the names found. */
-async function handlersOf(dataSource: DataSource, entities: ImsEntityBundle, incidentIds: string[]): Promise<Map<string, Handlers>> {
+async function handlersOf(dataSource: DataSource, entities: ImsEntityBundle, incidentIds: string[], directory?: EmployeeDirectoryPort): Promise<Map<string, Handlers>> {
   const out = new Map<string, Handlers>();
   if (incidentIds.length === 0) return out;
   const entries = await dataSource.getRepository(entities.AuditEntry).createQueryBuilder("entry").select(["entry.incidentId", "entry.author", "entry.timestamp"]).where("entry.incidentId IN (:...incidentIds)", { incidentIds }).getMany();
   const names = [...new Set(entries.map((e) => e.author?.trim()).filter(Boolean))] as string[];
-  const staffByName = new Map<string, string>();
+  let staffByName = new Map<string, string>();
   if (names.length > 0) {
     const people = await dataSource.getRepository(entities.User).createQueryBuilder("person").select(["person.name", "person.role"]).where("person.name IN (:...names)", { names }).getMany();
-    for (const p of people) if (p.role !== USER_ROLES.STANDARD) staffByName.set(nameKey(p.name), p.role);
+    // The roster keeps a withdrawn admin's line for ever, so he stays what he was on the incidents he handled (lib/incident-handlers.ts, staffByNameOf).
+    const callTakers = (await directory?.listCallTakersByName?.(names.map(nameKey))) ?? [];
+    staffByName = staffByNameOf(people, callTakers);
   }
   const byIncident = new Map<string, TrailEntry[]>();
   for (const e of entries) (byIncident.get(e.incidentId) ?? byIncident.set(e.incidentId, []).get(e.incidentId)!).push({ author: e.author, timestamp: e.timestamp });
@@ -146,6 +158,7 @@ export function createIncidentRepository(deps: RepoDeps) {
       startDate,
       endDate,
       shift,
+      assignedTeam,
     } = filters;
 
     // The page and the limit come from the address: a missing, negative or non-numeric value must not produce a negative offset or an empty page by accident.
@@ -196,6 +209,7 @@ export function createIncidentRepository(deps: RepoDeps) {
       ];
     } else if (user?.role === USER_ROLES.NETWORK_AMC) {
       roleForcedType = true;
+      onlyReferredToVendor(qb, entities);
       qb.andWhere("LOWER(incidentType.name) = LOWER(:roleTypeName)", {
         roleTypeName: INCIDENT_TYPES.NETWORK,
       });
@@ -207,6 +221,7 @@ export function createIncidentRepository(deps: RepoDeps) {
       ];
     } else if (user?.role === USER_ROLES.BIOMETRIC_AMC) {
       roleForcedType = true;
+      onlyReferredToVendor(qb, entities);
       qb.andWhere("LOWER(incidentType.name) = LOWER(:roleTypeName)", {
         roleTypeName: "Biometric",
       });
@@ -226,6 +241,10 @@ export function createIncidentRepository(deps: RepoDeps) {
           { reqPattern: pattern }
         );
       }
+    }
+
+    if (assignedTeam && user?.role === USER_ROLES.SYS_ADMIN) {
+      qb.andWhere("incident.assignedTeam = :wantedTeam", { wantedTeam: assignedTeam });
     }
 
     if (incidentId) {
@@ -322,7 +341,7 @@ export function createIncidentRepository(deps: RepoDeps) {
             .getMany()
         : [];
 
-    const handlers = await handlersOf(dataSource, entities, paginatedIds);
+    const handlers = await handlersOf(dataSource, entities, paginatedIds, deps.getDirectory());
     const withHandlers = paginatedIncidents.map((row) => ({ ...row, receivedBy: handlers.get(row.id)?.receivedBy ?? null, lastCommentBy: handlers.get(row.id)?.lastCommentBy ?? null }));
 
     return {
@@ -393,6 +412,32 @@ export function createIncidentRepository(deps: RepoDeps) {
     return incidentRepo.save(created);
   }
 
+  /** The incident this person raised since `since` that is the very same submission (lib/duplicate-incident.ts), or null. The route hands the first one back instead of making a second. */
+  async function findRecentDuplicate(requestorId: string, since: Date, submission: Submission): Promise<IncidentRow | null> {
+    const { dataSource, entities } = await deps.getDb();
+    const rows = await dataSource
+      .getRepository(entities.Incident)
+      .createQueryBuilder("incident")
+      .leftJoinAndSelect("incident.incidentType", "incidentType")
+      .where("incident.requestorId = :requestorId", { requestorId })
+      .andWhere("incident.reportedOn >= :since", { since })
+      .orderBy("incident.reportedOn", "ASC")
+      .getMany();
+    return (
+      rows.find((r) =>
+        isSameSubmission(submission, {
+          incidentType: r.incidentType?.name,
+          jobTitle: r.jobTitle,
+          description: r.description,
+          location: r.location,
+          contactNo: r.contactNo,
+          priority: r.priority,
+          affectedTicketNo: r.affectedTicketNo,
+        }),
+      ) ?? null
+    );
+  }
+
   async function getIncidentById(incidentId: string): Promise<IncidentRow | null> {
     const { dataSource, entities } = await deps.getDb();
     return loadFullIncident(dataSource.manager, entities, incidentId);
@@ -409,6 +454,8 @@ export function createIncidentRepository(deps: RepoDeps) {
       newPriority?: string;
       rating?: number | string | null;
       comment?: string;
+      /** why it is being closed (lib/closing-rules.ts): written into the audit entry */
+      closingReason?: string | null;
     },
     user: SessionUserLike
   ): Promise<IncidentRow | null> {
@@ -461,7 +508,7 @@ export function createIncidentRepository(deps: RepoDeps) {
 
       if (
         updatedData.status === INCIDENT_STATUS.PROCESSED &&
-        existingIncident.status === INCIDENT_STATUS.RESOLVED
+        (existingIncident.status === INCIDENT_STATUS.RESOLVED || existingIncident.status === INCIDENT_STATUS.CLOSED)
       ) {
         dataToUpdate.isTypeLocked = false;
         dataToUpdate.isPriorityLocked = false;
@@ -534,6 +581,8 @@ export function createIncidentRepository(deps: RepoDeps) {
         actionText = "Resolved";
       } else if (updatedData.status === "Closed") {
         actionText = "Closed";
+        // the reason chosen for the closing used to be dropped; it is part of the record now
+        if (updatedData.closingReason) auditActionDescription.push(`Closing reason: ${updatedData.closingReason}`);
       }
 
       if (updatedData.rating !== undefined && updatedData.rating !== null) {
@@ -644,7 +693,9 @@ export function createIncidentRepository(deps: RepoDeps) {
   }
 
   async function getNetworkAMCIncidents(filters: { startDate?: string; endDate?: string; shift?: string }) {
+    const { entities } = await deps.getDb();
     return getFilteredIncidents((qb) => {
+      onlyReferredToVendor(qb, entities);
       qb.andWhere("LOWER(incidentType.name) = LOWER(:typeName)", {
         typeName: INCIDENT_TYPES.NETWORK,
       });
@@ -673,6 +724,7 @@ export function createIncidentRepository(deps: RepoDeps) {
   return {
     getAllIncidents,
     createIncident,
+    findRecentDuplicate,
     getIncidentById,
     updateIncident,
     editAuditComment,
@@ -693,6 +745,7 @@ const defaultRepo = createIncidentRepository({
 export const {
   getAllIncidents,
   createIncident,
+  findRecentDuplicate,
   getIncidentById,
   updateIncident,
   editAuditComment,

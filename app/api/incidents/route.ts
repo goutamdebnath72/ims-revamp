@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
-import { getAllIncidents, createIncident } from "@/lib/incident-repo";
+import { getAllIncidents, createIncident, findRecentDuplicate } from "@/lib/incident-repo";
+import { duplicateSince, submissionKey, type Submission } from "@/lib/duplicate-incident";
 import { getShiftTimestamps } from "@/lib/date-helpers";
 import { isRestrictedMultiSapId } from "@/lib/sap-id-guard";
 import { isExecutiveTicket, validateRaiseSubmission } from "@/lib/raise-rules";
@@ -36,6 +37,9 @@ export async function GET(request: Request) {
 
 // At most 20 new incidents in 10 minutes from one person: far above what a real shift needs, and enough to stop a script or a stuck loop from filling the lists (dsp-shared/rateLimit: one server copy's memory).
 const raiseLimit = createLimiter({ max: 20, windowMs: 10 * 60_000 });
+
+// Submissions being saved right now, by person + content: a second identical request that arrives while the first is still being saved (two tabs, a browser sending it twice) waits for it and gets the same incident (lib/duplicate-incident.ts). One server copy's memory; the database check below covers the rest.
+const inFlight = new Map<string, Promise<{ incident: Awaited<ReturnType<typeof createIncident>>; created: boolean }>>();
 
 // The POST function for creating new incidents
 export async function POST(request: Request) {
@@ -152,7 +156,36 @@ export async function POST(request: Request) {
       affectedTicketNo: subject.other ? subject.ticketNo : null,
     };
 
-    const createdIncident = await createIncident(newIncidentData, user);
+    // The same person sending the very same incident again within 2 minutes gets the FIRST one back (the second lock after the Submit button; lib/duplicate-incident.ts). Nothing new is created, remembered or locked.
+    const submission: Submission = {
+      incidentType: formData.incidentType,
+      jobTitle: formData.jobTitle,
+      description: formData.description,
+      location: newIncidentData.location,
+      contactNo: newIncidentData.contactNo,
+      priority: formData.priority,
+      affectedTicketNo: newIncidentData.affectedTicketNo,
+    };
+    const flightKey = `${user.id}\u241F${submissionKey(submission)}`;
+    const running = inFlight.get(flightKey);
+    if (running) {
+      const same = await running;
+      return NextResponse.json(withoutPrivateFields(same.incident), { status: 200 });
+    }
+    const job = (async () => {
+      const earlier = await findRecentDuplicate(user.id, duplicateSince(new Date()), submission);
+      if (earlier) return { incident: earlier, created: false };
+      return { incident: await createIncident(newIncidentData, user), created: true };
+    })();
+    inFlight.set(flightKey, job);
+    let outcome: Awaited<typeof job>;
+    try {
+      outcome = await job;
+    } finally {
+      inFlight.delete(flightKey);
+    }
+    if (!outcome.created) return NextResponse.json(withoutPrivateFields(outcome.incident), { status: 200 });
+    const createdIncident = outcome.incident;
     // The place is remembered, under the person the incident is about, for the next time the Location box opens (never fails the incident: lib/locationMemoryRepo.ts).
     await rememberPlace(subject.ticketNo, subject.departmentCode, formData.location);
     // A department PAX given for a location is locked into the PAX directory (department + location + PAX, never a person; lib/raise-pax.ts), when the person vouched for it or it was already on offer there (lib/raise-pax-listed.ts); an unticked typing stays with its incident only.

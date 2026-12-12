@@ -7,6 +7,7 @@ import { DashboardFilterContext } from "@/context/DashboardFilterContext";
 import { INCIDENT_STATUS } from "@/lib/constants";
 import ViewToggle from "@/components/ViewToggle";
 import DashboardFilterBar from "@/components/DashboardFilterBar";
+import ReferredToMeCard from "@/components/dashboard/ReferredToMeCard";
 import GenericDashboard, {
   type StatCardConfig,
   type ChartLayoutConfig,
@@ -203,6 +204,9 @@ export default function AdminDashboard() {
           resetFilters={resetFilters}
         />
       </div>
+
+      {/* the incidents an admin has handed to the SP Admin: on the General tab, where they belong, above the rest; nothing is drawn when there are none */}
+      {user?.role === "sys_admin" && category === "general" && <ReferredToMeCard />}
 
       {showGeneralView ? (
         <GenericDashboard

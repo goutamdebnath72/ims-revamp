@@ -4,9 +4,13 @@
 // enforce them on the server too; before this, the routes only asked "is somebody signed in?". Pure functions, no database and no session: the routes pass the signed-in user and the incident they have loaded. Guarded by lib/incident-access.test.mjs.
 // Each check answers { ok: true } or { ok: false, status, message } so that a route can answer with it directly.
 
+import { vendorMayView } from "./troubleshooting";
 import { INCIDENT_STATUS, USER_ROLES, TEAMS, INCIDENT_TYPES, AUDIT_ACTIONS } from "./constants";
 import type { SessionUserLike } from "./types";
-import { isOwnerOf, type OnBehalfTarget } from "./on-behalf";
+import { isOwnerOf, isRaiserOf, type OnBehalfTarget } from "./on-behalf";
+import { canFileReport, isReportAction } from "./field-report";
+import { adminMayNotAct, adminMayNotSee } from "./sp-admin-referral";
+import { adminCloseProblem, reopenClosedProblem, type DatedEntry } from "./closing-rules";
 
 export type AccessResult = { ok: true } | { ok: false; status: number; message: string };
 
@@ -19,6 +23,9 @@ export interface IncidentAccessTarget {
   /** set when it was raised on somebody's behalf (lib/on-behalf.ts): that person is treated as the requestor too */
   affectedUser?: OnBehalfTarget["affectedUser"];
   affectedTicketNo?: string | null;
+  reportedOn?: string | Date | null;
+  /** the dates in it decide when the admin may close and how long a closed incident can be re-opened (lib/closing-rules.ts) */
+  auditTrail?: readonly DatedEntry[] | null;
 }
 
 export interface AuditEntryAccessTarget {
@@ -56,6 +63,7 @@ const VENDOR_VIEW: Record<string, (i: IncidentAccessTarget) => boolean> = {
     ([INCIDENT_STATUS.PENDING_ETL, INCIDENT_STATUS.RESOLVED, INCIDENT_STATUS.CLOSED] as string[]).includes(i.status),
   [USER_ROLES.NETWORK_AMC]: (i) =>
     typeIs(i, INCIDENT_TYPES.NETWORK) &&
+    vendorMayView(i) &&
     (
       [
         INCIDENT_STATUS.PROCESSED,
@@ -66,6 +74,7 @@ const VENDOR_VIEW: Record<string, (i: IncidentAccessTarget) => boolean> = {
     ).includes(i.status),
   [USER_ROLES.BIOMETRIC_AMC]: (i) =>
     typeIs(i, "Biometric") &&
+    vendorMayView(i) &&
     ([INCIDENT_STATUS.PROCESSED, INCIDENT_STATUS.RESOLVED, INCIDENT_STATUS.CLOSED] as string[]).includes(i.status),
 };
 
@@ -75,6 +84,8 @@ export function canViewIncident(
 ): AccessResult {
   if (!user) return no(401, "Please sign in.");
   if (!incident) return no(404, "Incident not found");
+  // A system incident is never shown to an admin (it is the SP Admin's from the start): a number typed into the address bar gets "not found" too (lib/sp-admin-referral.ts).
+  if (adminMayNotSee(user.role, incident.incidentType?.name, isRequestorOf(user, incident))) return no(404, "Incident not found");
   if (isAdmin(user) || isRequestorOf(user, incident)) return ok;
   const seen = user.role ? VENDOR_VIEW[user.role] : undefined;
   if (seen && seen(incident)) return ok;
@@ -84,7 +95,8 @@ export function canViewIncident(
 
 // What each kind of person can send in a PATCH, from what their forms send.
 const ONLY_COMMENT_AND_STATUS = new Set(["comment", "action", "status", "rating", "closingReason"]);
-const COMMENT_ONLY = new Set(["comment", "action"]);
+// Telecom, ETL and the two vendors write comments and file reports (lib/field-report.ts); resolving is the admin's alone.
+const COMMENT_AND_REPORT = new Set(["comment", "action", "report"]);
 // The admin's own fields are checked by exclusion: anything may come from an admin.
 
 function keysOf(body: Record<string, unknown> | null | undefined): string[] {
@@ -94,10 +106,31 @@ function keysOf(body: Record<string, unknown> | null | undefined): string[] {
 export function canUpdateIncident(
   user?: SessionUserLike | null,
   incident?: IncidentAccessTarget | null,
-  body?: Record<string, unknown> | null
+  body?: Record<string, unknown> | null,
+  now: Date = new Date()
 ): AccessResult {
   const seen = canViewIncident(user, incident);
   if (!seen.ok) return seen;
+  // A report: only the roles that attend jobs, and only while the incident is in their hands.
+  if (body?.report !== undefined && body?.report !== null && !canFileReport(user?.role, incident)) return no(403, "You cannot file a report on this incident now.");
+  // Closing and re-opening (lib/closing-rules.ts): the person who raised the incident closes first, then the admin; a closed incident is changed only by its requestor re-opening it, within the time allowed.
+  const to = typeof body?.status === "string" ? body.status : undefined;
+  if (incident && incident.status === INCIDENT_STATUS.CLOSED) {
+    if (!isRequestorOf(user, incident) || to !== INCIDENT_STATUS.PROCESSED) return no(403, "A closed incident cannot be changed. Only the person who raised it can re-open it.");
+    const late = reopenClosedProblem(incident, now);
+    if (late) return no(403, late);
+    if (keysOf(body).some((k) => !ONLY_COMMENT_AND_STATUS.has(k))) return no(403, "You are not allowed to make this change.");
+    return ok;
+  }
+  if (isAdmin(user) && to === INCIDENT_STATUS.CLOSED && incident) {
+    // an admin who is also the one who raised it closes as the requestor does, in the requestor's turn
+    if (!(isRequestorOf(user, incident) && incident.status === INCIDENT_STATUS.RESOLVED)) {
+      const early = adminCloseProblem(incident, now);
+      if (early) return no(403, early);
+    }
+  }
+  // Handed to the SP Admin: the admin who referred it can read it, but the SP Admin looks after it now.
+  if (adminMayNotAct(user?.role, incident ?? {}, isRequestorOf(user, incident))) return no(403, "This incident is with the SP Admin now. Only the SP Admin can change it.");
   if (isAdmin(user)) return ok;
   const keys = keysOf(body);
   const isUnlock = body?.action === "UNLOCK_TYPE";
@@ -115,21 +148,19 @@ export function canUpdateIncident(
     ) {
       return refuse();
     }
-    // Re-opening (to Processed) is only from Resolved: not from Closed, and not as a way to take a New or referred (Pending Telecom/ETL) incident out of the admin's hands.
+    // Re-opening (to Processed) is only from Resolved (a Closed one is handled above, within its time): not as a way to take a New or referred (Pending Telecom/ETL) incident out of the admin's hands.
     if (to === INCIDENT_STATUS.PROCESSED && incident.status !== INCIDENT_STATUS.RESOLVED) return refuse();
     return ok;
   }
 
-  // Telecom and ETL answer their referral: comments, and resolving it.
-  if (user?.role === USER_ROLES.TELECOM_USER || user?.role === USER_ROLES.ETL) {
-    if (isUnlock || keys.some((k) => !ONLY_COMMENT_AND_STATUS.has(k))) return refuse();
-    if (body?.status && body.status !== INCIDENT_STATUS.RESOLVED) return refuse();
-    return ok;
-  }
-
-  // The two vendors can only write a comment.
-  if (user?.role === USER_ROLES.NETWORK_AMC || user?.role === USER_ROLES.BIOMETRIC_AMC) {
-    if (isUnlock || keys.some((k) => !COMMENT_ONLY.has(k))) return refuse();
+  // Telecom, ETL and the two vendors: comments and reports. Never the status (a report by Telecom or ETL hands the incident back to C&IT by itself), the type, the priority or a referral.
+  if (
+    user?.role === USER_ROLES.TELECOM_USER ||
+    user?.role === USER_ROLES.ETL ||
+    user?.role === USER_ROLES.NETWORK_AMC ||
+    user?.role === USER_ROLES.BIOMETRIC_AMC
+  ) {
+    if (isUnlock || keys.some((k) => !COMMENT_AND_REPORT.has(k))) return refuse();
     return ok;
   }
 
@@ -151,5 +182,25 @@ export function canEditAuditEntry(
   if (entry.isEdited) return refuse();
   if (incident.status !== INCIDENT_STATUS.PROCESSED) return refuse();
   if (entry.action === AUDIT_ACTIONS.PASSWORD_RESET || entry.action === AUDIT_ACTIONS.SAP_PASSWORD_RESET) return refuse();
+  if (isReportAction(entry.action)) return refuse();
+  return ok;
+}
+
+/**
+ * Who may SEE the pictures attached to an incident (lib/incident-images.ts): the administrator, the super administrator and the person the incident concerns. The pictures are meant for C&IT's own people (the owner, 2026-12-11), so a vendor
+ * who may see the incident itself does not see them.
+ */
+export function canViewImages(user?: SessionUserLike | null, incident?: IncidentAccessTarget | null): AccessResult {
+  if (!user) return no(401, "Please sign in.");
+  if (!incident) return no(404, "Incident not found");
+  if (isAdmin(user) || isRequestorOf(user, incident)) return ok;
+  return no(404, "Incident not found");
+}
+
+/** Who may ADD a picture: only the person who raised the incident (on somebody's behalf too: the raiser), and the number and the time are checked by lib/incident-images.ts uploadProblem. */
+export function canAddImages(user?: SessionUserLike | null, incident?: IncidentAccessTarget | null): AccessResult {
+  if (!user) return no(401, "Please sign in.");
+  if (!incident) return no(404, "Incident not found");
+  if (!isRaiserOf(user, incident)) return no(403, "Only the person who raised the incident can add pictures to it.");
   return ok;
 }

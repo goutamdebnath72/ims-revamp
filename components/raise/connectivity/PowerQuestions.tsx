@@ -103,11 +103,11 @@ export function SwitchPowerQuestion({ number, whose, value, onChange, id }: Swit
 }
 
 /** The MRS department's PAX numbers as big chips; nothing when none could be read (the advice then says where to find the number). */
-export function MrsPaxChips({ pax }: { pax: readonly string[] }) {
+export function MrsPaxChips({ pax, label = "MRS PAX:" }: { pax: readonly string[]; label?: string }) {
   if (pax.length === 0) return null;
   return (
     <p className="flex flex-wrap items-center gap-2 pt-0.5 text-[0.8125rem] font-bold">
-      MRS PAX:
+      {label}
       {pax.map((n) => (
         <span key={n} className="rounded-lg bg-amber-500/25 px-2.5 py-0.5 font-mono text-[0.9375rem] text-amber-900 ring-1 ring-amber-500/50 dark:text-amber-200">{n}</span>
       ))}

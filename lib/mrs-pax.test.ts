@@ -2,7 +2,7 @@
 // Run: node --import ./lib/test-alias.mjs --test lib/mrs-pax.test.ts
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isMrsDepartment, mrsPaxNumbers } from "./mrs-pax";
+import { etlPaxNumbers, isEtlDepartment, isMrsDepartment, mrsPaxNumbers } from "./mrs-pax";
 
 const row = (deptName: string, number: string, location = "") => ({ deptName, location, number });
 
@@ -23,4 +23,10 @@ test("no MRS row, or an empty number, gives nothing", () => {
   assert.deepEqual(mrsPaxNumbers([row("Civil", "40001")]), []);
   assert.deepEqual(mrsPaxNumbers([row("MRS Control", " ")]), []);
   assert.deepEqual(mrsPaxNumbers([]), []);
+});
+
+test("ETL and its spellings are ETL, nothing else is", () => {
+  for (const n of ["ETL", "E.T.L", "E T L", "ETL (Hardware)"]) assert.equal(isEtlDepartment(n), true, n);
+  for (const n of ["MRS Control", "Retail", "Etlx", ""]) assert.equal(isEtlDepartment(n), false, n);
+  assert.deepEqual(etlPaxNumbers([row("ETL", "43001"), row("MRS Control", "41694"), row("E.T.L", "43002"), row("ETL", "43001")]), ["43001", "43002"]);
 });

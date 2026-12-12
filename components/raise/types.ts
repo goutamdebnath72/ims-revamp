@@ -27,8 +27,20 @@ export interface RaiseIncidentPayload extends Omit<RaiseIncidentFormData, "areaP
   sapMultiAction?: string;
 }
 
+/** A picture the person chose to attach (optional), already shrunk to a JPEG in the browser (components/raise/prepareImage.ts; rules: lib/incident-images.ts). It is sent after the incident is created. */
+export interface PreparedImage {
+  /** Only to tell the pictures apart on the screen. */
+  key: string;
+  name: string;
+  blob: Blob;
+  /** An object URL of the blob, for the thumbnail; revoked when the picture is removed or the form goes. */
+  url: string;
+  width: number;
+  height: number;
+}
+
 export interface RaiseIncidentFormProps {
-  onSubmit: (payload: RaiseIncidentPayload) => void;
+  onSubmit: (payload: RaiseIncidentPayload, images: PreparedImage[]) => void;
   isSubmitting: boolean;
 }
 
@@ -84,13 +96,15 @@ export interface ConnectivityDraftSnapshot {
   /** The modem and the power at the network switch's place (lib/connectivity-power.ts); a draft saved before they existed has neither. */
   modemOutcome?: "" | "none" | "fixed" | "not_fixed";
   switchPower?: "" | "cut" | "on" | "unknown";
+  /** Does the PC start properly (lib/pc-start.ts); a draft saved before the question existed has none. */
+  pcStart?: "" | "ok" | "broken";
 }
 
 export interface BiometricDraftSnapshot {
   mode: "guided" | "skip_visit";
   skipConfirmed: boolean;
   skipNote: string;
-  issueKind: "" | "portal_not_opening" | "login_fails" | "otp_not_received";
+  issueKind: "" | "portal_not_opening" | "login_fails" | "otp_not_received" | "attendance_wrong" | "machine_problem";
   winVersion: "" | "win10_11" | "win8" | "win7";
   portalOutcome: "" | "resolved" | "still_blocked";
   /** After the last resort (another browser / a fresh Chrome). Older saved drafts do not have it. */
@@ -100,6 +114,11 @@ export interface BiometricDraftSnapshot {
   resetAdviceAck: boolean;
   otpStep1: "" | "resolved" | "still_missing";
   otpStep2: "" | "resolved" | "still_missing";
+  /** "Absent although present": did the HOD correct it (lib/bams-attendance.ts). Older saved drafts do not have the three answers below. */
+  attendanceHod?: "" | "resolved" | "still";
+  /** The face-reading machine problem picked, and whether the vendor's in-charge solved it. */
+  machineProblem?: "" | "not_in_portal" | "time_mismatch" | "other";
+  machineVendor?: "" | "resolved" | "still";
 }
 
 /** The answers of the CCTV self-check (lib/cctv-triage.ts), kept with the draft. */
@@ -113,10 +132,17 @@ export interface CctvDraftSnapshot {
     ilink: "" | "open" | "not_open" | "not_applicable";
     internet: "" | "open" | "not_open" | "not_applicable";
   };
+  /** Does the PC that shows the cameras start properly (lib/pc-start.ts); a draft saved before the question existed has none. */
+  pcStart?: "" | "ok" | "broken";
   viewer?: "" | "no_connect" | "no_picture";
   power?: "" | "cut" | "on" | "unknown";
   modem?: "" | "none" | "fixed" | "not_fixed";
   switchPower?: "" | "cut" | "on" | "unknown";
+}
+
+/** The answer of the SRM Portal check (lib/srm-triage.ts), kept with the draft. */
+export interface SrmDraftSnapshot {
+  need: "" | "password" | "other";
 }
 
 export interface RaiseDraftSnapshot {
@@ -131,5 +157,6 @@ export interface RaiseDraftSnapshot {
   connectivity?: ConnectivityDraftSnapshot | null;
   biometric?: BiometricDraftSnapshot | null;
   cctv?: CctvDraftSnapshot | null;
+  srm?: SrmDraftSnapshot | null;
   lastAnchor?: string | null;
 }

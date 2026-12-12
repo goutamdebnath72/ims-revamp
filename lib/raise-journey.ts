@@ -1,0 +1,122 @@
+// lib/raise-journey.ts
+//
+// READS BACK HOW AN INCIDENT WAS RAISED (the owner, 2026-12-11: the whole of the raising must be transparent, in logical order, for the administrator, the super administrator and, where it applies, Telecom, ETL and the two vendors). Pure: no screen, no database.
+// Where the record is: when an incident is raised, the Raise page writes the person's own words first and then, below them, what the self-checks found, as plain lines of the description (lib/raise-submit.ts buildPayload):
+//     <the person's words>
+//
+//     SAP Account Type: Single User (SAIL P/No: ...)                       (SAP password incidents only)
+//
+//     === Guided Connectivity Self-Check (Sequential Log) ===               (Network / Internet / SAP connectivity / iLink / www.dsp.com)
+//     1. PC Start (that PC): Windows starts properly and the desktop appears.
+//     2. PC Services Checked: Does Not Open: SAP | Opens: www.dsp.com
+//     RESULT: ...
+//     === Guided Biometric Self-Check (Sequential Log) ===  /  === CCTV Self-Check (Sequential Log) ===  /  === SRM Portal Check (Sequential Log) ===      (the same shape)
+// This file splits that text back into: the person's words, the SAP account line, and each self-check with its numbered steps, its notes and its RESULT. Nothing is stored twice and nothing in the database changes, so every incident, old or new, reads the same way.
+// Only the four headers above are recognised (so a line of the person's own that merely looks like a header is not taken for a log unless it is one of these). An incident without a self-check gives just the words.
+
+export type CheckKind = "connectivity" | "biometric" | "cctv" | "srm";
+
+export interface JourneyStep {
+  /** The step's number in the log (1, 2, ...). */
+  n: number;
+  /** What was checked ("PC Services Checked"). */
+  label: string;
+  /** What was found, as written. */
+  detail: string;
+  /** The detail cut at " | " (the PC-items step lists "Does Not Open: ... | Opens: ..."); one piece when there is no bar. */
+  parts: string[];
+}
+
+export interface JourneyCheck {
+  kind: CheckKind;
+  /** "Network & application check" and the like, for the screen. */
+  title: string;
+  /** The person did not run the self-check but chose "Request Visit Directly" / the equivalent. */
+  direct: boolean;
+  steps: JourneyStep[];
+  /** Lines that are not numbered steps (the person's selection, a note they typed). */
+  notes: string[];
+  /** The log's conclusion ("RESULT: ..." without the word), "" when the log has none. */
+  result: string;
+}
+
+export interface ParsedDescription {
+  /** The person's own words, without anything the app added. */
+  text: string;
+  /** "Single User (SAIL P/No: ...)" for an SAP password incident, else "". */
+  sapAccount: string;
+  checks: JourneyCheck[];
+}
+
+const HEADERS: { match: RegExp; kind: CheckKind; title: string }[] = [
+  { match: /^===\s*Guided Connectivity Self-Check\b.*===\s*$/i, kind: "connectivity", title: "Network & application check" },
+  { match: /^===\s*Guided Biometric Self-Check\b.*===\s*$/i, kind: "biometric", title: "Biometric check" },
+  { match: /^===\s*CCTV Self-Check\b.*===\s*$/i, kind: "cctv", title: "CCTV camera check" },
+  { match: /^===\s*SRM Portal Check\b.*===\s*$/i, kind: "srm", title: "SRM Portal check" },
+];
+const headerOf = (line: string) => HEADERS.find((h) => h.match.test(line.trim()));
+
+const SAP_LINE = /^SAP Account Type:\s*(.*)$/;
+const STEP_LINE = /^(\d+)\.\s+(.*)$/;
+const RESULT_LINE = /^RESULT:\s*(.*)$/;
+
+function parseStep(n: number, body: string): JourneyStep {
+  const cut = body.indexOf(": ");
+  const label = cut > 0 && cut <= 70 ? body.slice(0, cut) : "";
+  const detail = cut > 0 && cut <= 70 ? body.slice(cut + 2) : body;
+  return { n, label, detail, parts: detail.split(" | ").map((p) => p.trim()).filter(Boolean) };
+}
+
+/** Splits an incident's description into the person's words, the SAP line and the self-checks. Never throws; text it does not understand stays in `text` or in a check's notes. */
+export function parseDescription(description: string | null | undefined): ParsedDescription {
+  const lines = String(description ?? "").replace(/\r\n?/g, "\n").split("\n");
+  const first = lines.findIndex((l) => headerOf(l));
+  const wordsPart = first === -1 ? lines : lines.slice(0, first);
+
+  let sapAccount = "";
+  const words: string[] = [];
+  for (const l of wordsPart) {
+    const sap = SAP_LINE.exec(l.trim());
+    if (sap) sapAccount = sap[1].trim();
+    else words.push(l);
+  }
+
+  const checks: JourneyCheck[] = [];
+  if (first !== -1) {
+    let current: JourneyCheck | null = null;
+    for (const raw of lines.slice(first)) {
+      const line = raw.trim();
+      const h = headerOf(line);
+      if (h) {
+        current = { kind: h.kind, title: h.title, direct: false, steps: [], notes: [], result: "" };
+        checks.push(current);
+        continue;
+      }
+      if (!current || !line) continue;
+      const step = STEP_LINE.exec(line);
+      const result = RESULT_LINE.exec(line);
+      if (step) current.steps.push(parseStep(Number(step[1]), step[2]));
+      else if (result) current.result = result[1].trim();
+      else current.notes.push(line);
+    }
+    for (const c of checks) c.direct = c.notes.some((n) => /request visit directly|direct(ly)? .*visit|declined/i.test(n));
+  }
+  return { text: words.join("\n").trim(), sapAccount, checks };
+}
+
+/** The words of a "Does Not Open: ..." / "Opens: ..." piece: which side it is on, for the colour. */
+export function partTone(part: string): "bad" | "good" | "plain" {
+  if (/^does not open\b/i.test(part)) return "bad";
+  if (/^opens\b/i.test(part)) return "good";
+  return "plain";
+}
+
+/** A short line for the closed card: how many steps were walked and what the conclusion was. */
+export function journeySummary(p: ParsedDescription): string {
+  if (p.checks.length === 0) return "The person raised it directly, without a self-check.";
+  const direct = p.checks.some((c) => c.direct);
+  const steps = p.checks.reduce((n, c) => n + c.steps.length, 0);
+  const result = p.checks.map((c) => c.result).find(Boolean);
+  const head = direct ? "The person asked for a visit without running the self-check" : `${steps} self-check step${steps === 1 ? "" : "s"} done before raising`;
+  return result ? `${head}. ${result.length > 140 ? `${result.slice(0, 137)}…` : result}` : `${head}.`;
+}

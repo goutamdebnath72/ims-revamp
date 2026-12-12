@@ -1,4 +1,5 @@
 // File: utils/pdfGenerators.ts
+import { actionLabel } from "@/lib/closing-rules";
 import { jsPDF } from "jspdf";
 import autoTable, { type CellInput } from "jspdf-autotable";
 import { DateTime } from "luxon";
@@ -112,7 +113,7 @@ export function generateIncidentPdf(incident: IncidentDTO, auditTrail: AuditEntr
           .setZone("Asia/Kolkata")
           .toFormat("ccc LLL d, yyyy h:mm a"),
         entry.author,
-        entry.action,
+        actionLabel(entry.action),
         // This ternary logic correctly adds the newline ONLY if a rating exists
         entry.rating ? `${cleanedComment}\n` : cleanedComment,
       ];

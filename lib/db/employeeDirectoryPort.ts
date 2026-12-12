@@ -29,4 +29,8 @@ export interface EmployeeDirectoryPort {
   findEmployee(ticketNo: string): Promise<IntranetEmployeeRecord | null>;
   listDepartments(): Promise<IntranetDepartmentRecord[]>;
   hasSailPNo?(sailPNo: string): Promise<boolean>;
+  /** The IMS role the employee holds RIGHT NOW (the same rule as `imsRole` at sign-in), or null when the person is not in the directory. Read on every request, so a right that is withdrawn stops at once (lib/live-role.ts). */
+  findImsRole?(ticketNo: string): Promise<string | null>;
+  /** The admins and super admins by name, INCLUDING those whose right has been withdrawn: a withdrawn person stays what he was on the incidents he handled (lib/incident-handlers.ts). `names` are lower-cased. */
+  listCallTakersByName?(names: string[]): Promise<Array<{ name: string; role: string }>>;
 }

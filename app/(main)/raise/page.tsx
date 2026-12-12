@@ -16,11 +16,11 @@ import RaiseIncidentForm, {
 } from "@/components/RaiseIncidentForm";
 import { BackButton, Button } from "@/components/ui";
 import useBack from "@/hooks/useBack";
-import useSound from "@/hooks/useSound";
 import { useSingleFlight } from "@/hooks/useSingleFlight";
 import { FollowUpNote } from "@/components/raise/FollowUpNote";
+import { uploadImages } from "@/components/raise/uploadImages";
+import type { PreparedImage } from "@/components/raise/types";
 import { needsFollowUpNote } from "@/lib/follow-up-note";
-import { isSystemIncident } from "@/lib/incident-helpers";
 import { useLoading } from "@/context/LoadingContext";
 import type { IncidentDTO } from "@/lib/types";
 
@@ -40,8 +40,6 @@ export default function RaiseIncidentPage() {
   const { setIsLoading } = useLoading();
   const goBack = useBack("/");
 
-  const playNotificationSound = useSound("/notification.mp3");
-
   const user = session?.user;
   if (status === "loading") return null;
   if (!user) {
@@ -52,7 +50,7 @@ export default function RaiseIncidentPage() {
     );
   }
 
-  const handleFormSubmit = (formData: RaiseIncidentPayload) => runOnce(async () => {
+  const handleFormSubmit = (formData: RaiseIncidentPayload, images: PreparedImage[] = []) => runOnce(async () => {
     try {
       const response = await fetch("/api/incidents", {
         method: "POST",
@@ -87,11 +85,18 @@ export default function RaiseIncidentPage() {
         "success"
       );
 
-      if (isSystemIncident(newIncident) && user?.role === "sys_admin") {
-        playNotificationSound();
-      }
-      if (!isSystemIncident(newIncident) && user?.role === "admin") {
-        playNotificationSound();
+      // The optional pictures follow the incident, one request each; a failure never undoes the incident, it is only said.
+      if (images.length > 0) {
+        const { failed, reason } = await uploadImages(newIncident.id, images);
+        if (failed > 0) {
+          showNotification(
+            {
+              title: "Incident raised",
+              message: `${failed === 1 ? "One picture" : `${failed} pictures`} could not be attached${reason ? `: ${reason}` : "."} You can describe it in a comment on the incident.`,
+            },
+            "warning"
+          );
+        }
       }
     } catch (error) {
       showNotification(

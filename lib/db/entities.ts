@@ -146,6 +146,19 @@ export interface LocationPaxRow {
   seenOn: string;
 }
 
+/** One optional picture attached to an incident when it was raised (sql/postgres/12_incident_images.sql; rules in lib/incident-images.ts). The picture is kept as base64 text, so the same table works on Postgres and on Oracle (a CLOB). */
+export interface IncidentImageRow {
+  id: string;
+  incidentId: string;
+  fileName: string;
+  mimeType: string;
+  width: number;
+  height: number;
+  byteSize: number;
+  dataB64: string;
+  createdAt: Date;
+}
+
 export interface ImsEntityBundle {
   Department: EntitySchema<DepartmentRow>;
   IncidentType: EntitySchema<IncidentTypeRow>;
@@ -157,6 +170,7 @@ export interface ImsEntityBundle {
   RaiseDraft: EntitySchema<RaiseDraftRow>;
   LocationMemory: EntitySchema<LocationMemoryRow>;
   LocationPax: EntitySchema<LocationPaxRow>;
+  IncidentImage: EntitySchema<IncidentImageRow>;
   all: EntitySchema<unknown>[];
 }
 
@@ -501,6 +515,28 @@ export function createEntities(schema?: string): ImsEntityBundle {
     },
   });
 
+  const IncidentImage = new EntitySchema<IncidentImageRow>({
+    name: "IncidentImage",
+    tableName: "incident_images",
+    ...(schema ? { schema } : {}),
+    columns: {
+      id: { type: "varchar", length: 36, primary: true },
+      incidentId: { name: "incident_id", type: "varchar", length: 36 },
+      fileName: { name: "file_name", type: "varchar", length: 100 },
+      mimeType: { name: "mime_type", type: "varchar", length: 30 },
+      width: { name: "width_px", type: "integer" },
+      height: { name: "height_px", type: "integer" },
+      byteSize: { name: "byte_size", type: "integer" },
+      dataB64: { name: "data_b64", type: "text" },
+      createdAt: {
+        name: "created_at",
+        type: "timestamp",
+        transformer: utcDateTransformer,
+      },
+    },
+    indices: [{ name: "idx_incident_images_inc", columns: ["incidentId"] }],
+  });
+
   return {
     Department,
     IncidentType,
@@ -512,6 +548,7 @@ export function createEntities(schema?: string): ImsEntityBundle {
     RaiseDraft,
     LocationMemory,
     LocationPax,
-    all: [Department, IncidentType, User, AuditEntry, Incident, VendorAccount, GateCode, RaiseDraft, LocationMemory, LocationPax],
+    IncidentImage,
+    all: [Department, IncidentType, User, AuditEntry, Incident, VendorAccount, GateCode, RaiseDraft, LocationMemory, LocationPax, IncidentImage],
   };
 }

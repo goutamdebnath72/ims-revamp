@@ -22,7 +22,7 @@ import {
   UserCheck,
   Users,
 } from "lucide-react";
-import { Badge, Button, Input, KeyCap, WindowsKey, TicketNoInput } from "@/components/ui";
+import { Badge, Button, Input, KeyCap, Textarea, WindowsKey, TicketNoInput } from "@/components/ui";
 import { isTicketNo } from "dsp-shared/ticketNo";
 import {
   WindowsProxyGuideModal,
@@ -44,6 +44,8 @@ import { clearServerRestartPass, clearTabSession } from "@/lib/tabSession";
 import { cn } from "dsp-shared/cn";
 import { copyText } from "@/lib/clipboard";
 import { OutcomeGroup, ResolvedExitCard } from "@/components/raise/outcome";
+import { AbsentBranch, MachineBranch } from "@/components/raise/biometric/BamsAttendanceChecks";
+import { absentLog, machineLog, type BamsStepAnswer, type MachineProblem } from "@/lib/bams-attendance";
 
 const PROXY_EXCEPTIONS_VALUE = "10.*;128.*;www.dsp.com;*.saildsp.co.*";
 
@@ -121,6 +123,28 @@ function CopyExceptionsChip() {
   );
 }
 
+/** Step 1's choices, in two groups: reaching the portal, then the attendance itself (lib/bams-attendance.ts). */
+const SYMPTOM_GROUPS: ReadonlyArray<{
+  caption: string;
+  items: ReadonlyArray<{ kind: Exclude<BiometricDraftSnapshot["issueKind"], "">; title: string; note: string }>;
+}> = [
+  {
+    caption: "Reaching the portal",
+    items: [
+      { kind: "portal_not_opening", title: "Portal Login Page Not Appearing", note: "Blank / error page when clicking Biometric link" },
+      { kind: "login_fails", title: "Login Fails With Correct Password", note: "Page opens, but rejects valid IMS / ESS login" },
+      { kind: "otp_not_received", title: "OTP SMS Not Received on Mobile", note: "Password accepted, but no OTP arrives on phone" },
+    ],
+  },
+  {
+    caption: "Attendance record",
+    items: [
+      { kind: "attendance_wrong", title: "Portal Shows Absent, But I Was Present", note: "Attendance displayed wrongly for a day" },
+      { kind: "machine_problem", title: "Face-Reading Machine Problem", note: "Time mismatch, or punch not shown in the portal" },
+    ],
+  },
+];
+
 export function BiometricTroubleshooter({
   currentUserName,
   currentUserTicketNo,
@@ -142,9 +166,7 @@ export function BiometricTroubleshooter({
   const [historyGuideOpen, setHistoryGuideOpen] = React.useState(false);
 
   // Branch selection
-  const [issueKind, setIssueKind] = React.useState<
-    "" | "portal_not_opening" | "login_fails" | "otp_not_received"
-  >("");
+  const [issueKind, setIssueKind] = React.useState<BiometricDraftSnapshot["issueKind"]>("");
 
   // Branch 1: Portal Not Appearing
   const [winVersion, setWinVersion] = React.useState<
@@ -173,8 +195,13 @@ export function BiometricTroubleshooter({
     "" | "resolved" | "still_missing"
   >("");
 
+  // Branch 4: the portal shows Absent although the person was present. Branch 5: the face-reading machine (lib/bams-attendance.ts)
+  const [attendanceHod, setAttendanceHod] = React.useState<BamsStepAnswer>("");
+  const [machineProblem, setMachineProblem] = React.useState<MachineProblem>("");
+  const [machineVendor, setMachineVendor] = React.useState<BamsStepAnswer>("");
+
   const handleSelectIssueKind = (
-    next: "portal_not_opening" | "login_fails" | "otp_not_received"
+    next: Exclude<BiometricDraftSnapshot["issueKind"], "">
   ) => {
     setIssueKind(next);
     setWinVersion("");
@@ -185,6 +212,9 @@ export function BiometricTroubleshooter({
     setResetAdviceAck(false);
     setOtpStep1("");
     setOtpStep2("");
+    setAttendanceHod("");
+    setMachineProblem("");
+    setMachineVendor("");
   };
 
   const handleLogoutForColleague = async () => {
@@ -212,7 +242,9 @@ export function BiometricTroubleshooter({
     (portalOutcome === "resolved" ||
       lastResortOutcome === "resolved" ||
       otpStep1 === "resolved" ||
-      otpStep2 === "resolved");
+      otpStep2 === "resolved" ||
+      attendanceHod === "resolved" ||
+      machineVendor === "resolved");
 
   // Emit structured readiness + sequential Admin log
   const lastEmittedRef = React.useRef<string>("");
@@ -296,6 +328,22 @@ export function BiometricTroubleshooter({
           ],
         };
       }
+    } else if (issueKind === "attendance_wrong" && attendanceHod === "still") {
+      nextState = {
+        isReadyToProceed: true,
+        resolvedByUser: false,
+        summaryLines: absentLog(),
+      };
+    } else if (
+      issueKind === "machine_problem" &&
+      machineProblem !== "" &&
+      machineVendor === "still"
+    ) {
+      nextState = {
+        isReadyToProceed: true,
+        resolvedByUser: false,
+        summaryLines: machineLog(machineProblem),
+      };
     } else if (
       issueKind === "otp_not_received" &&
       otpStep1 === "still_missing" &&
@@ -321,6 +369,7 @@ export function BiometricTroubleshooter({
     }
   }, [
     accountContext,
+    attendanceHod,
     colleagueTargetTicket,
     colleagueTicketIsSelf,
     currentUserName,
@@ -333,6 +382,8 @@ export function BiometricTroubleshooter({
     otpStep1,
     otpStep2,
     lastResortOutcome,
+    machineProblem,
+    machineVendor,
     portalOutcome,
     resetAdviceAck,
     skipConfirmed,
@@ -361,6 +412,9 @@ export function BiometricTroubleshooter({
       resetAdviceAck: Boolean(initialDraft.resetAdviceAck),
       otpStep1: initialDraft.otpStep1 ?? "",
       otpStep2: initialDraft.otpStep2 ?? "",
+      attendanceHod: initialDraft.attendanceHod ?? "",
+      machineProblem: initialDraft.machineProblem ?? "",
+      machineVendor: initialDraft.machineVendor ?? "",
     };
 
     lastSnapshotJsonRef.current = JSON.stringify(restored);
@@ -376,6 +430,9 @@ export function BiometricTroubleshooter({
     setResetAdviceAck(restored.resetAdviceAck);
     setOtpStep1(restored.otpStep1);
     setOtpStep2(restored.otpStep2);
+    setAttendanceHod(restored.attendanceHod ?? "");
+    setMachineProblem(restored.machineProblem ?? "");
+    setMachineVendor(restored.machineVendor ?? "");
   }, [initialDraft, draftVersion]);
 
   const activeAnchor = React.useMemo(() => {
@@ -389,8 +446,15 @@ export function BiometricTroubleshooter({
       if (otpStep1 === "still_missing") return "raise-anchor-bio-otp-2";
       return "raise-anchor-bio-otp-1";
     }
+    if (issueKind === "attendance_wrong") {
+      return attendanceHod === "still" ? "raise-anchor-bio-absent-cit" : "raise-anchor-bio-absent-hod";
+    }
+    if (issueKind === "machine_problem") {
+      if (machineProblem === "") return "raise-anchor-bio-machine-kind";
+      return machineVendor === "still" ? "raise-anchor-bio-machine-cit" : "raise-anchor-bio-machine-vendor";
+    }
     return "raise-anchor-bio-issue-kind";
-  }, [issueKind, otpStep1, showLastResort, showProxyAndHistorySteps]);
+  }, [attendanceHod, issueKind, machineProblem, machineVendor, otpStep1, showLastResort, showProxyAndHistorySteps]);
 
   React.useEffect(() => {
     if (!onDraftChange) return;
@@ -407,6 +471,9 @@ export function BiometricTroubleshooter({
       resetAdviceAck,
       otpStep1,
       otpStep2,
+      attendanceHod,
+      machineProblem,
+      machineVendor,
     };
     const serialized = JSON.stringify(snapshot);
     if (serialized === lastSnapshotJsonRef.current) return;
@@ -415,8 +482,11 @@ export function BiometricTroubleshooter({
   }, [
     accountContext,
     activeAnchor,
+    attendanceHod,
     colleagueTargetTicket,
     issueKind,
+    machineProblem,
+    machineVendor,
     mode,
     onDraftChange,
     otpStep1,
@@ -442,8 +512,9 @@ export function BiometricTroubleshooter({
             <Badge tone="info">Co-operation Solicited</Badge>
           </div>
           <p className="mt-1 text-[0.75rem] leading-relaxed text-ink-soft">
-            Most Biometric issues (login page not opening, password mismatch, or
-            missing OTP) are solved immediately by the targeted checks below.
+            Most Biometric issues (login page not opening, password mismatch,
+            missing OTP, wrong attendance or a face-reading machine fault) are
+            solved by the targeted checks below.
           </p>
         </div>
 
@@ -488,19 +559,19 @@ export function BiometricTroubleshooter({
             <div>
               <p className="font-bold">Direct Support Option</p>
               <p className="mt-0.5 text-ink-soft">
-                If you cannot perform these self-checks right now, confirm below
-                to proceed raising this incident directly.
+                If you cannot do these checks now, tick the box below and
+                raise the complaint directly.
               </p>
             </div>
           </div>
 
-          <textarea
+          <Textarea
             rows={2}
             value={skipNote}
             onChange={(e) => setSkipNote(e.target.value)}
-            placeholder="Optional note (e.g. mobile not handy / browser check couldn't be done)..."
-            className="w-full rounded-xl border border-line bg-field px-3 py-2 text-[0.8125rem] text-ink outline-none placeholder:text-ink-soft/60 focus:border-primary-500"
-          />
+            placeholder="Write here if you want (for example: I do not have my phone with me)..."
+            aria-label="Optional note"
+            />
 
           <label
             className={cn(
@@ -517,8 +588,8 @@ export function BiometricTroubleshooter({
               className="mt-0.5 size-4 shrink-0 cursor-pointer accent-amber-600"
             />
             <span className="text-[0.8125rem] font-semibold leading-snug">
-              I cannot complete the self-checks right now — proceed to raise
-              this Biometric incident.
+              I cannot do these checks now. Please raise this Biometric
+              complaint.
             </span>
           </label>
         </div>
@@ -530,61 +601,35 @@ export function BiometricTroubleshooter({
               1. Which Biometric problem are you facing?{" "}
               <span className="text-red-500">*</span>
             </p>
-            <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
-              <button
-                type="button"
-                onClick={() => handleSelectIssueKind("portal_not_opening")}
-                className={cn(
-                  "press cursor-pointer rounded-xl border px-3.5 py-3 text-left transition",
-                  issueKind === "portal_not_opening"
-                    ? "border-primary-500/55 bg-primary-500/12 text-ink ring-1 ring-primary-500/25 dark:border-sky-400/60"
-                    : "border-line bg-white/80 text-ink-soft hover:text-ink dark:bg-white/[0.04]"
-                )}
-              >
-                <span className="block text-[0.8125rem] font-bold text-ink">
-                  Portal Login Page Not Appearing
-                </span>
-                <span className="mt-0.5 block text-[0.7rem] text-ink-soft">
-                  Blank / error page when clicking Biometric link
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleSelectIssueKind("login_fails")}
-                className={cn(
-                  "press cursor-pointer rounded-xl border px-3.5 py-3 text-left transition",
-                  issueKind === "login_fails"
-                    ? "border-primary-500/55 bg-primary-500/12 text-ink ring-1 ring-primary-500/25 dark:border-sky-400/60"
-                    : "border-line bg-white/80 text-ink-soft hover:text-ink dark:bg-white/[0.04]"
-                )}
-              >
-                <span className="block text-[0.8125rem] font-bold text-ink">
-                  Login Fails With Correct Password
-                </span>
-                <span className="mt-0.5 block text-[0.7rem] text-ink-soft">
-                  Page opens, but rejects valid IMS / ESS login
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleSelectIssueKind("otp_not_received")}
-                className={cn(
-                  "press cursor-pointer rounded-xl border px-3.5 py-3 text-left transition",
-                  issueKind === "otp_not_received"
-                    ? "border-primary-500/55 bg-primary-500/12 text-ink ring-1 ring-primary-500/25 dark:border-sky-400/60"
-                    : "border-line bg-white/80 text-ink-soft hover:text-ink dark:bg-white/[0.04]"
-                )}
-              >
-                <span className="block text-[0.8125rem] font-bold text-ink">
-                  OTP SMS Not Received on Mobile
-                </span>
-                <span className="mt-0.5 block text-[0.7rem] text-ink-soft">
-                  Password accepted, but no OTP arrives on phone
-                </span>
-              </button>
-            </div>
+            {SYMPTOM_GROUPS.map((group) => (
+              <div key={group.caption} className="mt-2.5 first:mt-2">
+                <p className="mb-1.5 text-[0.6875rem] font-extrabold uppercase tracking-wider text-ink-soft">
+                  {group.caption}
+                </p>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  {group.items.map((item) => (
+                    <button
+                      key={item.kind}
+                      type="button"
+                      onClick={() => handleSelectIssueKind(item.kind)}
+                      className={cn(
+                        "press cursor-pointer rounded-xl border px-3.5 py-3 text-left transition",
+                        issueKind === item.kind
+                          ? "border-primary-500/55 bg-primary-500/12 text-ink ring-1 ring-primary-500/25 dark:border-sky-400/60"
+                          : "border-line bg-white/80 text-ink-soft hover:text-ink dark:bg-white/[0.04]"
+                      )}
+                    >
+                      <span className="block text-[0.8125rem] font-bold text-ink">
+                        {item.title}
+                      </span>
+                      <span className="mt-0.5 block text-[0.7rem] text-ink-soft">
+                        {item.note}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
           </div>
 
           {/* BRANCH 1: PORTAL LOGIN PAGE NOT APPEARING */}
@@ -1282,6 +1327,24 @@ export function BiometricTroubleshooter({
             </div>
           )}
 
+          {/* BRANCH 4: THE PORTAL SHOWS ABSENT, BUT THE PERSON WAS PRESENT */}
+          {issueKind === "attendance_wrong" && !isResolvedByUser && (
+            <AbsentBranch hod={attendanceHod} onHod={(next) => setAttendanceHod(attendanceHod === next ? "" : next)} />
+          )}
+
+          {/* BRANCH 5: THE FACE-READING MACHINE */}
+          {issueKind === "machine_problem" && !isResolvedByUser && (
+            <MachineBranch
+              problem={machineProblem}
+              onProblem={(next) => {
+                setMachineProblem(next);
+                setMachineVendor("");
+              }}
+              vendor={machineVendor}
+              onVendor={(next) => setMachineVendor(machineVendor === next ? "" : next)}
+            />
+          )}
+
           {/* Celebratory Self-Solved State */}
           {isResolvedByUser && (
             <ResolvedExitCard
@@ -1292,6 +1355,8 @@ export function BiometricTroubleshooter({
                 setLastResortOutcome("");
                 setOtpStep1("");
                 setOtpStep2("");
+                setAttendanceHod("");
+                setMachineVendor("");
               }}
             >
               Thank you for your co-operation. Since the troubleshooting steps resolved it, you do not need to submit an incident.
@@ -1311,7 +1376,11 @@ export function BiometricTroubleshooter({
               !colleagueTicketIsSelf))) ||
         (issueKind === "otp_not_received" &&
           otpStep1 === "still_missing" &&
-          otpStep2 === "still_missing")
+          otpStep2 === "still_missing") ||
+        (issueKind === "attendance_wrong" && attendanceHod === "still") ||
+        (issueKind === "machine_problem" &&
+          machineProblem !== "" &&
+          machineVendor === "still")
       ) && (
         <div className="flex items-center gap-2 rounded-xl border border-sky-500/20 bg-white/60 px-3 py-2 text-[0.75rem] text-ink-soft dark:border-sky-400/15 dark:bg-white/[0.03]">
           <ShieldAlert className="size-4 shrink-0 text-sky-600 dark:text-sky-300" />

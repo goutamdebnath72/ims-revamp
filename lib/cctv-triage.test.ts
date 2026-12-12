@@ -10,6 +10,8 @@ const answers = (o: In = {}): CctvAnswers => ({
   ...INITIAL_CCTV_ANSWERS,
   scope: o.scope ?? "",
   link: o.link ?? "",
+  // a PC view normally comes with "the PC starts"; the tests of the start question itself give it explicitly
+  pcStart: o.pcStart ?? (o.link === "pc" ? "ok" : ""),
   services: { ...INITIAL_SERVICE_STATUS, ...(o.services ?? {}) },
   viewer: o.viewer ?? "",
   power: o.power ?? "",
@@ -171,7 +173,8 @@ test("PC: no power at the network switch's place -> the MRS department with its 
 test("the log numbers the steps in the order they are shown, however many were asked", () => {
   const t = cctvTriage(answers({ scope: "all", power: "on", link: "pc", services: failing, modem: "none", switchPower: "on" }));
   const numbered = t.summaryLines.filter((l) => /^\d+\. /.test(l));
-  assert.deepEqual(numbered.map((l) => l.split(".")[0]), ["1", "2", "3", "4", "5", "6"]);
+  assert.deepEqual(numbered.map((l) => l.split(".")[0]), ["1", "2", "3", "4", "5", "6", "7"]);
+  assert.ok(numbered[3].startsWith("4. PC Start"));
   assert.ok(numbered[1].startsWith("2. Power At The DVR's Place"));
 });
 
@@ -200,4 +203,40 @@ test("the CCTV type is recognised by its name, whatever the capitals; the other 
   assert.equal(isCctvIncidentType("CCTV"), true);
   assert.equal(isCctvIncidentType("cctv camera"), true);
   assert.deepEqual(["NETWORK", "INTERNET", "BIOMETRIC", "", null, undefined].map(isCctvIncidentType), [false, false, false, false, false, false]);
+});
+
+test("PC branch: the PC's start is asked first; nothing after it counts until it is answered", () => {
+  const base = { scope: "all", power: "on", link: "pc", services: allOpen, viewer: "no_picture" } as const;
+  assert.equal(cctvTriage(answers({ ...base, pcStart: "" })).ready, false);
+  assert.equal(cctvTriage(answers({ ...base, pcStart: "ok" })).ready, true);
+});
+
+test("the PC does not start -> ETL (hardware / Windows), not the network team and not Telecom; the log says what to do", () => {
+  const t = cctvTriage(answers({ scope: "all", power: "on", link: "pc", pcStart: "broken" }));
+  assert.equal(t.ready, true);
+  assert.equal(t.verdict, "pc_not_starting");
+  assert.equal(t.team, "ETL");
+  assert.ok(t.summaryLines.some((l) => l.includes("PC Start") && l.includes("does not start properly")));
+  const last = t.summaryLines[t.summaryLines.length - 1];
+  assert.ok(last.startsWith("RESULT: NOT a network fault") && last.includes("refer to ETL") && last.includes("PC & PERIPHERALS"));
+  // answers given after it (an old draft, or a changed mind) do not change it
+  assert.equal(cctvVerdict(answers({ scope: "all", power: "on", link: "pc", pcStart: "broken", services: { dsp_com: "not_open" }, modem: "none", switchPower: "cut" })), "pc_not_starting");
+});
+
+test("the PC does not start but only some cameras are lost, or the DVR has no power, or it is a TV: those verdicts stay (the PC is not asked)", () => {
+  assert.equal(cctvVerdict(answers({ scope: "some", pcStart: "broken" })), "camera_or_cable");
+  assert.equal(cctvVerdict(answers({ scope: "all", power: "cut", pcStart: "broken" })), "power_cut");
+  assert.equal(cctvVerdict(answers({ scope: "all", power: "on", link: "screen", pcStart: "broken" })), "direct_screen");
+});
+
+test("the PC starts: the log records it and the numbering carries on", () => {
+  const t = cctvTriage(answers({ scope: "all", power: "on", link: "pc", pcStart: "ok", services: allOpen, viewer: "no_picture" }));
+  assert.ok(t.summaryLines.some((l) => l.includes("Windows starts properly and the desktop appears")));
+});
+
+test("the PC does not start: the advice is short and names ETL's PAX numbers", () => {
+  const t = cctvTriage(answers({ scope: "all", power: "on", link: "pc", pcStart: "broken" }), { etlPax: ["43001", "43002"] });
+  assert.ok(t.advice.includes("beyond the scope of C&IT") && t.advice.endsWith("ETL department."));
+  assert.ok(t.summaryLines[t.summaryLines.length - 1].includes("ETL (PAX 43001 / 43002)"));
+  assert.ok(cctvTriage(answers({ scope: "all", power: "on", link: "pc", pcStart: "broken" })).advice.includes("PAX directory"));
 });

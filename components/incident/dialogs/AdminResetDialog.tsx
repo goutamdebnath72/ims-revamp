@@ -3,6 +3,7 @@
 // components/incident/dialogs/AdminResetDialog.tsx
 // THE SHELL OF A PASSWORD RESET THAT AN ADMIN CONFIRMS WITH THEIR OWN PASSWORD: the explanation, the facts about the person (given), the admin's password with an eye button, the error, and the button that posts. The ESS and SAP dialogs only say what to post and what to show. A dialog cannot be closed while the request is on its way. Starts afresh each time it opens.
 import * as React from "react";
+import { useSingleFlight } from "@/hooks/useSingleFlight";
 import { Alert, Button, DialogRoot, DialogContent, DialogDescription, DialogHeader, DialogTitle, PasswordInput } from "@/components/ui";
 
 export function AdminResetDialog({ open, onClose, onSuccess, title, description, endpoint, body, canSubmit, submitLabel, passwordFirst, children }: {
@@ -16,14 +17,14 @@ export function AdminResetDialog({ open, onClose, onSuccess, title, description,
   children?: React.ReactNode;
 }) {
   const [password, setPassword] = React.useState("");
-  const [busy, setBusy] = React.useState(false);
+  // the one-press rule: a second press or Enter while the reset is on its way does nothing, decided on the spot (hooks/useSingleFlight.ts)
+  const { busy, run } = useSingleFlight();
   const [error, setError] = React.useState("");
 
   // a dialog that is opened again starts with an empty password and no old error
   React.useEffect(() => { if (!open) { setPassword(""); setError(""); } }, [open]);
 
-  const submit = async () => {
-    setBusy(true);
+  const submit = () => run(async () => {
     setError("");
     try {
       const response = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ adminPassword: password, ...body() }) });
@@ -32,10 +33,8 @@ export function AdminResetDialog({ open, onClose, onSuccess, title, description,
       onSuccess();
     } catch (err) {
       setError(err instanceof Error ? err.message : "An unknown error occurred.");
-    } finally {
-      setBusy(false);
     }
-  };
+  });
 
   return (
     <DialogRoot open={open} onOpenChange={(o) => { if (!o && !busy) onClose(); }}>

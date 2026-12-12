@@ -8,46 +8,43 @@ import { Button } from "@/components/ui";
 const btn = "flex-1 basis-[9.5rem]";
 export const ButtonRow = ({ children }: { children: React.ReactNode }) => <div className="flex flex-wrap items-stretch gap-2.5">{children}</div>;
 
-export function AdminButtons({ isNew, busy, held, hasComment, referral, showReset, showSapReset, onRefer, onReset, onSapReset, onResolve, onSubmit }: {
+export function AdminButtons({ isNew, busy, held, hasComment, referral, vendorReferral, showReset, showSapReset, onRefer, onReferVendor, onReset, onSapReset, onResolve, onSubmit, canReferSpAdmin, onReferSpAdmin }: {
   isNew: boolean; busy: boolean; held: boolean; hasComment: boolean;
   /** null: no referral button; otherwise which team and whether it must wait (an unsaved type change) */
   referral: { team: "ETL" | "Telecom"; blocked: boolean } | null;
-  showReset: boolean; showSapReset: boolean; onRefer: () => void; onReset: () => void; onSapReset: () => void; onResolve: () => void; onSubmit: () => void;
+  /** null: no vendor for this type; `done`: the vendor already has the job; `blocked`: the troubleshooting is not on record yet */
+  vendorReferral: { label: string; blocked: boolean; done: boolean } | null;
+  showReset: boolean; showSapReset: boolean; onRefer: () => void; onReferVendor: () => unknown; onReset: () => void; onSapReset: () => void; onResolve: () => void; onSubmit: () => unknown;
+  /** the admin may hand this general incident to the SP Admin (lib/sp-admin-referral.ts) */
+  canReferSpAdmin?: boolean; onReferSpAdmin?: () => void;
 }) {
   return (
     <ButtonRow>
       {referral && <Button variant="outline" className={btn} disabled={referral.blocked || busy || held} onClick={onRefer}>Refer to {referral.team}</Button>}
+      {vendorReferral && <Button variant="outline" className={btn} once disabled={vendorReferral.blocked || vendorReferral.done || busy || held} onClick={onReferVendor}>{vendorReferral.done ? `Referred to ${vendorReferral.label}` : `Refer to ${vendorReferral.label}`}</Button>}
+      {canReferSpAdmin && <Button variant="outline" className={btn} disabled={busy || held} onClick={onReferSpAdmin}>Refer to SP Admin</Button>}
       {showReset && <Button variant="danger" className={btn} disabled={held} onClick={onReset}>Reset ESS Password</Button>}
       {showSapReset && <Button variant="danger" className={btn} disabled={held} onClick={onSapReset}>Reset SAP Password</Button>}
       <Button variant="success" className={btn} disabled={isNew || held} onClick={onResolve}>Resolve Incident</Button>
-      <Button className={btn} loading={busy} disabled={held || !hasComment} onClick={onSubmit}>Submit Update</Button>
+      <Button once className={btn} loading={busy} disabled={held || !hasComment} onClick={onSubmit}>Submit Update</Button>
     </ButtonRow>
   );
 }
 
-export function RequestorButtons({ canClose, busy, held, hasComment, onSubmit, onClose }: { canClose: boolean; busy: boolean; held: boolean; hasComment: boolean; onSubmit: () => void; onClose: () => void }) {
+export function RequestorButtons({ canClose, busy, held, hasComment, onSubmit, onClose }: { canClose: boolean; busy: boolean; held: boolean; hasComment: boolean; onSubmit: () => unknown; onClose: () => void }) {
   return (
     <ButtonRow>
-      <Button variant="outline" className={btn} disabled={held || busy || !hasComment} onClick={onSubmit}>Submit Update</Button>
+      <Button once variant="outline" className={btn} disabled={held || busy || !hasComment} onClick={onSubmit}>Submit Update</Button>
       {canClose && <Button className={btn} disabled={held || busy} onClick={onClose}>Close Incident</Button>}
     </ButtonRow>
   );
 }
 
-/** Telecom and ETL: the same two buttons; Resolve waits until the team has put at least one update on the incident. */
-export function TeamButtons({ busy, held, hasComment, hasUpdated, onResolve, onSubmit }: { busy: boolean; held: boolean; hasComment: boolean; hasUpdated: boolean; onResolve: () => void; onSubmit: () => void }) {
+/** Telecom, ETL and the two vendors: add a note. Their report (the way they finish a job) is components/incident/action/FieldReportForm.tsx; resolving is the admin's alone. */
+export function AmcButtons({ busy, held, hasComment, onSubmit }: { busy: boolean; held: boolean; hasComment: boolean; onSubmit: () => unknown }) {
   return (
     <ButtonRow>
-      <Button variant="success" className={btn} disabled={held || !hasUpdated} onClick={onResolve}>Resolve Incident</Button>
-      <Button className={btn} loading={busy} disabled={held || !hasComment} onClick={onSubmit}>Update Comment</Button>
-    </ButtonRow>
-  );
-}
-
-export function AmcButtons({ busy, held, hasComment, onSubmit }: { busy: boolean; held: boolean; hasComment: boolean; onSubmit: () => void }) {
-  return (
-    <ButtonRow>
-      <Button className={btn} loading={busy} disabled={held || !hasComment} onClick={onSubmit}>Submit Update</Button>
+      <Button once className={btn} loading={busy} disabled={held || !hasComment} onClick={onSubmit}>Submit Update</Button>
     </ButtonRow>
   );
 }

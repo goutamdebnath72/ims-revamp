@@ -29,7 +29,7 @@ export function ResolvedExitCard({ title, children, onExit, onUndo, undoLabel = 
         <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-600 dark:text-emerald-300" />
         <div>
           <p className="text-[0.875rem] font-bold text-ink">{title}</p>
-          <p className="mt-0.5 text-[0.75rem] leading-relaxed text-ink-soft">{children}</p>
+          <div className="mt-0.5 text-[0.75rem] leading-relaxed text-ink-soft">{children}</div>
         </div>
       </div>
       <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">

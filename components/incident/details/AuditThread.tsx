@@ -12,10 +12,45 @@ import { cn } from "dsp-shared/cn";
 import { INCIDENT_STATUS } from "@/lib/constants";
 import { finalEntryIndex, initialsOf, isFinalEntry } from "@/lib/incident-view-rules";
 import { SEARCH_ZONE } from "@/lib/search-rules";
+import { outcomeLabel, parseReport } from "@/lib/field-report";
+import { actionLabel } from "@/lib/closing-rules";
+import { parseAdminRecord, type AdminRecord } from "@/lib/troubleshooting";
 import type { AuditEntryDTO, IncidentDTO } from "@/lib/types";
 
 // The comment renderer carries the Markdown libraries; it loads as its own chunk (still drawn on the server, so the thread does not jump).
 const EditableComment = dynamic(() => import("./EditableComment").then((m) => m.EditableComment));
+
+/** A report of a job (lib/field-report.ts) drawn as its two labelled parts, with a green or amber edge for the outcome. */
+function ReportBody({ report }: { report: NonNullable<ReturnType<typeof parseReport>> }) {
+  const solved = report.outcome === "solved";
+  return (
+    <dl className={cn("space-y-2 rounded-xl border-l-4 bg-ink/[0.03] px-3.5 py-2.5 text-sm leading-relaxed", solved ? "border-emerald-500" : "border-amber-500")}>
+      <div><dt className="text-[0.6875rem] font-extrabold uppercase tracking-wider text-ink-soft">Issue found</dt><dd className="whitespace-pre-wrap break-words text-ink">{report.issueFound}</dd></div>
+      <div><dt className={cn("text-[0.6875rem] font-extrabold uppercase tracking-wider", solved ? "text-emerald-700 dark:text-emerald-300" : "text-amber-700 dark:text-amber-300")}>{outcomeLabel(report.outcome)}</dt><dd className="whitespace-pre-wrap break-words text-ink">{report.details}</dd></div>
+    </dl>
+  );
+}
+
+/** The admin's troubleshooting by phone (lib/troubleshooting.ts), as labelled blocks: who was on the line, each check with its answer, what was found. */
+function TroubleshootBody({ record }: { record: AdminRecord }) {
+  return (
+    <div className="space-y-2.5 rounded-xl border-l-4 border-sky-500 bg-ink/[0.03] px-3.5 py-2.5 text-sm leading-relaxed">
+      <div><p className="text-[0.6875rem] font-extrabold uppercase tracking-wider text-ink-soft">On the phone with</p><p className="text-ink">{record.contactName} ({record.contactPhone})</p></div>
+      <div>
+        <p className="text-[0.6875rem] font-extrabold uppercase tracking-wider text-ink-soft">Checked together</p>
+        <ul className="mt-1 space-y-1">
+          {record.checks.map((c) => (
+            <li key={c.question} className="flex items-baseline justify-between gap-3 text-[0.8125rem]">
+              <span className="text-ink">{c.question}</span>
+              <span className={cn("shrink-0 rounded-full border px-2 text-[0.6875rem] font-bold", c.answer === "Yes" ? "border-emerald-500/50 bg-emerald-500/12" : c.answer === "No" ? "border-rose-500/50 bg-rose-500/12" : "border-line")}>{c.answer}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div><p className="text-[0.6875rem] font-extrabold uppercase tracking-wider text-sky-700 dark:text-sky-300">What was found</p><p className="whitespace-pre-wrap break-words text-ink">{record.found}</p></div>
+    </div>
+  );
+}
 
 export interface AuditThreadHandle { scrollToBottom: () => void }
 
@@ -25,11 +60,12 @@ const stamp = (value: string | Date | null | undefined) => {
   return dt.setZone(SEARCH_ZONE).toFormat("ccc d LLL yyyy, h:mm a");
 };
 
-export const AuditThread = React.forwardRef<AuditThreadHandle, { incident: IncidentDTO; trail: AuditEntryDTO[]; onCommentEdit: (entryId: string, newComment: string) => void }>(function AuditThread({ incident, trail, onCommentEdit }, ref) {
+export const AuditThread = React.forwardRef<AuditThreadHandle, { incident: IncidentDTO; trail: AuditEntryDTO[]; onCommentEdit: (entryId: string, newComment: string) => unknown }>(function AuditThread({ incident, trail, onCommentEdit }, ref) {
   const scroller = React.useRef<HTMLDivElement | null>(null);
   React.useImperativeHandle(ref, () => ({ scrollToBottom() { if (scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight; } }), []);
-  const finalAt = finalEntryIndex(trail);
   const finished = incident.status === INCIDENT_STATUS.RESOLVED || incident.status === INCIDENT_STATUS.CLOSED;
+  // the green "final" entry only while the incident is actually resolved or closed (after a re-opening, an old "Resolved" is no longer final)
+  const finalAt = finished ? finalEntryIndex(trail) : -1;
   const download = async () => { const { generateIncidentPdf } = await import("@/utils/pdfGenerators"); generateIncidentPdf(incident, trail); };
 
   return (
@@ -59,11 +95,11 @@ export const AuditThread = React.forwardRef<AuditThreadHandle, { incident: Incid
                   <div className="pb-4">
                     <article className={cn("tile rounded-2xl p-4", final && "border-emerald-500/40!")}>
                       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-                        <h3 className={cn("text-base font-bold", final ? "text-emerald-700 dark:text-emerald-300" : "text-ink")}>{closing ? `(${e.action} by ${e.author})` : e.action}</h3>
+                        <h3 className={cn("text-base font-bold", final ? "text-emerald-700 dark:text-emerald-300" : "text-ink")}>{closing ? `(${actionLabel(e.action)} by ${e.author})` : actionLabel(e.action)}</h3>
                         <time dateTime={String(e.isEdited && e.editedAt ? e.editedAt : e.timestamp)} className="text-xs font-medium text-ink-soft">{e.isEdited && e.editedAt ? `(edited) ${stamp(e.editedAt)}` : stamp(e.timestamp)}</time>
                       </div>
                       <p className="mb-1.5 text-xs font-semibold text-ink-soft">{e.author}</p>
-                      <EditableComment entry={e} incidentStatus={incident.status} onSave={(c) => onCommentEdit(e.id, c)} />
+                      {(() => { const report = parseReport(e); const record = report ? null : parseAdminRecord(e); return report ? <ReportBody report={report} /> : record ? <TroubleshootBody record={record} /> : <EditableComment entry={e} incidentStatus={incident.status} onSave={(c) => onCommentEdit(e.id, c)} />; })()}
                       {e.rating ? (
                         <div className="mt-2.5 flex items-center gap-2 text-sm text-ink-soft">
                           <span>{final ? "Final rating" : "Rating"}</span>

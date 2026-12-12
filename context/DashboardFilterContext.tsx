@@ -14,10 +14,7 @@ import useSWR from "swr";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { DateTime } from "luxon";
-import useSound from "@/hooks/useSound";
-import { NotificationContext } from "@/context/NotificationContext";
 import { useLoading } from "@/context/LoadingContext"; // 1. Import the global loading hook
-import { isSystemIncident } from "@/lib/incident-helpers";
 import { USER_ROLES } from "@/lib/constants";
 import type { IncidentDTO, IncidentListResponse, SessionUserLike } from "@/lib/types";
 
@@ -136,56 +133,10 @@ export function DashboardFilterProvider({ children }: { children: React.ReactNod
       ? `${baseEndpoint}?${buildQueryString()}`
       : null;
 
-  const previousIncidentsRef = useRef<{ key: string | null; incidents: IncidentDTO[] } | null>(null);
-  const playNotificationSound = useSound("/notification.mp3");
-  const { showNotification } = useContext(NotificationContext);
-
   const { data, error, isLoading, mutate } = useSWR<IncidentDTO[] | IncidentListResponse>(SWR_URL, fetcher, {
     refreshInterval:
       user?.role === "admin" || user?.role === "sys_admin" ? 15000 : 0,
     revalidateOnFocus: !(user?.role === "admin" || user?.role === "sys_admin"),
-    onSuccess: (respData, key) => {
-      const currentIncidents = Array.isArray(respData)
-        ? respData
-        : respData?.incidents || [];
-      // A response for ANOTHER key (shift, dates, category changed) is a new baseline: its "New" incidents are not newly raised.
-      if (previousIncidentsRef.current === null || previousIncidentsRef.current.key !== key) {
-        previousIncidentsRef.current = {
-          key,
-          incidents: currentIncidents,
-        };
-        return;
-      }
-      const previousIncidents = previousIncidentsRef.current.incidents;
-      const previousIds = new Set(previousIncidents.map((i) => i.id));
-      const newIncidents = currentIncidents.filter(
-        (i) => !previousIds.has(i.id)
-      );
-      if (newIncidents.length > 0) {
-        newIncidents.forEach((incident) => {
-          if (incident.status !== "New") return;
-          let shouldNotify = false;
-          const isSysIncident = isSystemIncident(incident);
-          if (user?.role === "admin" && !isSysIncident) shouldNotify = true;
-          else if (user?.role === "sys_admin" && isSysIncident)
-            shouldNotify = true;
-          if (shouldNotify) {
-            playNotificationSound();
-            showNotification(
-              {
-                title: `New Incident Raised: ${incident.id}`,
-                message: `Type: ${incident.incidentType?.name ?? ""}`,
-              },
-              "info"
-            );
-          }
-        });
-      }
-      previousIncidentsRef.current = {
-        key,
-        incidents: currentIncidents,
-      };
-    },
   });
 
   // 3. This effect syncs the local SWR loading state with our top progress indicator

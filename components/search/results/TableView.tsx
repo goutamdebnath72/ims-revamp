@@ -11,6 +11,7 @@ import { ChevronRight, MapPin } from "lucide-react";
 import type { IncidentDTO } from "@/lib/types";
 import { PriorityMark, StatusBadge, PRIORITY_STYLE, priorityLevel } from "@/components/incident";
 import { OnBehalfTag } from "@/components/incident/OnBehalfTag";
+import { SpAdminTag } from "@/components/incident/SpAdminTag";
 import { cn } from "dsp-shared/cn";
 import { useLoading } from "@/context/LoadingContext";
 import { incidentDepartment } from "@/lib/incident-department";
@@ -70,6 +71,7 @@ export function TableView({ rows }: { rows: IncidentDTO[] }) {
                   <td className="px-4 py-3.5 align-middle">
                     <span className="block truncate text-sm font-semibold text-ink">{i.requestor?.name || "—"}</span>
                     <OnBehalfTag incident={i} className="mt-1" />
+                    <SpAdminTag incident={i} className="mt-1" />
                   </td>
                   <td className="px-4 py-3.5 align-middle"><span className="line-clamp-2 break-words text-sm text-ink">{dept || "—"}</span></td>
                   <td className="px-4 py-3.5 align-middle"><span className="line-clamp-2 break-words text-sm text-ink">{placeLabel(i.location) || "—"}</span></td>
@@ -117,6 +119,7 @@ export function TableView({ rows }: { rows: IncidentDTO[] }) {
                 <h3 className="text-base font-bold text-ink">{i.incidentType?.name || "Incident"}</h3>
                 {i.jobTitle && <p className="mt-0.5 line-clamp-2 text-sm text-ink-soft">{i.jobTitle}</p>}
                 <OnBehalfTag incident={i} className="mt-2" />
+                <SpAdminTag incident={i} className="mt-2" />
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-t border-line pt-3 text-xs text-ink-soft">
                   <span className="min-w-0 truncate font-semibold text-ink">{i.requestor?.name || "—"}</span>
                   <PriorityMark priority={i.priority} className="text-xs" />

@@ -8,25 +8,27 @@ import { ETL_REFERRAL, TELECOM_REFERRAL, type ReferralSubmitPayload } from "@/li
 import type { ResolutionInput } from "@/lib/incident-update";
 import { DescriptionDialog } from "./DescriptionDialog";
 import { ReferralDialog } from "./ReferralDialog";
+import { SpAdminReferralDialog } from "./SpAdminReferralDialog";
 import { ResetEssDialog } from "./ResetEssDialog";
 import { ResetSapDialog } from "./ResetSapDialog";
 import { ResolutionDialog } from "./ResolutionDialog";
 
-export type OpenDialog = { kind: "resolve"; context: string } | { kind: "ess" | "sap" | "description" | "telecom" | "etl" } | null;
+export type OpenDialog = { kind: "resolve"; context: string } | { kind: "ess" | "sap" | "description" | "telecom" | "etl" | "spadmin" } | null;
 
-export function IncidentDialogs({ open, onClose, incident, onResolve, onReferral, onPasswordReset }: {
+export function IncidentDialogs({ open, onClose, incident, onResolve, onReferral, onReferSpAdmin, onPasswordReset }: {
   open: OpenDialog; onClose: () => void; incident: IncidentDTO;
-  onResolve: (p: ResolutionInput) => void; onReferral: (team: "telecom" | "etl", p: ReferralSubmitPayload) => void; onPasswordReset: () => void;
+  onResolve: (p: ResolutionInput) => unknown; onReferral: (team: "telecom" | "etl", p: ReferralSubmitPayload) => unknown; onReferSpAdmin: (reason: string) => unknown; onPasswordReset: () => void;
 }) {
   const done = () => { onClose(); onPasswordReset(); };
   return (
     <>
-      <ResolutionDialog open={open?.kind === "resolve"} onClose={onClose} onConfirm={onResolve} context={open?.kind === "resolve" ? open.context : ""} />
+      <ResolutionDialog open={open?.kind === "resolve"} onClose={onClose} onConfirm={onResolve} trail={incident.auditTrail} context={open?.kind === "resolve" ? open.context : ""} />
       <ResetEssDialog open={open?.kind === "ess"} onClose={onClose} onSuccess={done} incident={incident} />
       <ResetSapDialog open={open?.kind === "sap"} onClose={onClose} onSuccess={done} incident={incident} />
       <DescriptionDialog open={open?.kind === "description"} onClose={onClose} description={incident.description} />
       <ReferralDialog team={TELECOM_REFERRAL} open={open?.kind === "telecom"} onClose={onClose} onSubmit={(p) => onReferral("telecom", p)} />
       <ReferralDialog team={ETL_REFERRAL} open={open?.kind === "etl"} onClose={onClose} onSubmit={(p) => onReferral("etl", p)} />
+      <SpAdminReferralDialog open={open?.kind === "spadmin"} onClose={onClose} onSubmit={onReferSpAdmin} />
     </>
   );
 }

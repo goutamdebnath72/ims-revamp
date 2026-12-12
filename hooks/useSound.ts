@@ -1,29 +1,56 @@
 "use client";
 
-import { useState, useEffect } from "react";
+// hooks/useSound.ts
+//
+// PRELOADS A SOUND AND GIVES BACK A FUNCTION THAT PLAYS IT.
+// Browsers refuse to play sound on a page the person has not yet touched (after a reload, say). So the first click or key press on the page "unlocks" the sound silently, and if a sound is still refused, `onBlocked` is called so the screen can say what to do (the new-incident alert shows a corner message: click anywhere on the page once).
+import { useCallback, useEffect, useRef } from "react";
 
-// This hook preloads an audio file and provides a function to play it.
-export default function useSound(soundUrl: string): () => void {
-  const [audio, setAudio] = useState<HTMLAudioElement | null>(null);
+export default function useSound(soundUrl: string, options: { onBlocked?: () => void } = {}): () => void {
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const onBlocked = useRef(options.onBlocked);
+  onBlocked.current = options.onBlocked;
 
   useEffect(() => {
-    // This effect runs once to create the audio object.
-    const audioInstance = new Audio(soundUrl);
-    audioInstance.preload = "auto";
-    setAudio(audioInstance);
+    const audio = new Audio(soundUrl);
+    audio.preload = "auto";
+    audioRef.current = audio;
 
-    // Cleanup function to prevent memory leaks
+    // The silent unlock on the first touch of the page.
+    const unlock = () => {
+      document.removeEventListener("pointerdown", unlock, true);
+      document.removeEventListener("keydown", unlock, true);
+      audio.muted = true;
+      audio
+        .play()
+        .then(() => {
+          audio.pause();
+          audio.currentTime = 0;
+          audio.muted = false;
+        })
+        .catch(() => {
+          audio.muted = false;
+        });
+    };
+    document.addEventListener("pointerdown", unlock, true);
+    document.addEventListener("keydown", unlock, true);
+
     return () => {
-      audioInstance.src = "";
+      document.removeEventListener("pointerdown", unlock, true);
+      document.removeEventListener("keydown", unlock, true);
+      audio.src = "";
+      audioRef.current = null;
     };
   }, [soundUrl]);
 
-  const playSound = () => {
-    if (audio) {
-      audio.currentTime = 0; // Rewind to the start
-      audio.play().catch((error) => console.error("Error playing sound:", error));
-    }
-  };
-
-  return playSound;
+  return useCallback(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    audio.muted = false;
+    audio.currentTime = 0; // rewind to the start
+    audio.play().catch((error: unknown) => {
+      if (error instanceof DOMException && error.name === "NotAllowedError") onBlocked.current?.();
+      else console.error("Error playing sound:", error);
+    });
+  }, []);
 }

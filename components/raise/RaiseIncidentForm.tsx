@@ -12,6 +12,8 @@ import { askListedTick } from "@/lib/raise-pax-listed";
 import { areaPaxProblem } from "@/lib/raise-area-pax";
 import { buildChecklist } from "@/lib/raise-checklist";
 import { buildPayload, submitProblems } from "@/lib/raise-submit";
+import { hasOwnWork } from "@/lib/raiseDraftRules";
+import { FollowUpNote } from "@/components/raise/FollowUpNote";
 import { whoIsItAbout } from "@/lib/raise-subject";
 import { useAutoFill } from "./useAutoFill";
 import { OnBehalfNote } from "./OnBehalfNote";
@@ -46,6 +48,8 @@ import InfoTooltip from "@/components/InfoTooltip";
 import { NetworkTroubleshooter } from "@/components/raise/connectivity/NetworkTroubleshooter";
 import { BiometricTroubleshooter } from "@/components/raise/biometric/BiometricTroubleshooter";
 import { CctvTroubleshooter } from "@/components/raise/cctv/CctvTroubleshooter";
+import { SrmTroubleshooter } from "@/components/raise/srm/SrmTroubleshooter";
+import { ImageAttachments } from "@/components/raise/ImageAttachments";
 import { SapPasswordTriageSection } from "@/components/raise/SapPasswordTriageSection";
 import { RaiseSidebarSummary } from "@/components/raise/RaiseSidebarSummary";
 import {
@@ -57,6 +61,7 @@ import {
   initialFormState,
   isBiometricIncidentType,
   isCctvIncidentType,
+  isSrmIncidentType,
   isConnectivityIncidentType,
   panelGlassClass,
   priorities,
@@ -65,10 +70,12 @@ import {
 import type {
   BiometricDraftSnapshot,
   CctvDraftSnapshot,
+  SrmDraftSnapshot,
   ChecklistItem,
   ConnectivityDraftSnapshot,
   ConnectivityTriageState,
   FieldValidationContext,
+  PreparedImage,
   RaiseDraftSnapshot,
   RaiseIncidentFormData,
   RaiseIncidentFormProps,
@@ -110,6 +117,8 @@ export default function RaiseIncidentForm({
   const iAmExecutive = isExecutiveTicket(user?.ticketNo);
   const isAdmin = user?.role === "admin" || user?.role === "sys_admin";
 
+  // The optional pictures (components/raise/ImageAttachments.tsx): kept in memory only, sent by the page after the incident is created.
+  const [images, setImages] = React.useState<PreparedImage[]>([]);
   const [raiseFor, setRaiseFor] = React.useState<"self" | "other">("self");
   const [affectedTicketNoInput, setAffectedTicketNoInput] = React.useState("");
 
@@ -144,6 +153,16 @@ export default function RaiseIncidentForm({
       resolvedByUser: false,
       summaryLines: [],
     });
+  const [srmTriage, setSrmTriage] =
+    React.useState<ConnectivityTriageState>({
+      isReadyToProceed: false,
+      resolvedByUser: false,
+      summaryLines: [],
+    });
+  const [srmSnapshot, setSrmSnapshot] =
+    React.useState<SrmDraftSnapshot | null>(null);
+  const [restoredSrmDraft, setRestoredSrmDraft] =
+    React.useState<SrmDraftSnapshot | null>(null);
   const [cctvSnapshot, setCctvSnapshot] =
     React.useState<CctvDraftSnapshot | null>(null);
   const [restoredCctvDraft, setRestoredCctvDraft] =
@@ -205,6 +224,7 @@ export default function RaiseIncidentForm({
   const isConnectivityType = isConnectivityIncidentType(formData.incidentType);
   const isBiometricType = isBiometricIncidentType(formData.incidentType);
   const isCctvType = isCctvIncidentType(formData.incidentType);
+  const isSrmType = isSrmIncidentType(formData.incidentType);
 
   // The affected person's ticket is verified against the employee directory in two places: the admin's "Another User" box, and the colleague of an ESS password reset. Their department then fills the Department box (lib/raise-department.ts).
   const { found: foundUser, error: lookupError, loading: isLookingUp } = useEmployeeLookup(affectedTicketNoInput, isAdmin && raiseFor === "other");
@@ -363,6 +383,7 @@ export default function RaiseIncidentForm({
       const nextIsConnectivity = isConnectivityIncidentType(rawValue);
       const nextIsBiometric = isBiometricIncidentType(rawValue);
       const nextIsCctv = isCctvIncidentType(rawValue);
+      const nextIsSrm = isSrmIncidentType(rawValue);
       if (nextIsSap && sapUserMode !== "multi" && raiseFor === "other") {
         setRaiseFor("self");
       }
@@ -408,6 +429,15 @@ export default function RaiseIncidentForm({
         });
         setCctvSnapshot(null);
         setRestoredCctvDraft(null);
+      }
+      if (!nextIsSrm) {
+        setSrmTriage({
+          isReadyToProceed: false,
+          resolvedByUser: false,
+          summaryLines: [],
+        });
+        setSrmSnapshot(null);
+        setRestoredSrmDraft(null);
       }
       const typeErr = validateRaiseField("incidentType", rawValue, {
         ...validationCtx,
@@ -466,6 +496,18 @@ export default function RaiseIncidentForm({
     []
   );
 
+  const handleSrmStateChange = React.useCallback(
+    (nextState: ConnectivityTriageState) => {
+      setSrmTriage(nextState);
+      if (nextState.isReadyToProceed) {
+        setErrors((prev) =>
+          prev.srmCheck ? { ...prev, srmCheck: "" } : prev
+        );
+      }
+    },
+    []
+  );
+
   const triggerSpotlight = React.useCallback((anchorId: string) => {
     window.setTimeout(() => {
       const target =
@@ -500,6 +542,7 @@ export default function RaiseIncidentForm({
       connectivity: isConnectivityType ? connectivitySnapshot : null,
       biometric: isBiometricType ? biometricSnapshot : null,
       cctv: isCctvType ? cctvSnapshot : null,
+      srm: isSrmType ? srmSnapshot : null,
       lastAnchor: lastAnchorRef.current,
     }),
     [
@@ -511,28 +554,19 @@ export default function RaiseIncidentForm({
       isBiometricType,
       isCctvType,
       isConnectivityType,
+      isSrmType,
       raiseFor,
       sapMultiAction,
       sapMultiLockStatus,
       sapMultiUserId,
       sapSingleConfirmed,
       sapUserMode,
+      srmSnapshot,
     ]
   );
 
-  // The priority starts as "Medium", so only a priority the person changed counts. Counting the default made every visit to /raise save a draft, and the next sign-in then opened /raise instead of the dashboard.
-  const hasMeaningfulDraft = Boolean(
-    formData.incidentType.trim() ||
-      formData.jobTitle.trim() ||
-      formData.description.trim() ||
-      formData.location.trim() ||
-      formData.department.trim() ||
-      formData.contactNumber.trim() ||
-      formData.areaPax.trim() ||
-      formData.affectedTicketNo.trim() ||
-      affectedTicketNoInput.trim() ||
-      formData.priority !== initialFormState.priority
-  );
+  // Only what the person chose or typed counts (lib/raiseDraftRules.ts hasOwnWork). Department, Location and Contact Number are filled by the page itself, and the priority starts as "Medium", so none of them alone makes a draft: counting them saved a draft on every visit, and coming back showed "Resumed from Your Exact Last Step" over an empty form.
+  const hasMeaningfulDraft = hasOwnWork({ formData, affectedTicketNoInput });
 
   const hasMeaningfulDraftRef = React.useRef(false);
   React.useEffect(() => {
@@ -572,6 +606,8 @@ export default function RaiseIncidentForm({
       setBiometricSnapshot(snap.biometric ?? null);
       setRestoredCctvDraft(snap.cctv ?? null);
       setCctvSnapshot(snap.cctv ?? null);
+      setRestoredSrmDraft(snap.srm ?? null);
+      setSrmSnapshot(snap.srm ?? null);
       setDraftVersion((v) => v + 1);
       setResumedAt(draft.updatedAt ?? new Date().toISOString());
       setSaveState("saved");
@@ -598,6 +634,12 @@ export default function RaiseIncidentForm({
         if (cancelled) return;
         const draft = data?.draft;
         if (!draft?.snapshot || !draft.snapshot.formData) return;
+
+        // A draft kept by an earlier visit that holds only what the page filled by itself is not work worth bringing back: forget it, so no "Resumed" notice appears over an empty form.
+        if (!hasOwnWork({ formData: draft.snapshot.formData, affectedTicketNoInput: draft.snapshot.affectedTicketNoInput })) {
+          fetch("/api/raise-draft", { method: "DELETE", credentials: "same-origin" }).catch(() => {});
+          return;
+        }
 
         applyServerDraft(draft);
 
@@ -882,6 +924,15 @@ export default function RaiseIncidentForm({
     []
   );
 
+  const handleSrmDraftChange = React.useCallback(
+    (snapshot: SrmDraftSnapshot, anchorId: string) => {
+      setSrmSnapshot(snapshot);
+      setRestartArmed(false);
+      lastAnchorRef.current = anchorId;
+    },
+    []
+  );
+
   const handleReset = () => {
     if (debounceSaveTimerRef.current !== null) {
       window.clearTimeout(debounceSaveTimerRef.current);
@@ -921,6 +972,13 @@ export default function RaiseIncidentForm({
       resolvedByUser: false,
       summaryLines: [],
     });
+    setSrmTriage({
+      isReadyToProceed: false,
+      resolvedByUser: false,
+      summaryLines: [],
+    });
+    setSrmSnapshot(null);
+    setRestoredSrmDraft(null);
     setConnectivitySnapshot(null);
     setBiometricSnapshot(null);
     setCctvSnapshot(null);
@@ -984,6 +1042,7 @@ export default function RaiseIncidentForm({
       (!isConnectivityType || connectivityTriage.isReadyToProceed) &&
       (!isBiometricType || biometricTriage.isReadyToProceed) &&
       (!isCctvType || cctvTriage.isReadyToProceed) &&
+      (!isSrmType || srmTriage.isReadyToProceed) &&
       formData.priority.trim() &&
       formData.department.trim() &&
       formData.location.trim()
@@ -1035,6 +1094,8 @@ export default function RaiseIncidentForm({
       biometricReady: biometricTriage.isReadyToProceed,
       isCctvType,
       cctvReady: cctvTriage.isReadyToProceed,
+      isSrmType,
+      srmReady: srmTriage.isReadyToProceed,
       isCard2Unlocked,
       isCard3Unlocked,
     });
@@ -1058,8 +1119,11 @@ export default function RaiseIncidentForm({
         biometricSummaryLines: biometricTriage.summaryLines,
         isCctvType,
         cctvSummaryLines: cctvTriage.summaryLines,
+        isSrmType,
+        srmSummaryLines: srmTriage.summaryLines,
         affectedUserId: isAdmin && raiseFor === "other" && foundUser ? foundUser.id : undefined,
       }),
+      images,
     );
   };
 
@@ -1091,6 +1155,8 @@ export default function RaiseIncidentForm({
         biometricReady: biometricTriage.isReadyToProceed,
         isCctvType,
         cctvReady: cctvTriage.isReadyToProceed,
+        isSrmType,
+        srmReady: srmTriage.isReadyToProceed,
         forOtherByAdmin: isAdmin && raiseFor === "other",
         affectedFound: Boolean(foundUser),
       }),
@@ -1113,6 +1179,8 @@ export default function RaiseIncidentForm({
       biometricTriage.isReadyToProceed,
       isCctvType,
       cctvTriage.isReadyToProceed,
+      isSrmType,
+      srmTriage.isReadyToProceed,
       isAdmin,
       raiseFor,
       foundUser,
@@ -1524,6 +1592,23 @@ export default function RaiseIncidentForm({
                 </div>
               )}
 
+              {isSrmType && (
+                <div className="space-y-2">
+                  <SrmTroubleshooter
+                    onResetForm={handleReset}
+                    onStateChange={handleSrmStateChange}
+                    initialDraft={restoredSrmDraft}
+                    draftVersion={draftVersion}
+                    onDraftChange={handleSrmDraftChange}
+                  />
+                  {errors.srmCheck && (
+                    <p className="text-[0.75rem] font-semibold text-red-600 dark:text-red-400">
+                      {errors.srmCheck}
+                    </p>
+                  )}
+                </div>
+              )}
+
               {isEssPasswordType && (
                 <div className="rounded-2xl border border-amber-500/25 bg-amber-500/5 p-4 dark:border-amber-400/25 dark:bg-amber-950/20">
                   <TicketNoInput
@@ -1730,6 +1815,8 @@ export default function RaiseIncidentForm({
                   error={errors.description}
                 />
               </div>
+
+              <ImageAttachments images={images} onChange={setImages} />
             </fieldset>
           </section>
 
@@ -1889,6 +1976,12 @@ export default function RaiseIncidentForm({
                 </Button>
               </div>
             </div>
+
+            {!isAdmin && (
+              <div className="relative mt-5">
+                <FollowUpNote />
+              </div>
+            )}
           </section>
         </div>
 

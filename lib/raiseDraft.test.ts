@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { claimRestartPass, type RestartPassRow, type RestartPassStore } from "./restartPassClaim";
-import { isResumableDraft, isResumableDraftJson } from "./raiseDraftRules";
+import { hasOwnWork, isResumableDraft, isResumableDraftJson } from "./raiseDraftRules";
 
 const NOW = new Date("2026-12-05T10:00:00Z");
 const minutes = (n: number) => new Date(NOW.getTime() + n * 60_000);
@@ -70,4 +70,21 @@ test("a draft is resumable once an incident type is chosen, not for stray text",
   assert.equal(isResumableDraft("NETWORK"), false);
   assert.equal(isResumableDraftJson('{"formData":{"incidentType":"SAP CONNECTIVITY"}}'), true);
   assert.equal(isResumableDraftJson("not json"), false);
+});
+
+// What the page fills by itself is not the person's work (a visit with nothing chosen must not become a draft).
+test("hasOwnWork: only the page's own fill (department, place, CUG, default priority) is no work", () => {
+  const filled = { incidentType: "", jobTitle: "", description: "", areaPax: "", affectedTicketNo: "", priority: "Medium", department: "d1", location: "BF", contactNumber: "9434791234" };
+  assert.equal(hasOwnWork({ formData: filled, affectedTicketNoInput: "" }), false);
+  assert.equal(hasOwnWork(null), false);
+  assert.equal(hasOwnWork({}), false);
+});
+
+test("hasOwnWork: each thing the person chooses or types is work", () => {
+  const base = { incidentType: "", jobTitle: "", description: "", areaPax: "", affectedTicketNo: "", priority: "Medium" };
+  for (const own of [{ incidentType: "t1" }, { jobTitle: "x" }, { description: "x" }, { areaPax: "41234" }, { affectedTicketNo: "498301" }, { priority: "High" }, { priority: "Low" }]) {
+    assert.equal(hasOwnWork({ formData: { ...base, ...own } }), true, JSON.stringify(own));
+  }
+  assert.equal(hasOwnWork({ formData: base, affectedTicketNoInput: "4983" }), true);
+  assert.equal(hasOwnWork({ formData: { ...base, jobTitle: "   " }, affectedTicketNoInput: "  " }), false);
 });

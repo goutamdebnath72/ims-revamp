@@ -38,6 +38,9 @@ function makeFakeRepoEnv() {
         return qb;
       };
     }
+    qb.subQuery = () => qb;
+    qb.from = () => qb;
+    qb.getQuery = () => "(sub)";
     qb.getMany = async () =>
       targetName === "Incident"
         ? [{ id: "I1", shiftDate: new Date("2026-12-02T05:00:00Z"), reportedOn: new Date("2026-12-02T05:00:00Z") }]
@@ -184,4 +187,31 @@ test("TypeORM getAllIncidents sanitises the page and the limit that come from th
   assert.equal((await repo.getAllIncidents({ limit: "-5" }, admin)).totalPages, 1);
   assert.equal((await repo.getAllIncidents({ limit: "xyz" }, admin)).totalPages, 1);
   assert.equal((await repo.getAllIncidents({ limit: "999999" }, admin)).totalPages, 1);
+});
+
+test("TypeORM findRecentDuplicate looks only at this person's incidents since the given time, and matches on the whole submission", async () => {
+  const { repo, qbCalls } = makeFakeRepoEnv();
+  const since = new Date("2026-12-12T10:00:00Z");
+  // the fake returns one stored incident with no title, description, place or contact
+  const other = await repo.findRecentDuplicate("u1", since, { incidentType: "NETWORK", jobTitle: "No network", description: "LAN is down" });
+  assert.equal(other, null);
+  const same = await repo.findRecentDuplicate("u1", since, {});
+  assert.equal(same?.id, "I1");
+  const clauses = qbCalls.filter((c) => c.method === "Incident.where" || c.method === "Incident.andWhere").map((c) => String(c.args[0]));
+  assert.ok(clauses.some((s) => s.includes("incident.requestorId = :requestorId")));
+  assert.ok(clauses.some((s) => s.includes("incident.reportedOn >= :since")));
+});
+
+test("TypeORM: the two vendors' lists hold only incidents referred to them (or raised before the rule began)", async () => {
+  for (const role of ["network_amc", "biometric_amc"]) {
+    const { repo, qbCalls } = makeFakeRepoEnv();
+    await repo.getAllIncidents({}, { id: "v1", name: "Vendor", role, ticketNo: "vendor" });
+    const gate = qbCalls.find((c) => c.method === "Incident.andWhere" && String(c.args[0]).includes("vendorGateFrom"));
+    assert.ok(gate, role);
+    assert.match(String(gate?.args[0]), /EXISTS/);
+    assert.equal((gate?.args[1] as { referralAction: string }).referralAction, "Referred to Vendor");
+  }
+  const { repo, qbCalls } = makeFakeRepoEnv();
+  await repo.getAllIncidents({}, { id: "a1", name: "Admin", role: "admin", ticketNo: "400001" });
+  assert.equal(qbCalls.some((c) => String(c.args[0]).includes("vendorGateFrom")), false, "staff lists are not gated");
 });

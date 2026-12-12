@@ -303,9 +303,6 @@ function StatCard({
           <h3 className="font-heading font-bold leading-tight text-ink" style={{ fontSize: "clamp(0.8rem, 9.2cqw, 1.25rem)" }}>
             {title}
           </h3>
-          <p className="mt-0.5 font-semibold leading-tight text-ink/75" style={{ fontSize: "clamp(0.65rem, 6.6cqw, 0.9rem)" }}>
-            {totalCount > 0 ? `${value} of ${totalCount} incidents` : "No incidents"}
-          </p>
         </div>
       </div>
 

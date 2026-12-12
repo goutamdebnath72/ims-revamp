@@ -14,15 +14,17 @@ import {
   UserCheck,
   Wrench,
 } from "lucide-react";
-import { Badge, Button } from "@/components/ui";
+import { Badge, Button, Textarea } from "@/components/ui";
 import { OutcomeGroup, ResolvedExitCard } from "@/components/raise/outcome";
 import { LanPortVisual } from "@/components/raise/connectivity/LanPortVisual";
 import { WindowsProxyGuideModal } from "@/components/raise/connectivity/WindowsProxyGuideModal";
 import { PROXY_TRIGGER_CLASS, ServiceChecks } from "@/components/raise/connectivity/ServiceChecks";
 import { INITIAL_SERVICE_STATUS, SERVICES, type ServiceId, type ServiceStatus } from "@/lib/connectivity-services";
 import { SapIlinkClientChecks } from "@/components/raise/connectivity/SapIlinkClientChecks";
+import { PcStartQuestion, PcStartResult } from "@/components/raise/connectivity/PcStartQuestion";
+import { pcNotStartingResult, pcStartLine, type PcStartAnswer } from "@/lib/pc-start";
 import { ModemQuestion, MrsPaxChips, SwitchPowerQuestion } from "@/components/raise/connectivity/PowerQuestions";
-import { useMrsPax } from "@/components/raise/connectivity/useMrsPax";
+import { useEtlPax, useMrsPax } from "@/components/raise/connectivity/useMrsPax";
 import { modemLine, switchPowerCutAdvice, switchPowerCutResult, switchPowerLine, type ModemAnswer, type PowerAnswer } from "@/lib/connectivity-power";
 import { ResumeAssurance } from "@/components/raise/resume/ResumeAssurance";
 import { ResumeHint } from "@/components/raise/resume/ResumeHint";
@@ -76,6 +78,8 @@ export function NetworkTroubleshooter({
   const [skipNote, setSkipNote] = React.useState("");
   const [proxyModalOpen, setProxyModalOpen] = React.useState(false);
 
+  // Question 1 (lib/pc-start.ts): does that PC start properly? Everything else is asked only when it does.
+  const [pcStart, setPcStart] = React.useState<PcStartAnswer>("");
   const [serviceStatus, setServiceStatus] = React.useState<
     Record<ServiceId, ServiceStatus>
   >(INITIAL_SERVICE_STATUS);
@@ -120,6 +124,8 @@ export function NetworkTroubleshooter({
   const [modemOutcome, setModemOutcome] = React.useState<ModemAnswer>("");
   const [switchPower, setSwitchPower] = React.useState<PowerAnswer>("");
   const mrsPax = useMrsPax(switchPower === "cut");
+  // ETL's PAX numbers, read only when the PC does not start
+  const etlPax = useEtlPax(pcStart === "broken");
 
   const setOneServiceStatus = (id: ServiceId, next: ServiceStatus) => {
     const resolvedNext = serviceStatus[id] === next ? "" : next;
@@ -345,6 +351,19 @@ export function NetworkTroubleshooter({
             ]
           : [],
       };
+    } else if (pcStart === "broken") {
+      // the PC does not start: not a network matter; the log goes to the administrator, who refers it to ETL
+      nextState = {
+        isReadyToProceed: true,
+        resolvedByUser: false,
+        summaryLines: [
+          "=== Guided Connectivity Self-Check (Sequential Log) ===",
+          `1. ${pcStartLine("that PC", "broken")}`,
+          pcNotStartingResult(etlPax),
+        ],
+      };
+    } else if (pcStart !== "ok") {
+      // the first question is not answered yet: nothing else is shown, nothing is ready
     } else if (
       partialOutcome === "resolved" ||
       sapPatchOutcome === "resolved" ||
@@ -369,6 +388,7 @@ export function NetworkTroubleshooter({
         "=== Guided Connectivity Self-Check (Sequential Log) ===",
       ];
       let stepNum = 1;
+      sequentialSteps.push(`${stepNum++}. ${pcStartLine("that PC", "ok")}`);
       sequentialSteps.push(
         `${stepNum++}. PC Services Checked: Does Not Open: ${failingLabels.join(", ")}${openLabels.length > 0 ? ` | Opens: ${openLabels.join(", ")}` : ""}${naLabels.length > 0 ? ` | Not Installed / Proxy N/A: ${naLabels.join(", ")}` : ""}`
       );
@@ -442,6 +462,7 @@ export function NetworkTroubleshooter({
     } else if (outageScope === "total" && afterRestartOutcome === "still_down" && modemDone) {
       const naLabels = notApplicableServices.map((s) => s.label);
       const steps: string[] = [
+        pcStartLine("that PC", "ok"),
         `PC Services Checked: Does Not Open: ${failingLabels.join(", ")}${naLabels.length > 0 ? ` | Not Installed / Proxy N/A: ${naLabels.join(", ")}` : ""}`,
         "PC Restart & 30s Wait: Performed — no service restored after reboot.",
         modemLine(modemOutcome as Exclude<ModemAnswer, "">, "network"),
@@ -489,6 +510,7 @@ export function NetworkTroubleshooter({
     ilinkShortcutPresent,
     lanLightsOutcome,
     modemDone,
+    etlPax,
     modemOutcome,
     mode,
     mrsPax,
@@ -498,6 +520,7 @@ export function NetworkTroubleshooter({
     outageScope,
     partialOutcome,
     partialSubChecksReady,
+    pcStart,
     restartedBeforePartial,
     sapLogonEntriesStatus,
     sapPatchDownloaded,
@@ -537,6 +560,8 @@ export function NetworkTroubleshooter({
       tenMinWaitOutcome: initialDraft.tenMinWaitOutcome ?? "",
       modemOutcome: initialDraft.modemOutcome ?? "",
       switchPower: initialDraft.switchPower ?? "",
+      // a draft saved before the question existed has no answer; one whose items were already tried is read as "the PC starts"
+      pcStart: initialDraft.pcStart ?? (Object.values(initialDraft.serviceStatus ?? {}).some((v) => v !== "") ? "ok" : ""),
     };
 
     lastSnapshotJsonRef.current = JSON.stringify(restoredSnapshot);
@@ -558,9 +583,11 @@ export function NetworkTroubleshooter({
     setTenMinWaitOutcome(restoredSnapshot.tenMinWaitOutcome);
     setModemOutcome(restoredSnapshot.modemOutcome ?? "");
     setSwitchPower(restoredSnapshot.switchPower ?? "");
+    setPcStart(restoredSnapshot.pcStart ?? "");
   }, [initialDraft, draftVersion]);
 
   const activeAnchor = React.useMemo(() => {
+    if (pcStart !== "ok") return "raise-anchor-pc-start";
     if (outageScope === "total") {
       if (afterRestartOutcome === "still_down") {
         if (!modemDone) return "raise-anchor-modem-check";
@@ -586,6 +613,7 @@ export function NetworkTroubleshooter({
     lanLightsOutcome,
     modemDone,
     outageScope,
+    pcStart,
     sapLogonEntriesStatus,
     sapShortcutPresent,
   ]);
@@ -611,6 +639,7 @@ export function NetworkTroubleshooter({
       tenMinWaitOutcome,
       modemOutcome,
       switchPower,
+      pcStart,
     };
     const serialized = JSON.stringify(snapshot);
     if (serialized === lastSnapshotJsonRef.current) return;
@@ -626,6 +655,7 @@ export function NetworkTroubleshooter({
     modemOutcome,
     onDraftChange,
     partialOutcome,
+    pcStart,
     restartedBeforePartial,
     sapLogonEntriesStatus,
     sapPatchDownloaded,
@@ -708,20 +738,20 @@ export function NetworkTroubleshooter({
             <div>
               <p className="font-bold">Direct Support Visit Option</p>
               <p className="mt-0.5 text-ink-soft">
-                If you are unable to run the self-checks on your PC right now,
-                you can still raise this incident so support can contact or
-                visit you.
+                If you cannot do these checks on your PC now, you can still
+                raise the complaint. The support team will call you or come to
+                you.
               </p>
             </div>
           </div>
 
-          <textarea
+          <Textarea
             rows={2}
             value={skipNote}
             onChange={(e) => setSkipNote(e.target.value)}
-            placeholder="Optional note (e.g. desktop not accessible right now / urgent visit needed)..."
-            className="w-full rounded-xl border border-line bg-field px-3 py-2 text-[0.8125rem] text-ink outline-none placeholder:text-ink-soft/60 focus:border-primary-500"
-          />
+            placeholder="Write here if you want (for example: I cannot use my PC now, please come to my seat)..."
+            aria-label="Optional note"
+            />
 
           <label
             className={cn(
@@ -738,19 +768,31 @@ export function NetworkTroubleshooter({
               className="mt-0.5 size-4 shrink-0 cursor-pointer accent-amber-600"
             />
             <span className="text-[0.8125rem] font-semibold leading-snug">
-              I cannot complete the self-checks right now — proceed to raise
-              this incident and arrange assistance.
+              I cannot do these checks now. Please raise this complaint and
+              send help.
             </span>
           </label>
         </div>
       ) : (
         <div className="space-y-4">
-          {/* Guided Step 1: Per-service availability checks */}
+          {/* Guided Step 1: does that PC start properly? (lib/pc-start.ts) A PC without its desktop is hardware / Windows, ETL's work, not the network's. */}
+          <PcStartQuestion
+            id="raise-anchor-pc-start"
+            number={1}
+            lead="Go to the Windows PC that has the problem (it may be a different PC from the one you are using for this form)."
+            value={pcStart}
+            onChange={(next) => setPcStart((cur) => (cur === next ? "" : next))}
+          />
+
+          {pcStart === "broken" && <PcStartResult id="raise-anchor-pc-not-starting" pax={etlPax} />}
+
+          {pcStart === "ok" && (
+          <>
+          {/* Guided Step 2: Per-service availability checks */}
           <div id="raise-anchor-connectivity-services">
             <p className="text-[0.8125rem] font-bold text-ink">
-              1. Go to the Windows PC that has the problem (it may be a different PC
-              from the one you are using for this form) — select the items
-              which are currently unavailable: <span className="text-red-500">*</span>
+              2. On that PC, select the items which are currently unavailable:{" "}
+              <span className="text-red-500">*</span>
             </p>
             <p className="mt-0.5 text-[0.75rem] leading-relaxed text-ink-soft">
               <code>www.dsp.com</code>, <code>SAP</code> &amp; <code>iLink</code>{" "}
@@ -790,7 +832,7 @@ export function NetworkTroubleshooter({
                   <Info className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-300" />
                   <span>
                     After your PC restart, please click <strong>Opens</strong> in
-                    Step 1 above on whichever item(s) started working so only
+                    Step 2 above on whichever item(s) started working so only
                     the still-failing app(s) are included below.
                   </span>
                 </div>
@@ -987,7 +1029,7 @@ export function NetworkTroubleshooter({
             </div>
           )}
 
-          {/* Total Outage Branch: Step 2 (Restart + 30s) -> Step 3 (Modem) -> Step 4 (LAN Port Lights) -> Step 5 (power at the switch's place when the lights are dead, or the 10 Min Wait when they glow) */}
+          {/* Total Outage Branch: Step 3 (Restart + 30s) -> Step 4 (Modem) -> Step 5 (LAN Port Lights) -> Step 6 (power at the switch's place when the lights are dead, or the 10 Min Wait when they glow) */}
           {outageScope === "total" && !isResolvedByUser && (
             <div className="space-y-4">
               <div
@@ -998,7 +1040,7 @@ export function NetworkTroubleshooter({
                   <RefreshCw className="mt-0.5 size-4.5 shrink-0 text-amber-600 dark:text-amber-300" />
                   <div className="text-[0.8125rem] leading-relaxed text-ink">
                     <p className="font-bold">
-                      2. Restart That PC &amp; Wait 30 Seconds (~50% Resolve Here)
+                      3. Restart That PC &amp; Wait 30 Seconds (~50% Resolve Here)
                     </p>
                     <p className="mt-0.5 text-ink-soft">
                       Windows LAN cards occasionally hang and clear automatically
@@ -1074,7 +1116,7 @@ export function NetworkTroubleshooter({
                 <div className="rounded-xl border border-amber-500/30 bg-amber-500/[0.06] p-4 dark:border-amber-400/25 dark:bg-amber-950/25">
                   <ModemQuestion
                     id="raise-anchor-modem-check"
-                    number={3}
+                    number={4}
                     kind="network"
                     value={modemOutcome}
                     onChange={(next) => {
@@ -1093,7 +1135,7 @@ export function NetworkTroubleshooter({
 
                   <div className="rounded-xl border border-sky-500/25 bg-white/75 p-4 dark:border-sky-400/25 dark:bg-white/[0.03]">
                     <p className="text-[0.8125rem] font-bold text-ink">
-                      4. Check the Two Small Round Lights on the LAN Port of That PC
+                      5. Check the Two Small Round Lights on the LAN Port of That PC
                     </p>
                     <p className="mt-0.5 text-[0.75rem] text-ink-soft">
                       Look at the LAN port behind the CPU of that PC and match with the
@@ -1152,7 +1194,7 @@ export function NetworkTroubleshooter({
                       <div className="mt-3 rounded-xl border border-amber-500/30 bg-amber-500/[0.06] p-3.5 dark:border-amber-400/25 dark:bg-amber-950/25">
                         <SwitchPowerQuestion
                           id="raise-anchor-switch-power"
-                          number={5}
+                          number={6}
                           whose="this PC's area"
                           value={switchPower}
                           onChange={(next) => setSwitchPower((cur) => (cur === next ? "" : next))}
@@ -1220,7 +1262,7 @@ export function NetworkTroubleshooter({
                       <Clock className="mt-0.5 size-4.5 shrink-0 text-amber-600 dark:text-amber-300" />
                       <div className="text-[0.8125rem] leading-relaxed text-ink">
                         <p className="font-bold">
-                          5. Physical Link Healthy — Wait 10 Minutes &amp;
+                          6. Physical Link Healthy — Wait 10 Minutes &amp;
                           Restart Again
                         </p>
                         <p className="mt-0.5 text-ink-soft">
@@ -1311,11 +1353,14 @@ export function NetworkTroubleshooter({
               Thank you for your co-operation. Since your issue was resolved during troubleshooting, you do not need to submit an incident.
             </ResolvedExitCard>
           )}
+          </>
+          )}
         </div>
       )}
 
       {mode === "guided" &&
         !isResolvedByUser &&
+        pcStart !== "broken" &&
         !(
           (outageScope === "partial" &&
             partialOutcome === "proceed" &&

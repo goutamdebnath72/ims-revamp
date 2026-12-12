@@ -6,7 +6,7 @@
 import { paxForPlace, type PaxDirectoryRow } from "dsp-shared/paxMatch";
 import { getPaxDirectory } from "./db";
 import { getIntranetDepartments } from "./intranetDepartments";
-import { mrsPaxNumbers } from "./mrs-pax";
+import { etlPaxNumbers, mrsPaxNumbers } from "./mrs-pax";
 
 export const PAX_DIRECTORY_TTL_MS = 60_000;
 
@@ -39,9 +39,18 @@ export async function directoryPaxFor(departmentCode: number | null | undefined,
 
 /** The PAX numbers of the MRS department (lib/mrs-pax.ts), for the CCTV self-check's "no power at the DVR" advice. Empty when the directory has none or cannot be read: the advice then names the MRS department without a number. */
 export async function mrsPax(): Promise<string[]> {
+  return departmentNumbers(mrsPaxNumbers);
+}
+
+/** The PAX numbers of the ETL department, for the PC-start check ("the desktop is not appearing": lib/pc-start.ts). Empty when the directory has none or cannot be read. */
+export async function etlPax(): Promise<string[]> {
+  return departmentNumbers(etlPaxNumbers);
+}
+
+async function departmentNumbers(pick: (rows: PaxDirectoryRow[]) => string[]): Promise<string[]> {
   try {
     const { rows } = await loadDirectory();
-    return mrsPaxNumbers(rows);
+    return pick(rows);
   } catch (err) {
     if (!warned) {
       warned = true;

@@ -4,6 +4,7 @@ import * as React from "react";
 import { Users } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { teamMembers } from "@/lib/team-availability";
+import { USER_ROLES } from "@/lib/constants";
 
 function BeachUmbrellaIcon({ className }: { className?: string }) {
   return (
@@ -38,17 +39,14 @@ function BeachUmbrellaIcon({ className }: { className?: string }) {
   );
 }
 
-const C_AND_IT_DEPT_CODES = [98540, 98500];
+// The C&IT team is the two lists of the owner (sql/postgres/13_cit_role_roster.sql): the card is for the administrators, not for whoever the intranet files under a C&IT department.
+const TEAM_ROLES: readonly string[] = [USER_ROLES.ADMIN, USER_ROLES.SYS_ADMIN];
 
 export default function TeamAvailabilityCard() {
   const { data: session } = useSession();
   const user = session?.user;
 
-  if (
-    !user ||
-    !user.departmentCode ||
-    !C_AND_IT_DEPT_CODES.includes(user.departmentCode)
-  ) {
+  if (!user || !TEAM_ROLES.includes(user.role)) {
     return null;
   }
 

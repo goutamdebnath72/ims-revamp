@@ -38,12 +38,14 @@ test("the dialog: title, closing reasons, starting action, when confirm is disab
   assert.ok(closingReasonsFor("user_close").includes("Other"));
   assert.ok(closingReasonsFor("admin_resolve_close").includes("Duplicate Incident"));
   assert.equal(initialResolutionAction("user_close"), "close");
+  assert.equal(initialResolutionAction("admin_close_unanswered"), "close");
+  assert.deepEqual(closingReasonsFor("admin_close_unanswered"), ["No response from the user after resolution"]);
   assert.equal(initialResolutionAction("admin_resolve_close"), "resolve");
   assert.equal(resolutionConfirmDisabled({ action: "resolve", context: "admin_resolve_close", comment: " ", closingReason: "" }), true);
   assert.equal(resolutionConfirmDisabled({ action: "resolve", context: "admin_resolve_close", comment: "ok", closingReason: "" }), false);
   assert.equal(resolutionConfirmDisabled({ action: "close", context: "admin_resolve_close", comment: "ok", closingReason: "" }), true);
   assert.equal(resolutionConfirmDisabled({ action: "close", context: "user_close", comment: "ok", closingReason: "Other" }), false);
-  assert.equal(asksForRating("resolve", "admin_resolve_close"), true);
+  assert.equal(asksForRating("resolve", "admin_resolve_close"), false, "only the requestor rates");
   assert.equal(asksForRating("close", "admin_resolve_close"), false);
   assert.equal(asksForRating("close", "user_confirm_resolution"), true);
 });

@@ -5,14 +5,15 @@
 import * as React from "react";
 import { DialogRoot, DialogContent, DialogHeader, DialogTitle } from "@/components/ui";
 import { resolutionTitle, type ResolutionInput } from "@/lib/incident-update";
+import type { AuditEntryDTO } from "@/lib/types";
 import { ResolutionForm } from "./ResolutionForm";
 
-export function ResolutionDialog({ open, onClose, onConfirm, context }: { open: boolean; onClose: () => void; onConfirm: (payload: ResolutionInput) => void; context: string }) {
+export function ResolutionDialog({ open, onClose, onConfirm, context, trail }: { open: boolean; onClose: () => void; onConfirm: (payload: ResolutionInput) => unknown; context: string; trail?: readonly AuditEntryDTO[] }) {
   return (
     <DialogRoot open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
       <DialogContent aria-describedby={undefined}>
         <DialogHeader><DialogTitle>{resolutionTitle(context)}</DialogTitle></DialogHeader>
-        <ResolutionForm context={context} autoFocus onCancel={onClose} onConfirm={(p) => { onConfirm(p); onClose(); }} />
+        <ResolutionForm context={context} trail={trail} autoFocus onCancel={onClose} onConfirm={(p) => { const work = onConfirm(p); onClose(); return work; }} />
       </DialogContent>
     </DialogRoot>
   );

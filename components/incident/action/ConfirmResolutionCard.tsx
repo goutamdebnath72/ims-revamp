@@ -8,7 +8,7 @@ import { DIALOG_CONTEXTS } from "@/lib/constants";
 import { resolutionTitle, type ResolutionInput } from "@/lib/incident-update";
 import { ResolutionForm } from "../dialogs/ResolutionForm";
 
-export function ConfirmResolutionCard({ onConfirm }: { onConfirm: (p: ResolutionInput) => void }) {
+export function ConfirmResolutionCard({ onConfirm }: { onConfirm: (p: ResolutionInput) => unknown }) {
   return (
     <section aria-label="Confirm the resolution" className="glass rounded-3xl p-5 sm:p-6">
       <h2 className="mb-4 flex items-center gap-3 font-heading text-lg font-bold text-ink">

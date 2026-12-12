@@ -3,7 +3,7 @@
 // THE PAGE OF ONE INCIDENT. It only puts its pieces together; each has one job and its own file:
 //   components/incident/useIncidentPage.ts        fetch, update, resolve, edit a comment (what is sent: lib/incident-update.ts)
 //   lib/incident-view-rules.ts                    who may see and do what (pure, tested)
-//   components/incident/details/*                 the top (IncidentHero), the history (AuditThread), the facts (DetailsPanel)
+//   components/incident/details/*                 the top (IncidentHero), how it was raised (RaiseStory), the history (AuditThread), the facts (DetailsPanel)
 //   components/incident/action/*                  the "take action" card and the requestor's confirmation
 //   components/incident/dialogs/*                 every dialog, behind one value (IncidentDialogs)
 // Wide screens (the page's own width, 56 rem, a container query) show the history and the form on the left and the facts beside them; narrower ones show one of the two at a time, chosen with a switch.
@@ -18,8 +18,11 @@ import { OnBehalfBanner } from "@/components/incident/OnBehalfBanner";
 import { onBehalfView } from "@/lib/on-behalf";
 import { AuditThread } from "@/components/incident/details/AuditThread";
 import { DetailsPanel } from "@/components/incident/details/DetailsPanel";
+import { RaiseStory } from "@/components/incident/details/RaiseStory";
 import { ActionPanel } from "@/components/incident/action/ActionPanel";
 import { ConfirmResolutionCard } from "@/components/incident/action/ConfirmResolutionCard";
+import { AdminCloseCard } from "@/components/incident/action/AdminCloseCard";
+import { ReopenClosedCard } from "@/components/incident/action/ReopenClosedCard";
 import { IncidentDialogs, type OpenDialog } from "@/components/incident/dialogs/IncidentDialogs";
 import { useIncidentPage } from "@/components/incident/useIncidentPage";
 import useBack from "@/hooks/useBack";
@@ -33,7 +36,7 @@ type Side = "activity" | "details";
 export default function IncidentDetailsPage() {
   const params = useParams<{ id: string }>();
   const goBack = useBack("/search");
-  const { user, incident, error, isLoading, resolvingNow, trailRef, update, resolve, editComment, afterPasswordReset } = useIncidentPage(params.id);
+  const { user, incident, error, isLoading, resolvingNow, trailRef, update, resolve, fileReport, recordTroubleshooting, referToVendor, referToSpAdmin, editComment, afterPasswordReset } = useIncidentPage(params.id);
   const [dialog, setDialog] = React.useState<OpenDialog>(null);
   const [side, setSide] = React.useState<Side>("activity");
 
@@ -70,29 +73,39 @@ export default function IncidentDetailsPage() {
 
       <div className="grid gap-6 @4xl:grid-cols-[minmax(0,1fr)_minmax(20rem,28rem)] @4xl:items-start">
         <div className={cn("min-w-0 space-y-6", side === "details" && "hidden @4xl:block @4xl:space-y-6")}>
+          {/* first: how it was raised, for the people who work on it open; for the person who raised it a closed line */}
+          <RaiseStory incident={incident} onOpenDescription={() => open({ kind: "description" })} showImages={flags.isAdmin || flags.isRequestor} defaultOpen={flags.isAdmin || !flags.isRequestor} />
           <AuditThread ref={trailRef} incident={incident} trail={incident.auditTrail ?? []} onCommentEdit={editComment} />
-          {flags.showActionArea && incident.status !== INCIDENT_STATUS.CLOSED && kind && (
-            flags.canUserConfirm ? (
+          {flags.showActionArea && kind && (
+            incident.status === INCIDENT_STATUS.CLOSED ? (
+              // a closed incident: only the person who raised it can re-open it, for a limited time (lib/closing-rules.ts)
+              flags.isRequestor ? <ReopenClosedCard incident={incident} onReopen={resolve} /> : null
+            ) : flags.canUserConfirm ? (
               <ConfirmResolutionCard onConfirm={resolve} />
+            ) : incident.status === INCIDENT_STATUS.RESOLVED && flags.isAdmin ? (
+              // the person who raised it closes first; the admin after the waiting period
+              <AdminCloseCard incident={incident} onClose={() => open({ kind: "resolve", context: DIALOG_CONTEXTS.ADMIN_CLOSE_UNANSWERED })} />
             ) : (
               <ActionPanel
                 incident={incident} kind={kind} held={held}
                 showResetButton={flags.showResetButton} showSapResetButton={flags.showSapResetButton} canUserClose={flags.canUserClose}
+                canReport={flags.canReport && !flags.isAdmin} onReport={fileReport} onRecordTroubleshooting={recordTroubleshooting} onReferVendor={referToVendor}
                 onUpdate={update}
                 onOpenResolve={() => open({ kind: "resolve", context: DIALOG_CONTEXTS.ADMIN_RESOLVE_CLOSE })}
                 onUserClose={() => open({ kind: "resolve", context: DIALOG_CONTEXTS.USER_CLOSE })}
                 onOpenReset={() => open({ kind: "ess" })} onOpenSapReset={() => open({ kind: "sap" })}
                 onOpenTelecomReferral={() => open({ kind: "telecom" })} onOpenEtlReferral={() => open({ kind: "etl" })}
+                canReferSpAdmin={flags.canReferToSpAdmin} onOpenSpAdminReferral={() => open({ kind: "spadmin" })} isSpAdmin={flags.isSpAdmin} referredToSpAdmin={flags.referredToSpAdmin}
               />
             )
           )}
         </div>
         <aside aria-label="Full details" className={cn("min-w-0 @4xl:thin-scroll @4xl:sticky @4xl:top-24 @4xl:max-h-[calc(100dvh-7rem)] @4xl:overflow-y-auto @4xl:pr-1", side === "activity" && "hidden @4xl:block")}>
-          <DetailsPanel incident={incident} onOpenDescription={() => open({ kind: "description" })} />
+          <DetailsPanel incident={incident} />
         </aside>
       </div>
 
-      <IncidentDialogs open={dialog} onClose={() => setDialog(null)} incident={incident} onResolve={resolve} onReferral={referral} onPasswordReset={afterPasswordReset} />
+      <IncidentDialogs open={dialog} onClose={() => setDialog(null)} incident={incident} onResolve={resolve} onReferral={referral} onReferSpAdmin={referToSpAdmin} onPasswordReset={afterPasswordReset} />
     </div>
   );
 }

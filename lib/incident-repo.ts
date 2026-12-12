@@ -6,6 +6,7 @@
 export {
   getAllIncidents,
   createIncident,
+  findRecentDuplicate,
   getIncidentById,
   updateIncident,
   editAuditComment,

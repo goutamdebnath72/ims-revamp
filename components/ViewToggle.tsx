@@ -24,6 +24,13 @@ function getTypeDotClass(type: string): string {
   return "bg-emerald-500 shadow-[0_0_0.5rem_rgb(16_185_129/0.7)] dark:bg-emerald-400";
 }
 
+/** The type's name takes the colour of its dot (sky = SAP functional, violet = SAP management, green = the rest), a shade deeper on the light theme and brighter on the dark one so it stands out. */
+function getTypeTextClass(type: string): string {
+  if (type.startsWith("SAP FUNCTIONAL")) return "text-sky-700 dark:text-sky-300";
+  if (type.startsWith("SAP-")) return "text-violet-700 dark:text-violet-300";
+  return "text-emerald-700 dark:text-emerald-300";
+}
+
 export default function ViewToggle({ selectedView, onChange }: ViewToggleProps) {
   const isGeneral = selectedView === "general";
 
@@ -52,7 +59,7 @@ export default function ViewToggle({ selectedView, onChange }: ViewToggleProps) 
             </p>
           </div>
         </div>
-        <span className="shrink-0 rounded-full border border-primary-500/25 bg-primary-500/10 px-2.5 py-0.5 text-[0.6875rem] font-bold text-primary-700 dark:border-primary-400/30 dark:bg-primary-400/15 dark:text-primary-300">
+        <span className="shrink-0 rounded-full border border-amber-500/45 bg-amber-500/15 px-2.5 py-0.5 text-[0.6875rem] font-bold text-amber-700 dark:border-amber-400/45 dark:bg-amber-400/15 dark:text-amber-300">
           {SYSTEM_INCIDENT_TYPES.length} types
         </span>
       </div>
@@ -70,7 +77,7 @@ export default function ViewToggle({ selectedView, onChange }: ViewToggleProps) 
                 getTypeDotClass(type)
               )}
             />
-            <span className="whitespace-nowrap text-[0.6875rem] font-semibold leading-tight tracking-[0.01em] text-ink/90">
+            <span className={cn("whitespace-nowrap text-[0.6875rem] font-bold leading-tight tracking-[0.01em]", getTypeTextClass(type))}>
               {type}
             </span>
           </li>

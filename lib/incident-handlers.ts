@@ -39,3 +39,15 @@ export function pickHandlers(trail: readonly TrailEntry[], staffByName: Readonly
   }
   return { receivedBy, lastCommentBy };
 }
+
+/**
+ * Who counts as support staff on the incidents of the past: everybody who is not an ordinary employee TODAY (`people`), plus every admin and super admin on the roster, WITHDRAWN ones too (`callTakers`, which win).
+ * A person whose right was withdrawn (retired, transferred, suspended...) is a standard employee in the people table from then on; without the roster his name would vanish from "Call received by" on every incident he took
+ * (and the next admin on the trail would be shown instead): withdrawing a right must not rewrite what was done.
+ */
+export function staffByNameOf(people: ReadonlyArray<{ name: string; role: string }>, callTakers: ReadonlyArray<{ name: string; role: string }>): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const p of people) if (p.role !== USER_ROLES.STANDARD) out.set(nameKey(p.name), p.role);
+  for (const c of callTakers) out.set(nameKey(c.name), c.role);
+  return out;
+}

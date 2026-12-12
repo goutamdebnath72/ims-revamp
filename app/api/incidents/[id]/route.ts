@@ -9,10 +9,15 @@ import { NextResponse } from "next/server";
 import { getIncidentById, updateIncident, editAuditComment } from "@/lib/incident-repo";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
-import { AUDIT_ACTIONS } from "@/lib/constants";
+import { AUDIT_ACTIONS, TEAMS } from "@/lib/constants";
+import { spAdminReferralComment } from "@/lib/sp-admin-referral";
 import { normalizeUpdateBody, type UpdateBodyInput } from "@/lib/incident-flow";
-import { canViewIncident, canUpdateIncident, canEditAuditEntry, type AccessResult } from "@/lib/incident-access";
+import { canViewIncident, canUpdateIncident, canEditAuditEntry, isRequestorOf, type AccessResult } from "@/lib/incident-access";
 import { withoutPrivateFields } from "@/lib/public-people";
+import { updateProblem } from "@/lib/incident-update-rules";
+import { remarkProblem } from "@/lib/remark-review";
+import { adminRecordComment, tidyFound, type AdminRecord } from "@/lib/troubleshooting";
+import { reportAction, reportComment, statusAfterReport, tidy, type ReportInput } from "@/lib/field-report";
 
 export const dynamic = "force-dynamic";
 
@@ -81,6 +86,57 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
     const allowed = canUpdateIncident(user, existing, body);
     if (!allowed.ok) return refuse(allowed);
+
+    // What may be written (lib/incident-update-rules.ts): the report, the admin's first reply, "Resolved" only after a report, no bare "solved".
+    // Only the person who raised the incident rates it (the stars): an admin's step carries none.
+    if (user.role === "admin" || user.role === "sys_admin") delete body.rating;
+    const wording = updateProblem({ role: user.role, status: existing.status, trail: existing.auditTrail, body, asRequestor: isRequestorOf(user, existing), incident: existing });
+    if (wording) return NextResponse.json({ message: wording }, { status: 422 });
+
+    // The AI second opinion on the free-text remarks (lib/remark-review.ts): a vague cause, solution, reason or finding is refused with what to add. Off (no key) or unavailable: the plain rules above have decided.
+    {
+      const type = existing.incidentType?.name;
+      const parts: { kind: "cause" | "solution" | "not_solved_reason" | "admin_found"; text: string }[] = [];
+      const r = body.report as Partial<ReportInput> | undefined;
+      if (r) parts.push({ kind: "cause", text: String(r.issueFound ?? "") }, { kind: r.outcome === "solved" ? "solution" : "not_solved_reason", text: String(r.details ?? "") });
+      const t = body.troubleshooting as Partial<AdminRecord> | undefined;
+      if (t) parts.push({ kind: "admin_found", text: String(t.found ?? "") });
+      const vague = parts.length > 0 ? await remarkProblem(parts, type) : null;
+      if (vague) return NextResponse.json({ message: vague }, { status: 422 });
+    }
+
+    // The admin's phone troubleshooting and the referral to a vendor are their own audit entries, written by us from the fields (lib/troubleshooting.ts).
+    if (body.troubleshooting) {
+      const t = body.troubleshooting as AdminRecord;
+      const rec: AdminRecord = { contactName: String(t.contactName ?? ""), contactPhone: String(t.contactPhone ?? ""), checks: Array.isArray(t.checks) ? t.checks : [], found: tidyFound(String(t.found ?? "")) };
+      const saved = await updateIncident(id, { action: AUDIT_ACTIONS.ADMIN_TROUBLESHOOTING, comment: adminRecordComment(rec, existing.incidentType?.name) }, user);
+      return NextResponse.json(withoutPrivateFields(saved));
+    }
+    if (body.referToVendor) {
+      const to = body.referToVendor === "biometric_vendor" ? "Biometric vendor" : "Network vendor";
+      const note = typeof body.comment === "string" && body.comment.trim() ? `\n\n---\n${body.comment.trim()}` : "";
+      const saved = await updateIncident(id, { action: AUDIT_ACTIONS.REFERRED_TO_VENDOR, comment: `Referred to the ${to}.${note}` }, user);
+      return NextResponse.json(withoutPrivateFields(saved));
+    }
+
+    // The admin hands a general incident to the SP Admin (lib/sp-admin-referral.ts): one audit entry with the reason, and the team becomes "SP Admin"; the status stays Processed.
+    if (body.referToSpAdmin) {
+      const saved = await updateIncident(id, { action: AUDIT_ACTIONS.REFERRED_TO_SP_ADMIN, assignedTeam: TEAMS.SP_ADMIN, comment: spAdminReferralComment(typeof body.comment === "string" ? body.comment : "") }, user);
+      return NextResponse.json(withoutPrivateFields(saved));
+    }
+
+    // A report is its own audit entry (written by us, from the three fields); Telecom and ETL hand the incident back to C&IT with it. An admin resolving sends his report along with the step: the report is written first, then the resolution.
+    if (body.report) {
+      const r = body.report as ReportInput;
+      const input: ReportInput = { issueFound: tidy(String(r.issueFound ?? "")), outcome: r.outcome, details: tidy(String(r.details ?? "")) };
+      let saved = await updateIncident(id, { action: reportAction(input.outcome), comment: reportComment(input), status: statusAfterReport(user.role) }, user);
+      if (body.status) {
+        const { report: _sent, ...rest } = body;
+        void _sent;
+        saved = await updateIncident(id, normalizeUpdateBody(saved?.status ?? existing.status, rest), user);
+      }
+      return NextResponse.json(withoutPrivateFields(saved));
+    }
 
     // A referral to Telecom, or the first action on a New incident (lib/incident-flow.ts).
     const normalizedBody = normalizeUpdateBody(existing.status, body);

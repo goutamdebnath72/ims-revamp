@@ -21,6 +21,8 @@ import { findVendorAccount } from "@/lib/vendorAccounts";
 import { syncEmployee } from "@/lib/syncEmployee";
 import { verifyEmployee, type VerifyEmployeeDeps } from "@/lib/verifyEmployee";
 import { toSessionUser, userToToken, vendorSessionUser } from "@/lib/sessionIdentity";
+import { getEmployeeDirectory } from "@/lib/db";
+import { createLiveRole } from "@/lib/live-role";
 
 /** How long one sign-in lasts: 8 hours (one shift). */
 export const SESSION_SECONDS = 8 * 60 * 60;
@@ -47,6 +49,9 @@ export const employeeDeps: VerifyEmployeeDeps = {
 // WRONG PASSWORDS ARE COUNTED (dsp-shared/loginThrottle, the same rule as the intranet and ESS): a ticket or an address with too many wrong tries in 15 minutes is refused before any password work, so guessing cannot go on.
 // The intranet's IMS button (app/api/gate/route.ts) has its own one-time-code limiter and is not counted here.
 const throttle = createLoginThrottle();
+
+/** The role the person holds RIGHT NOW (lib/live-role.ts): a right withdrawn in the intranet stops at once, not at the end of the 8-hour sign-in. */
+const liveRole = createLiveRole(async (ticketNo) => (await getEmployeeDirectory().findImsRole?.(ticketNo)) ?? null);
 
 export const authOptions: NextAuthOptions = {
   providers: [
@@ -95,6 +100,8 @@ export const authOptions: NextAuthOptions = {
   callbacks: {
     async jwt({ token, user }) {
       if (user) Object.assign(token, userToToken(user as Parameters<typeof userToToken>[0]));
+      // Every later read of the session (each page, each API request) takes the role from the directory again, so a withdrawn admin is a standard employee at once.
+      else if (token.ticketNo) token.role = await liveRole(token.ticketNo, token.role);
       return token;
     },
     async session({ session, token }) {

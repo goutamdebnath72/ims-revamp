@@ -28,6 +28,15 @@ export const AUDIT_ACTIONS = {
   SAP_PASSWORD_RESET: "SAP Password Reset",
   ACTION_TAKEN: "Action Taken",
   EDIT_COMMENT: "editAuditComment",
+  /** The structured report of a job (lib/field-report.ts): what the issue was, and the solution provided or why none could be. Only the server writes these two. */
+  REPORT_SOLVED: "Report: Solved",
+  REPORT_NOT_SOLVED: "Report: Not Solved",
+  /** The admin's troubleshooting by phone with the caller or a person on site (lib/troubleshooting.ts). Only the server writes it. */
+  ADMIN_TROUBLESHOOTING: "Admin Troubleshooting",
+  /** The admin hands the job to the Network or Biometric vendor: from this entry the vendor sees the incident (lib/troubleshooting.ts). Only the server writes it. */
+  REFERRED_TO_VENDOR: "Referred to Vendor",
+  /** The admin hands a general incident to the SP Admin to look after (lib/sp-admin-referral.ts). Only the server writes it. */
+  REFERRED_TO_SP_ADMIN: "Referred to SP Admin",
 } as const;
 
 export const INCIDENT_TYPES = {
@@ -40,6 +49,10 @@ export const DIALOG_CONTEXTS = {
   ADMIN_RESOLVE_CLOSE: "admin_resolve_close",
   USER_CLOSE: "user_close",
   USER_CONFIRM_RESOLUTION: "user_confirm_resolution",
+  /** The admin closes a Resolved incident whose requestor has not answered within the waiting period (lib/closing-rules.ts). */
+  ADMIN_CLOSE_UNANSWERED: "admin_close_unanswered",
+  /** The requestor re-opens an incident that has been closed. */
+  USER_REOPEN_CLOSED: "user_reopen_closed",
 } as const;
 
 export const RESOLUTION_ACTIONS = {
@@ -54,6 +67,8 @@ export const TEAMS = {
   CIT: "C&IT",
   ETL: "ETL",
   TELECOM: "Telecom", // ADDED THIS
+  /** A general incident the admin has handed to the SP Admin (lib/sp-admin-referral.ts). */
+  SP_ADMIN: "SP Admin",
 } as const;
 
 // Controlling the number of incident will display per page in 'Search & Archive' page
@@ -75,4 +90,5 @@ export const SYSTEM_INCIDENT_TYPES = [
   "SAP-USER ACCESS MGMT",
   "JAGRITI",
   "SBI PAYMENT GATEWAY",
+  "WEB APPLICATION DEVELOPMENT",
 ] as const;

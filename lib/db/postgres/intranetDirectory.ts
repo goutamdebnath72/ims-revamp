@@ -29,6 +29,29 @@ export function createPostgresEmployeeDirectory(
       return rows[0] ?? null;
     },
 
+    async findImsRole(ticketNo: string): Promise<string | null> {
+      const { dataSource, schema } = await getDb();
+      const rows = (await dataSource.query(`SELECT ${schema}.employee_role($1) AS role`, [ticketNo])) as Array<{ role: string | null }>;
+      return rows[0]?.role ?? null;
+    },
+
+    async listCallTakersByName(names: string[]): Promise<Array<{ name: string; role: string }>> {
+      if (names.length === 0) return [];
+      const { dataSource, schema } = await getDb();
+      try {
+        const rows = (await dataSource.query(
+          `SELECT LOWER(TRIM(full_name)) AS name, ims_role AS role FROM ${schema}.cit_roster WHERE LOWER(TRIM(full_name)) = ANY($1)`,
+          [names]
+        )) as Array<{ name: string; role: string }>;
+        return rows;
+      } catch (err) {
+        // the roster table is not there (an older database): the people table alone decides, as before
+        const code = (err as { code?: string; driverError?: { code?: string } })?.code ?? (err as { driverError?: { code?: string } })?.driverError?.code;
+        if (code === "42P01" || code === "42501") return [];
+        throw err;
+      }
+    },
+
     async listDepartments(): Promise<IntranetDepartmentRecord[]> {
       const { dataSource } = await getDb();
       const rows = (await dataSource.query(

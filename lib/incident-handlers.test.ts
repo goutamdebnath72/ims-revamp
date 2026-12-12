@@ -1,7 +1,7 @@
 // lib/incident-handlers.test.ts — the two names at the right end of the results table.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { pickHandlers, nameKey } from "./incident-handlers";
+import { pickHandlers, nameKey, staffByNameOf } from "./incident-handlers";
 
 const staff = new Map<string, string>([
   ["asha admin", "admin"],
@@ -64,4 +64,20 @@ test("timestamps given as text are read too", () => {
     { author: "Asha Admin", timestamp: "2026-12-01T10:01:00Z" },
   ], staff);
   assert.deepEqual(r, { receivedBy: "Asha Admin", lastCommentBy: "Sam Super" });
+});
+
+test("a withdrawn admin stays the call taker of the incidents he handled, and the next admin is not shown in his place", () => {
+  // Biplab's right was withdrawn: the people table says standard now, the roster still holds his line as an admin.
+  const people = [{ name: "Biplab Sikdar", role: "standard" }, { name: "Asha Admin", role: "admin" }];
+  const callTakers = [{ name: "biplab sikdar", role: "admin" }];
+  const trail = [{ author: "Biplab Sikdar", timestamp: at(1) }, { author: "Asha Admin", timestamp: at(5) }];
+  assert.deepEqual(pickHandlers(trail, staffByNameOf(people, [])), { receivedBy: "Asha Admin", lastCommentBy: "Asha Admin" }, "without the roster the history would be rewritten");
+  assert.deepEqual(pickHandlers(trail, staffByNameOf(people, callTakers)), { receivedBy: "Biplab Sikdar", lastCommentBy: "Asha Admin" });
+});
+
+test("staffByNameOf: ordinary employees are left out, the roster wins over the people table", () => {
+  const m = staffByNameOf([{ name: "Ravi Employee", role: "standard" }, { name: "Tara Telecom", role: "telecom_user" }, { name: "Moved Person", role: "etl" }], [{ name: "moved person", role: "sys_admin" }]);
+  assert.equal(m.has("ravi employee"), false);
+  assert.equal(m.get("tara telecom"), "telecom_user");
+  assert.equal(m.get("moved person"), "sys_admin");
 });

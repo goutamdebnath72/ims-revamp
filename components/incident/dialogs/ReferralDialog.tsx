@@ -6,7 +6,7 @@ import * as React from "react";
 import { Button, DialogRoot, DialogContent, DialogDescription, DialogHeader, DialogTitle, Textarea, ToggleChips } from "@/components/ui";
 import { referralReady, type ReferralSubmitPayload, type ReferralTeam } from "@/lib/referral-tasks";
 
-function ReferralForm({ team, onClose, onSubmit }: { team: ReferralTeam; onClose: () => void; onSubmit: (p: ReferralSubmitPayload) => void }) {
+function ReferralForm({ team, onClose, onSubmit }: { team: ReferralTeam; onClose: () => void; onSubmit: (p: ReferralSubmitPayload) => unknown }) {
   const [tasks, setTasks] = React.useState<string[]>([]);
   const [comment, setComment] = React.useState("");
   const toggle = (t: string) => setTasks((cur) => (cur.includes(t) ? cur.filter((x) => x !== t) : [...cur, t]));
@@ -19,13 +19,13 @@ function ReferralForm({ team, onClose, onSubmit }: { team: ReferralTeam; onClose
       <Textarea label="Additional instructions / comment" required rows={4} value={comment} onChange={(e) => setComment(e.target.value)} autoFocus />
       <div className="flex flex-wrap justify-end gap-2.5 pt-1">
         <Button variant="ghost" onClick={onClose}>Cancel</Button>
-        <Button disabled={!referralReady(tasks, comment)} onClick={() => { onSubmit({ tasks, comment, assignedTeam: team.team }); onClose(); }}>Submit referral</Button>
+        <Button once disabled={!referralReady(tasks, comment)} onClick={() => { const work = onSubmit({ tasks, comment, assignedTeam: team.team }); onClose(); return work; }}>Submit referral</Button>
       </div>
     </div>
   );
 }
 
-export function ReferralDialog({ team, open, onClose, onSubmit }: { team: ReferralTeam; open: boolean; onClose: () => void; onSubmit: (p: ReferralSubmitPayload) => void }) {
+export function ReferralDialog({ team, open, onClose, onSubmit }: { team: ReferralTeam; open: boolean; onClose: () => void; onSubmit: (p: ReferralSubmitPayload) => unknown }) {
   return (
     <DialogRoot open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
       <DialogContent>

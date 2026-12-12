@@ -11,5 +11,6 @@ export default function AuthSessionProvider({
   children: React.ReactNode;
   session?: Session | null;
 }) {
-  return <SessionProvider session={session}>{children}</SessionProvider>;
+  // The session is read again every 30 seconds (and when the window is focused): the role in it is the live one (lib/live-role.ts), so a right withdrawn by the HOD shows on an open page within seconds (components/RoleWatch.tsx).
+  return <SessionProvider session={session} refetchInterval={30}>{children}</SessionProvider>;
 }

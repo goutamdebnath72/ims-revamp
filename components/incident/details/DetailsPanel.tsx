@@ -1,21 +1,18 @@
 "use client";
 
 // components/incident/details/DetailsPanel.tsx
-// EVERYTHING KNOWN ABOUT THE INCIDENT, in four short cards: classification, the requestor, system and location, and the description. Facts sit in an auto-fitting grid (as many columns as the width holds, 10 rem each at least), so the panel is as good in a narrow side column as in a wide page. Empty facts are left out.
+// THE FACTS OF THE INCIDENT, in short cards: classification, the requestor, the affected person, system and location (and the CCTV diagram). The description, the self-check the person went through and the pictures are the story in RaiseStory.tsx. Facts sit in an auto-fitting grid (as many columns as the width holds, 10 rem each at least), so the panel is as good in a narrow side column as in a wide page. Empty facts are left out.
 import * as React from "react";
 import { cn } from "dsp-shared/cn";
-import { Cctv, FileText, MapPin, Tag, UserRound, UsersRound } from "lucide-react";
+import { Cctv, MapPin, Tag, UserRound, UsersRound } from "lucide-react";
 import { affectedTicketOf } from "@/lib/on-behalf";
 import type { IncidentDTO } from "@/lib/types";
-import { Button } from "@/components/ui";
 import { CctvSetupDiagram } from "@/components/cctv/CctvSetupDiagram";
 import { isCctvIncidentType } from "@/components/raise/constants";
 import { when } from "@/components/search/results/shared";
 import { PriorityMark } from "../PriorityMark";
 import { StatusBadge } from "../StatusBadge";
 import { citName } from "dsp-shared/citName";
-
-const LONG_DESCRIPTION = 300;
 
 function Fact({ label, children }: { label: string; children?: React.ReactNode }) {
   if (children === undefined || children === null || children === "") return null;
@@ -57,11 +54,9 @@ function Card({ icon, tone, title, children }: { icon: React.ReactNode; tone: To
   );
 }
 
-export function DetailsPanel({ incident, onOpenDescription }: { incident: IncidentDTO; onOpenDescription: () => void }) {
+export function DetailsPanel({ incident }: { incident: IncidentDTO }) {
   const r = incident.requestor;
   const affected = affectedTicketOf(incident);
-  const description = incident.description ?? "";
-  const isLong = description.length > LONG_DESCRIPTION;
   return (
     <div className="space-y-4">
       <Card icon={<Tag />} tone="sky" title="Classification">
@@ -105,12 +100,6 @@ export function DetailsPanel({ incident, onOpenDescription }: { incident: Incide
         <Fact label="Job from">{incident.jobFrom}</Fact>
         {!incident.location && !incident.ipAddress && !incident.jobFrom && <Fact label="Details">Not given</Fact>}
       </Card>
-
-      <section className="tile rounded-2xl p-4 sm:p-5">
-        <CardTitle icon={<FileText />} tone="rose">Description</CardTitle>
-        <p className={`whitespace-pre-wrap break-words text-sm leading-relaxed text-ink ${isLong ? "line-clamp-6" : ""}`}>{description || "N/A"}</p>
-        {isLong && <Button variant="ghost" size="sm" onClick={onOpenDescription} className="-ml-2 mt-2">Read the full description</Button>}
-      </section>
 
       {/* a CCTV incident: the same setup diagram as on the Raise page, for whoever handles it (administrator, super administrator, Telecom) */}
       {isCctvIncidentType(incident.incidentType?.name) && (
