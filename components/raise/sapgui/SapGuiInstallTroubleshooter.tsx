@@ -346,7 +346,7 @@ export function SapGuiInstallTroubleshooter({ onResetForm, onStateChange, initia
                   <span>
                     Download <strong>{info.fileName}</strong> ({info.sizeLabel}) and save it <strong>in the temp folder</strong>. The file is big, so it can take some minutes.
                   </span>
-                  <DownloadButton large href={sapGuiDownloadHref(info.id)} label={`Download ${info.label}`} fallbackFilename={info.fileName} className="block" />
+                  <DownloadButton href={sapGuiDownloadHref(info.id)} label={`Download ${info.label}`} fallbackFilename={info.fileName} className="block" />
                   {info.fileName.endsWith(".rar") && <span className={cn(NOTE, "block")}>A .rar file is unzipped after the download, with WinRAR. The guide shows how.</span>}
                 </li>
               </ol>

@@ -16,5 +16,5 @@ export async function GET(request: Request) {
   const f = new URL(request.url).searchParams.get("f");
   if (!isSapHelperId(f)) return NextResponse.json({ error: "Please choose SAPUILandscape, saplogon.exe or SAPLIFELINE." }, { status: 400 });
   const file = SAP_HELPER_FILES.find((h) => h.id === f)!;
-  return serveDownloadByPrefix(file.filePrefix, `${file.fileName} has not been placed on the server yet. Please ask the C&IT console (PAX 42046).`);
+  return serveDownloadByPrefix(file.filePrefix, `${file.fileName} has not been placed on the server yet. Please ask the C&IT console (PAX 42046).`, request);
 }

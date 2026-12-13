@@ -1,5 +1,7 @@
 # downloads/
 
+> **On Vercel this folder does not exist.** There the same files come from the private GitHub repository `goutamdebnath72/dsp-installers`, Release `installers-v1` (the 11 files below, same names). The download route checks the sign-in, asks GitHub for a temporary address of the file and sends the browser there (`lib/installers-remote.ts`, `lib/downloadFile.ts`). To make it work, set these in Vercel > Settings > Environment Variables (Production): `INSTALLERS_GITHUB_TOKEN` = a fine-grained token that may only READ "Contents" of that one repository. Optional: `INSTALLERS_GITHUB_REPO` (default `goutamdebnath72/dsp-installers`), `INSTALLERS_GITHUB_TAG` (default `installers-v1`). A new version of a file: upload it to the Release with a name that starts the same way (delete the old file there). On the development PC this folder is used first; without the token nothing is asked of GitHub.
+
 The files the "Download" buttons of the raise-incident page send (the SAPLIFELINE patch, Google Chrome for PCs without Internet). They are NOT in Git (this repository is public, the files are large and the patch is internal), and NOT in `public/` (anything in `public/` is served to anybody who knows its address). They are sent only by `app/api/downloads/*`, which checks the session first (`lib/downloadFile.ts`).
 
 Put the files here, on every machine that runs IMS. The file is found by the START of its name (case does not matter), so a new version can replace it without a code change:

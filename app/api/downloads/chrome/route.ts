@@ -20,6 +20,7 @@ export async function GET(request: Request) {
   }
   return serveDownloadByPrefix(
     PREFIX[arch],
-    "The Google Chrome installer is not on this server yet. Please ask the C&IT console (PAX 42046)."
+    "The Google Chrome installer is not on this server yet. Please ask the C&IT console (PAX 42046).",
+    request
   );
 }

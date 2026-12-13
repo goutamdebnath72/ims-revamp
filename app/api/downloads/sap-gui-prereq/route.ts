@@ -16,5 +16,5 @@ export async function GET(request: Request) {
   const f = new URL(request.url).searchParams.get("f");
   if (!isSapPrereqId(f)) return NextResponse.json({ error: "Please choose WinRAR (64-bit or 32-bit) or Java." }, { status: 400 });
   const file = SAP_PREREQ_FILES.find((x) => x.id === f)!;
-  return serveDownloadByPrefix(file.filePrefix, `The ${file.label} file has not been placed on the server yet. Please ask the C&IT console (PAX 42046).`);
+  return serveDownloadByPrefix(file.filePrefix, `The ${file.label} file has not been placed on the server yet. Please ask the C&IT console (PAX 42046).`, request);
 }

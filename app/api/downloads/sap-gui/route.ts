@@ -16,5 +16,5 @@ export async function GET(request: Request) {
   const v = new URL(request.url).searchParams.get("v");
   if (!isSapGuiVersion(v)) return NextResponse.json({ error: "Please choose SAP GUI 7.30, 7.50 or 7.70." }, { status: 400 });
   const info = SAP_GUI_VERSIONS[v];
-  return serveDownloadByPrefix(info.filePrefix, `The ${info.label} file (${info.fileName}) has not been placed on the server yet. Please ask the C&IT console (PAX 42046).`);
+  return serveDownloadByPrefix(info.filePrefix, `The ${info.label} file (${info.fileName}) has not been placed on the server yet. Please ask the C&IT console (PAX 42046).`, request);
 }
