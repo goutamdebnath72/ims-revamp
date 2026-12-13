@@ -48,7 +48,8 @@ import InfoTooltip from "@/components/InfoTooltip";
 import { NetworkTroubleshooter } from "@/components/raise/connectivity/NetworkTroubleshooter";
 import { BiometricTroubleshooter } from "@/components/raise/biometric/BiometricTroubleshooter";
 import { CctvTroubleshooter } from "@/components/raise/cctv/CctvTroubleshooter";
-import { SrmTroubleshooter } from "@/components/raise/srm/SrmTroubleshooter";
+import { EpmsTroubleshooter, SrmTroubleshooter } from "@/components/raise/need/NeedCheck";
+import { SapGuiInstallTroubleshooter } from "@/components/raise/sapgui/SapGuiInstallTroubleshooter";
 import { ImageAttachments } from "@/components/raise/ImageAttachments";
 import { SapPasswordTriageSection } from "@/components/raise/SapPasswordTriageSection";
 import { RaiseSidebarSummary } from "@/components/raise/RaiseSidebarSummary";
@@ -61,6 +62,8 @@ import {
   initialFormState,
   isBiometricIncidentType,
   isCctvIncidentType,
+  isEpmsIncidentType,
+  isSapGuiInstallIncidentType,
   isSrmIncidentType,
   isConnectivityIncidentType,
   panelGlassClass,
@@ -70,7 +73,9 @@ import {
 import type {
   BiometricDraftSnapshot,
   CctvDraftSnapshot,
-  SrmDraftSnapshot,
+  CheckDraftSnapshot,
+  NeedDraftSnapshot,
+  SapGuiDraftSnapshot,
   ChecklistItem,
   ConnectivityDraftSnapshot,
   ConnectivityTriageState,
@@ -153,16 +158,17 @@ export default function RaiseIncidentForm({
       resolvedByUser: false,
       summaryLines: [],
     });
-  const [srmTriage, setSrmTriage] =
+  // The SRM Portal and EPMS Password types share one "What do you need?" check (lib/need-check.ts); only one of the two types is chosen at a time.
+  const [needTriage, setNeedTriage] =
     React.useState<ConnectivityTriageState>({
       isReadyToProceed: false,
       resolvedByUser: false,
       summaryLines: [],
     });
-  const [srmSnapshot, setSrmSnapshot] =
-    React.useState<SrmDraftSnapshot | null>(null);
-  const [restoredSrmDraft, setRestoredSrmDraft] =
-    React.useState<SrmDraftSnapshot | null>(null);
+  const [needSnapshot, setNeedSnapshot] =
+    React.useState<CheckDraftSnapshot | null>(null);
+  const [restoredNeedDraft, setRestoredNeedDraft] =
+    React.useState<CheckDraftSnapshot | null>(null);
   const [cctvSnapshot, setCctvSnapshot] =
     React.useState<CctvDraftSnapshot | null>(null);
   const [restoredCctvDraft, setRestoredCctvDraft] =
@@ -225,6 +231,12 @@ export default function RaiseIncidentForm({
   const isBiometricType = isBiometricIncidentType(formData.incidentType);
   const isCctvType = isCctvIncidentType(formData.incidentType);
   const isSrmType = isSrmIncidentType(formData.incidentType);
+  const isEpmsType = isEpmsIncidentType(formData.incidentType);
+  const isSapGuiType = isSapGuiInstallIncidentType(formData.incidentType);
+  const isNeedCheckType = isSrmType || isEpmsType || isSapGuiType;
+  // the saved answer of the check, for the one that is on the screen
+  const restoredNeedAnswer = restoredNeedDraft && "need" in restoredNeedDraft ? restoredNeedDraft : null;
+  const restoredSapGuiAnswers: SapGuiDraftSnapshot | null = restoredNeedDraft && "os" in restoredNeedDraft ? restoredNeedDraft : null;
 
   // The affected person's ticket is verified against the employee directory in two places: the admin's "Another User" box, and the colleague of an ESS password reset. Their department then fills the Department box (lib/raise-department.ts).
   const { found: foundUser, error: lookupError, loading: isLookingUp } = useEmployeeLookup(affectedTicketNoInput, isAdmin && raiseFor === "other");
@@ -384,6 +396,8 @@ export default function RaiseIncidentForm({
       const nextIsBiometric = isBiometricIncidentType(rawValue);
       const nextIsCctv = isCctvIncidentType(rawValue);
       const nextIsSrm = isSrmIncidentType(rawValue);
+      const nextIsEpms = isEpmsIncidentType(rawValue);
+      const nextIsSapGui = isSapGuiInstallIncidentType(rawValue);
       if (nextIsSap && sapUserMode !== "multi" && raiseFor === "other") {
         setRaiseFor("self");
       }
@@ -430,14 +444,15 @@ export default function RaiseIncidentForm({
         setCctvSnapshot(null);
         setRestoredCctvDraft(null);
       }
-      if (!nextIsSrm) {
-        setSrmTriage({
+      // Leaving the check, or changing from the SRM check to the EPMS one (or back), forgets the answer.
+      if ((!nextIsSrm && !nextIsEpms && !nextIsSapGui) || nextIsSrm !== isSrmType || nextIsEpms !== isEpmsType || nextIsSapGui !== isSapGuiType) {
+        setNeedTriage({
           isReadyToProceed: false,
           resolvedByUser: false,
           summaryLines: [],
         });
-        setSrmSnapshot(null);
-        setRestoredSrmDraft(null);
+        setNeedSnapshot(null);
+        setRestoredNeedDraft(null);
       }
       const typeErr = validateRaiseField("incidentType", rawValue, {
         ...validationCtx,
@@ -496,12 +511,12 @@ export default function RaiseIncidentForm({
     []
   );
 
-  const handleSrmStateChange = React.useCallback(
+  const handleNeedStateChange = React.useCallback(
     (nextState: ConnectivityTriageState) => {
-      setSrmTriage(nextState);
+      setNeedTriage(nextState);
       if (nextState.isReadyToProceed) {
         setErrors((prev) =>
-          prev.srmCheck ? { ...prev, srmCheck: "" } : prev
+          prev.needCheck ? { ...prev, needCheck: "" } : prev
         );
       }
     },
@@ -542,7 +557,7 @@ export default function RaiseIncidentForm({
       connectivity: isConnectivityType ? connectivitySnapshot : null,
       biometric: isBiometricType ? biometricSnapshot : null,
       cctv: isCctvType ? cctvSnapshot : null,
-      srm: isSrmType ? srmSnapshot : null,
+      needCheck: isNeedCheckType ? needSnapshot : null,
       lastAnchor: lastAnchorRef.current,
     }),
     [
@@ -554,14 +569,14 @@ export default function RaiseIncidentForm({
       isBiometricType,
       isCctvType,
       isConnectivityType,
-      isSrmType,
+      isNeedCheckType,
       raiseFor,
       sapMultiAction,
       sapMultiLockStatus,
       sapMultiUserId,
       sapSingleConfirmed,
       sapUserMode,
-      srmSnapshot,
+      needSnapshot,
     ]
   );
 
@@ -606,8 +621,8 @@ export default function RaiseIncidentForm({
       setBiometricSnapshot(snap.biometric ?? null);
       setRestoredCctvDraft(snap.cctv ?? null);
       setCctvSnapshot(snap.cctv ?? null);
-      setRestoredSrmDraft(snap.srm ?? null);
-      setSrmSnapshot(snap.srm ?? null);
+      setRestoredNeedDraft(snap.needCheck ?? null);
+      setNeedSnapshot(snap.needCheck ?? null);
       setDraftVersion((v) => v + 1);
       setResumedAt(draft.updatedAt ?? new Date().toISOString());
       setSaveState("saved");
@@ -924,9 +939,9 @@ export default function RaiseIncidentForm({
     []
   );
 
-  const handleSrmDraftChange = React.useCallback(
-    (snapshot: SrmDraftSnapshot, anchorId: string) => {
-      setSrmSnapshot(snapshot);
+  const handleNeedDraftChange = React.useCallback(
+    (snapshot: CheckDraftSnapshot, anchorId: string) => {
+      setNeedSnapshot(snapshot);
       setRestartArmed(false);
       lastAnchorRef.current = anchorId;
     },
@@ -972,13 +987,13 @@ export default function RaiseIncidentForm({
       resolvedByUser: false,
       summaryLines: [],
     });
-    setSrmTriage({
+    setNeedTriage({
       isReadyToProceed: false,
       resolvedByUser: false,
       summaryLines: [],
     });
-    setSrmSnapshot(null);
-    setRestoredSrmDraft(null);
+    setNeedSnapshot(null);
+    setRestoredNeedDraft(null);
     setConnectivitySnapshot(null);
     setBiometricSnapshot(null);
     setCctvSnapshot(null);
@@ -1042,7 +1057,7 @@ export default function RaiseIncidentForm({
       (!isConnectivityType || connectivityTriage.isReadyToProceed) &&
       (!isBiometricType || biometricTriage.isReadyToProceed) &&
       (!isCctvType || cctvTriage.isReadyToProceed) &&
-      (!isSrmType || srmTriage.isReadyToProceed) &&
+      (!isNeedCheckType || needTriage.isReadyToProceed) &&
       formData.priority.trim() &&
       formData.department.trim() &&
       formData.location.trim()
@@ -1094,8 +1109,8 @@ export default function RaiseIncidentForm({
       biometricReady: biometricTriage.isReadyToProceed,
       isCctvType,
       cctvReady: cctvTriage.isReadyToProceed,
-      isSrmType,
-      srmReady: srmTriage.isReadyToProceed,
+      isNeedCheckType,
+      needCheckReady: needTriage.isReadyToProceed,
       isCard2Unlocked,
       isCard3Unlocked,
     });
@@ -1119,8 +1134,8 @@ export default function RaiseIncidentForm({
         biometricSummaryLines: biometricTriage.summaryLines,
         isCctvType,
         cctvSummaryLines: cctvTriage.summaryLines,
-        isSrmType,
-        srmSummaryLines: srmTriage.summaryLines,
+        isNeedCheckType,
+        needCheckSummaryLines: needTriage.summaryLines,
         affectedUserId: isAdmin && raiseFor === "other" && foundUser ? foundUser.id : undefined,
       }),
       images,
@@ -1155,8 +1170,9 @@ export default function RaiseIncidentForm({
         biometricReady: biometricTriage.isReadyToProceed,
         isCctvType,
         cctvReady: cctvTriage.isReadyToProceed,
-        isSrmType,
-        srmReady: srmTriage.isReadyToProceed,
+        isNeedCheckType,
+        needCheckLabel: isSapGuiType ? "SAP GUI Installation Check" : isEpmsType ? "EPMS Password Check" : "SRM Portal Check",
+        needCheckReady: needTriage.isReadyToProceed,
         forOtherByAdmin: isAdmin && raiseFor === "other",
         affectedFound: Boolean(foundUser),
       }),
@@ -1179,8 +1195,10 @@ export default function RaiseIncidentForm({
       biometricTriage.isReadyToProceed,
       isCctvType,
       cctvTriage.isReadyToProceed,
-      isSrmType,
-      srmTriage.isReadyToProceed,
+      isNeedCheckType,
+      isEpmsType,
+      isSapGuiType,
+      needTriage.isReadyToProceed,
       isAdmin,
       raiseFor,
       foundUser,
@@ -1592,18 +1610,36 @@ export default function RaiseIncidentForm({
                 </div>
               )}
 
-              {isSrmType && (
+              {isNeedCheckType && (
                 <div className="space-y-2">
-                  <SrmTroubleshooter
-                    onResetForm={handleReset}
-                    onStateChange={handleSrmStateChange}
-                    initialDraft={restoredSrmDraft}
-                    draftVersion={draftVersion}
-                    onDraftChange={handleSrmDraftChange}
-                  />
-                  {errors.srmCheck && (
+                  {isSapGuiType ? (
+                    <SapGuiInstallTroubleshooter
+                      onResetForm={handleReset}
+                      onStateChange={handleNeedStateChange}
+                      initialDraft={restoredSapGuiAnswers}
+                      draftVersion={draftVersion}
+                      onDraftChange={handleNeedDraftChange}
+                    />
+                  ) : isEpmsType ? (
+                    <EpmsTroubleshooter
+                      onResetForm={handleReset}
+                      onStateChange={handleNeedStateChange}
+                      initialDraft={restoredNeedAnswer}
+                      draftVersion={draftVersion}
+                      onDraftChange={handleNeedDraftChange}
+                    />
+                  ) : (
+                    <SrmTroubleshooter
+                      onResetForm={handleReset}
+                      onStateChange={handleNeedStateChange}
+                      initialDraft={restoredNeedAnswer}
+                      draftVersion={draftVersion}
+                      onDraftChange={handleNeedDraftChange}
+                    />
+                  )}
+                  {errors.needCheck && (
                     <p className="text-[0.75rem] font-semibold text-red-600 dark:text-red-400">
-                      {errors.srmCheck}
+                      {errors.needCheck}
                     </p>
                   )}
                 </div>

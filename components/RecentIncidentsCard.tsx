@@ -10,6 +10,7 @@ import { PriorityMark, StatusBadge } from "@/components/incident";
 import { OnBehalfTag } from "@/components/incident/OnBehalfTag";
 import { SpAdminTag } from "@/components/incident/SpAdminTag";
 import type { IncidentDTO } from "@/lib/types";
+import { PersonName } from "@/components/incident/PersonName";
 
 function toLuxon(value: string | Date): DateTime {
   if (value instanceof Date) return DateTime.fromJSDate(value);
@@ -78,7 +79,7 @@ export default function RecentIncidentsCard({
                   <span className="font-mono font-semibold text-primary-700 dark:text-primary-300">
                     #{incident.id}
                   </span>{" "}
-                  · Reported by {incident.requestor?.name || "Unknown"}
+                  · Reported by {incident.requestor?.name ? <PersonName name={incident.requestor.name} designation={incident.requestor.designation} /> : "Unknown"}
                 </p>
                 <OnBehalfTag incident={incident} className="mt-1" />
                 <SpAdminTag incident={incident} className="mt-1" />

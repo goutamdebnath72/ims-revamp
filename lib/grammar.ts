@@ -22,7 +22,7 @@ const MAX_REPLACEMENTS = 5;
 
 /** Words of the plant that a dictionary does not know and that are not mistakes. Compared in lower case. */
 export const DSP_WORDS: ReadonlySet<string> = new Set(
-  ("dsp sail bams bapl etl telecom iptv cctv dvr nvr ilink ess ims sap erp lan wan vpn pax cug mrs ofc utp rj jagriti srm vc amc hod ghz mbps gbps kva ups modem wifi wi-fi gui sms otp url ip dns dhcp pc pcs cpu ram ssd hdd usb hdmi vga cmos bios os ms ie edge chrome firefox whatsapp gmail webmail intranet kolkata durgapur bengal cit")
+  ("dsp sail bams bapl etl telecom iptv cctv dvr nvr ilink ess ims sap erp lan wan vpn pax cug mrs ofc utp rj jagriti srm epms vc amc hod ghz mbps gbps kva ups modem wifi wi-fi gui sms otp url ip dns dhcp pc pcs cpu ram ssd hdd usb hdmi vga cmos bios os ms ie edge chrome firefox whatsapp gmail webmail intranet kolkata durgapur bengal cit")
     .split(" ")
 );
 

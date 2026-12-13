@@ -23,6 +23,7 @@ import {
   Users,
 } from "lucide-react";
 import { Badge, Button, Input, KeyCap, Textarea, WindowsKey, TicketNoInput } from "@/components/ui";
+import { WindowsVersionQuestion } from "@/components/raise/shared/WindowsVersionQuestion";
 import { isTicketNo } from "dsp-shared/ticketNo";
 import {
   WindowsProxyGuideModal,
@@ -46,6 +47,7 @@ import { copyText } from "@/lib/clipboard";
 import { OutcomeGroup, ResolvedExitCard } from "@/components/raise/outcome";
 import { AbsentBranch, MachineBranch } from "@/components/raise/biometric/BamsAttendanceChecks";
 import { absentLog, machineLog, type BamsStepAnswer, type MachineProblem } from "@/lib/bams-attendance";
+import type { WindowsVersion } from "@/lib/windows-version";
 
 const PROXY_EXCEPTIONS_VALUE = "10.*;128.*;www.dsp.com;*.saildsp.co.*";
 
@@ -169,9 +171,7 @@ export function BiometricTroubleshooter({
   const [issueKind, setIssueKind] = React.useState<BiometricDraftSnapshot["issueKind"]>("");
 
   // Branch 1: Portal Not Appearing
-  const [winVersion, setWinVersion] = React.useState<
-    "" | "win10_11" | "win8" | "win7"
-  >("");
+  const [winVersion, setWinVersion] = React.useState<WindowsVersion>("");
   const [portalOutcome, setPortalOutcome] = React.useState<
     "" | "resolved" | "still_blocked"
   >("");
@@ -643,70 +643,8 @@ export function BiometricTroubleshooter({
                 </span>
               </div>
 
-              {/* Check 1A: Windows OS Version + [Win] + [Pause/Break] */}
-              <div id="raise-anchor-bio-os-version">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 px-2.5 py-0.5 text-[0.6875rem] font-extrabold uppercase tracking-wider text-white shadow-sm">
-                      Step A
-                    </span>
-                    <p className="text-[0.8125rem] font-bold text-ink">
-                      What is your Windows OS version?{" "}
-                      <span className="text-red-500">*</span>
-                    </p>
-                  </div>
-
-                  {/* Keyboard shortcut tip: Windows key (four squares) + Pause/Break */}
-                  <div className="inline-flex flex-wrap items-center gap-1.5 rounded-xl border border-amber-500/35 bg-amber-500/10 px-2.5 py-1 text-[0.6875rem] font-semibold text-ink">
-                    <span>Not sure? Press</span>
-                    <WindowsKey size="sm" />
-                    <span>+</span>
-                    <KeyCap size="sm">Pause / Break</KeyCap>
-                    <span className="text-ink-soft">
-                      (top-right of keyboard) to view OS &amp; 32/64-bit
-                    </span>
-                  </div>
-                </div>
-
-                <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-3">
-                  <button
-                    type="button"
-                    onClick={() => setWinVersion("win10_11")}
-                    className={cn(
-                      "press cursor-pointer rounded-xl border px-3 py-2 text-left text-[0.75rem] font-bold transition",
-                      winVersion === "win10_11"
-                        ? "border-primary-500/55 bg-primary-500/15 text-ink"
-                        : "border-line bg-white/80 text-ink-soft hover:text-ink dark:bg-white/[0.04]"
-                    )}
-                  >
-                    Windows 10 / Windows 11
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setWinVersion("win8")}
-                    className={cn(
-                      "press cursor-pointer rounded-xl border px-3 py-2 text-left text-[0.75rem] font-bold transition",
-                      winVersion === "win8"
-                        ? "border-primary-500/55 bg-primary-500/15 text-ink"
-                        : "border-line bg-white/80 text-ink-soft hover:text-ink dark:bg-white/[0.04]"
-                    )}
-                  >
-                    Windows 8 / 8.1
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setWinVersion("win7")}
-                    className={cn(
-                      "press cursor-pointer rounded-xl border px-3 py-2 text-left text-[0.75rem] font-bold transition",
-                      winVersion === "win7"
-                        ? "border-amber-500/55 bg-amber-500/15 text-ink"
-                        : "border-line bg-white/80 text-ink-soft hover:text-ink dark:bg-white/[0.04]"
-                    )}
-                  >
-                    Windows 7
-                  </button>
-                </div>
-              </div>
+              {/* Check 1A: Windows OS Version + [Win] + [Pause/Break] (the one shared question, components/raise/shared) */}
+              <WindowsVersionQuestion value={winVersion} onChange={setWinVersion} anchorId="raise-anchor-bio-os-version" />
 
               {/* Steps B, C, D: the same order for every Windows version. proxy exceptions -> clean history -> check */}
               {showProxyAndHistorySteps && (

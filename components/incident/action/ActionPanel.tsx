@@ -20,7 +20,8 @@ import { TypePriorityRow } from "./TypePriorityRow";
 import { AdminButtons, AmcButtons, RequestorButtons } from "./ActionButtons";
 import { FieldReportForm } from "./FieldReportForm";
 import { AdminTroubleshootForm } from "./AdminTroubleshootForm";
-import { isSystemType, referredBy } from "@/lib/sp-admin-referral";
+import { isSystemType, referredBy, referredByDesignation } from "@/lib/sp-admin-referral";
+import { nameWithDesignation } from "@/lib/designation";
 import { isVendorReferralAction, referralProblem, referralsOf, requiresTroubleshooting, troubleshootingState, type AdminRecord } from "@/lib/troubleshooting";
 
 export interface ActionPanelProps {
@@ -107,7 +108,7 @@ export function ActionPanel(p: ActionPanelProps) {
       </h2>
       <div className="space-y-4">
         {note && <Alert tone="info">{note}</Alert>}
-        {p.isSpAdmin && p.referredToSpAdmin && <Alert tone="info">{referredBy(incident) ? `${referredBy(incident)} (admin)` : "An admin"} referred this incident to you. The reason is in the audit trail.</Alert>}
+        {p.isSpAdmin && p.referredToSpAdmin && <Alert tone="info">{referredBy(incident) ? `${nameWithDesignation(referredBy(incident), referredByDesignation(incident))} (admin)` : "An admin"} referred this incident to you. The reason is in the audit trail.</Alert>}
         {kind === "admin" && (
           <TypePriorityRow incident={incident} types={offeredTypes} typesLoading={typesLoading} newType={newType} onType={setNewType} newPriority={newPriority} onPriority={setNewPriority} permanentlyLocked={permanentlyLocked} busy={busy} held={held} onUnlockType={() => send({ action: "UNLOCK_TYPE" })} />
         )}

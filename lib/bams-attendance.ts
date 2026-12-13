@@ -13,10 +13,12 @@ export interface BamsContact {
   name: string;
   role: string;
   mobile: string;
+  /** A DSP officer's ticket number: his CURRENT designation is then read from the database and shown next to the name (lib/designation.ts). Never write a designation here. */
+  ticketNo?: string;
 }
 
 /** C&IT's own contact for BAMS attendance, the last step of both problems. */
-export const BAMS_CIT_CONTACT: BamsContact = { name: "Mr. Rakesh Ojha", role: "C&IT", mobile: "9434792593" };
+export const BAMS_CIT_CONTACT: BamsContact = { name: "Mr. Rakesh Ojha", role: "C&IT", mobile: "9434792593", ticketNo: "498880" };
 
 /** The in-charge of the face-reading machines on the vendor's side, the first step of the machine problems. */
 export const BAMS_VENDOR_CONTACT: BamsContact = { name: "Mr. Pavan Rathi", role: "in-charge of the biometric machines, vendor side", mobile: "7042903160" };

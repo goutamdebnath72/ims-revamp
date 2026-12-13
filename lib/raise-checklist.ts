@@ -25,8 +25,10 @@ export interface ChecklistInput {
   biometricReady: boolean;
   isCctvType: boolean;
   cctvReady: boolean;
-  isSrmType?: boolean;
-  srmReady?: boolean;
+  /** The SRM Portal or EPMS Password type, and the name of its check ("SRM Portal Check"). */
+  isNeedCheckType?: boolean;
+  needCheckLabel?: string;
+  needCheckReady?: boolean;
   /** An administrator raising for another person, and whether that person has been found. */
   forOtherByAdmin: boolean;
   affectedFound: boolean;
@@ -70,7 +72,7 @@ export function buildChecklist(i: ChecklistInput): ChecklistItem[] {
   if (i.isConnectivityType) items.splice(1, 0, { label: "Connectivity Triage", done: i.connectivityReady });
   if (i.isBiometricType) items.splice(1, 0, { label: "Biometric Self-Check", done: i.biometricReady });
   if (i.isCctvType) items.splice(1, 0, { label: "CCTV Self-Check", done: i.cctvReady });
-  if (i.isSrmType) items.splice(1, 0, { label: "SRM Portal Check", done: Boolean(i.srmReady) });
+  if (i.isNeedCheckType) items.splice(1, 0, { label: i.needCheckLabel || "Check", done: Boolean(i.needCheckReady) });
   if (i.forOtherByAdmin) items.unshift({ label: "Affected Employee", done: i.affectedFound });
   return items;
 }

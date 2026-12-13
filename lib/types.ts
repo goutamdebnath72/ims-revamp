@@ -34,6 +34,8 @@ export interface AuditEntryDTO {
   timestamp: string | Date;
   author: string;
   authorRole?: string | null;
+  /** the author's designation as the database has it today, when the author is a person of the directory (lib/live-designation.ts) */
+  authorDesignation?: string | null;
   action: string;
   comment: string;
   rating?: number | null;
@@ -74,6 +76,9 @@ export interface IncidentDTO {
   /** in the incident list only (lib/incident-handlers.ts): who took the call (first admin or super-admin) and who from the support side commented last */
   receivedBy?: string | null;
   lastCommentBy?: string | null;
+  /** their designations as the database has them today (lib/live-designation.ts), shown next to the names by lib/designation.ts */
+  receivedByDesignation?: string | null;
+  lastCommentByDesignation?: string | null;
 }
 
 export interface IncidentListResponse {

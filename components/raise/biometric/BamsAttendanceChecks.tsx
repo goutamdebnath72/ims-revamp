@@ -11,6 +11,8 @@ import * as React from "react";
 import { CalendarX2, CircleCheck, CircleX, Clock3, PhoneCall, ScanFace, ServerOff, UserRoundCheck } from "lucide-react";
 import { OutcomeGroup } from "@/components/raise/outcome";
 import { ChoiceCard } from "@/components/raise/connectivity/PowerQuestions";
+import { usePersonLive } from "@/hooks/usePersonLive";
+import { officerDesignation } from "@/lib/designation";
 import {
   HOD_ASK,
   HOD_HEADLINE,
@@ -34,10 +36,14 @@ const SOFT = "text-ink-soft";
 
 /** The person to ring, as a name line and a big tappable mobile number (the same look as the PAX chips). */
 function ContactChip({ contact }: { contact: BamsContact }) {
+  // a DSP officer's designation is read from the database, never written in the code
+  const live = usePersonLive(contact.ticketNo);
+  const designation = officerDesignation(live?.designation);
   return (
     <p className="flex flex-wrap items-center gap-2 pt-0.5 text-[0.8125rem] font-bold">
       <span>
-        {contact.name} <span className="font-semibold text-ink-soft">({contact.role})</span>
+        {contact.name}
+        {designation && <span>, {designation}</span>} <span className="font-semibold text-ink-soft">({contact.role})</span>
       </span>
       <a
         href={`tel:${contact.mobile}`}

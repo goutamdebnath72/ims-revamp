@@ -15,7 +15,7 @@ export interface ReferralTarget {
   status: string;
   assignedTeam?: string | null;
   incidentType?: { name?: string | null } | string | null;
-  auditTrail?: readonly { action: string; author?: string | null }[] | null;
+  auditTrail?: readonly { action: string; author?: string | null; authorDesignation?: string | null }[] | null;
 }
 
 const isRole = (role: string | null | undefined, wanted: string) => role === wanted;
@@ -31,6 +31,12 @@ export function isReferredToSpAdmin(incident?: Pick<ReferralTarget, "assignedTea
 export function referredBy(incident?: Pick<ReferralTarget, "auditTrail"> | null): string {
   const e = [...(incident?.auditTrail ?? [])].reverse().find((x) => x.action === AUDIT_ACTIONS.REFERRED_TO_SP_ADMIN);
   return (e?.author ?? "").trim();
+}
+
+/** The designation of the one who handed it over, as the database has it today (it arrives with the audit entry), or null. */
+export function referredByDesignation(incident?: Pick<ReferralTarget, "auditTrail"> | null): string | null {
+  const e = [...(incident?.auditTrail ?? [])].reverse().find((x) => x.action === AUDIT_ACTIONS.REFERRED_TO_SP_ADMIN);
+  return e?.authorDesignation ?? null;
 }
 
 export const SP_ADMIN_REASON_MIN_WORDS = 3;

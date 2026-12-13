@@ -15,6 +15,8 @@ const nextConfig = {
   webpack: (config) => webpackFresh.keepSharedFresh(config),
   // Keep TypeORM and pg as Node server externals so webpack does not bundle optional unused DB drivers (@sap/hana-client, etc.).
   serverExternalPackages: ["typeorm", "pg", "reflect-metadata"],
+  // The SAP GUI installation guides (PDF) are read from disk by their route at run time, so the host must carry them with that route.
+  outputFileTracingIncludes: { "/api/sap-gui/guide/[version]": ["./assets/sap-gui-guides/**/*"] },
 };
 
 export default nextConfig;

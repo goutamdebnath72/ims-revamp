@@ -5,6 +5,7 @@
 // tables and evaluates the role via `<schema>.employee_role(ticket)`.
 
 import type {
+  DirectoryPerson,
   EmployeeDirectoryPort,
   IntranetDepartmentRecord,
   IntranetEmployeeRecord,
@@ -33,6 +34,19 @@ export function createPostgresEmployeeDirectory(
       const { dataSource, schema } = await getDb();
       const rows = (await dataSource.query(`SELECT ${schema}.employee_role($1) AS role`, [ticketNo])) as Array<{ role: string | null }>;
       return rows[0]?.role ?? null;
+    },
+
+    async listPeopleByTicket(tickets: string[]): Promise<DirectoryPerson[]> {
+      const wanted = [...new Set(tickets.map((t) => String(t).trim()).filter(Boolean))];
+      if (wanted.length === 0) return [];
+      const { dataSource } = await getDb();
+      return (await dataSource.query(
+        `SELECT u."ticketNo" AS "ticketNo", u.name, u.designation, d.name AS "departmentName"
+           FROM public."user" u
+           LEFT JOIN public.departments d ON d.id = u."departmentId"
+          WHERE u."ticketNo" = ANY($1)`,
+        [wanted]
+      )) as DirectoryPerson[];
     },
 
     async listCallTakersByName(names: string[]): Promise<Array<{ name: string; role: string }>> {

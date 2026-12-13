@@ -2,111 +2,23 @@
 
 // components/raise/guide/ChromeUninstallGuideModal.tsx
 //
-// "How to uninstall Google Chrome" in 3 pictures (Run box → programs list → right-click Uninstall). Works the same on Windows 7, 8, 10 and 11 (appwiz.cpl is the old Control Panel list).
-// The screenshots have every other installed program blurred (they come from a real PC). Pictures: public/images/uninstall-guide/.
-// To use it: <ChromeUninstallGuideModal open={open} onOpenChange={setOpen} />. It is only data; the layout lives in StepGuideModal.
+// "How to uninstall Google Chrome" in 3 pictures. The guide itself is components/raise/guide/InstalledProgramsGuideModal.tsx (shared with the SAP GUI Installation check); this only says what to look for.
+// To use it: <ChromeUninstallGuideModal open={open} onOpenChange={setOpen} />.
 
-import { Trash2 } from "lucide-react";
-import { KeyCap, WindowsKey } from "@/components/ui";
-import { CopyChip } from "./CopyChip";
-import { StepGuideModal } from "./StepGuideModal";
-import type { GuideStep } from "./types";
-import { ENLARGE_HINT } from "./hints";
+import { InstalledProgramsGuideModal, type ProgramToRemove } from "./InstalledProgramsGuideModal";
 
-const STEPS: GuideStep[] = [
-  {
-    step: 1,
-    title: "Open the Programs List",
-    badgeClass:
-      "bg-gradient-to-br from-cyan-500 to-teal-600 text-white ring-2 ring-cyan-300/70 dark:ring-cyan-400/50",
-    imageSrc: "/images/uninstall-guide/step-1-run-appwiz.jpg",
-    imageAlt: "Windows Run box with appwiz.cpl typed in the Open field",
-    imageWidth: 571,
-    imageHeight: 345,
-    marks: [
-      { x: 92, y: 164, w: 459, h: 40, pointer: false },
-      { x: 160, y: 269, w: 122, h: 43 },
-    ],
-    caption: (
-      <>
-        Press <WindowsKey size="sm" /> + <KeyCap size="sm">R</KeyCap> together, type{" "}
-        <code className="rounded bg-cyan-500/18 px-1.5 py-0.5 font-mono font-bold text-cyan-800 dark:text-cyan-300">
-          appwiz.cpl
-        </code>{" "}
-        and click <span className="font-bold text-cyan-700 dark:text-cyan-300">OK</span>.
-      </>
-    ),
-  },
-  {
-    step: 2,
-    title: "Find Google Chrome",
-    badgeClass:
-      "bg-gradient-to-br from-amber-500 to-orange-500 text-white ring-2 ring-amber-300/70 dark:ring-amber-400/50",
-    imageSrc: "/images/uninstall-guide/step-2-programs-list.jpg",
-    imageAlt: "Uninstall or change a program window with Google Chrome visible in the list of installed programs",
-    imageWidth: 1600,
-    imageHeight: 692,
-    marks: [
-      { x: 236, y: 354, w: 1190, h: 30 },
-    ],
-    caption: (
-      <>
-        The <strong>Uninstall or change a program</strong> window opens with the list of programs
-        installed on this PC. Scroll down until you see{" "}
-        <span className="rounded bg-amber-500/18 px-1.5 py-0.5 font-bold text-amber-800 dark:text-amber-300">
-          Google Chrome
-        </span>
-        .
-      </>
-    ),
-  },
-  {
-    step: 3,
-    title: "Right-click and Uninstall",
-    badgeClass:
-      "bg-gradient-to-br from-rose-500 to-pink-600 text-white ring-2 ring-rose-300/70 dark:ring-rose-400/50",
-    imageSrc: "/images/uninstall-guide/step-3-right-click-uninstall.jpg",
-    imageAlt: "Right-clicking Google Chrome in the programs list shows a small Uninstall option",
-    imageWidth: 1390,
-    imageHeight: 702,
-    marks: [
-      { x: 106, y: 395, w: 228, h: 44 },
-    ],
-    caption: (
-      <>
-        <strong>Right-click</strong> on <strong>Google Chrome</strong> and select{" "}
-        <span className="rounded bg-rose-500/18 px-1.5 py-0.5 font-bold text-rose-800 dark:text-rose-300">
-          Uninstall
-        </span>{" "}
-        from the small box that appears. If it asks, tick{" "}
-        <strong>Also delete your browsing data</strong> and confirm.
-      </>
-    ),
-  },
-];
+const CHROME: ProgramToRemove = {
+  title: "Uninstall Google Chrome",
+  find: "Google Chrome",
+  target: "Google Chrome",
+  after: (
+    <>
+      If it asks, tick <strong>Also delete your browsing data</strong> and confirm.
+    </>
+  ),
+  footerNote: "After Chrome is removed, go back to the previous page and install it again.",
+};
 
-export function ChromeUninstallGuideModal({
-  open,
-  onOpenChange,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}) {
-  return (
-    <StepGuideModal
-      open={open}
-      onOpenChange={onOpenChange}
-      title="Uninstall Google Chrome"
-      icon={<Trash2 className="size-5" />}
-      description={`Follow the 3 visual steps below. They work on Windows 7, 8, 10 and 11 (the pictures are from Windows 11, yours may look a little different). ${ENLARGE_HINT}`}
-      steps={STEPS}
-      intro={
-        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-panel/70 px-3.5 py-2.5">
-          <span className="text-[0.75rem] font-bold text-ink-soft">Click to copy:</span>
-          <CopyChip label="Command" value="appwiz.cpl" />
-        </div>
-      }
-      footerNote="After Chrome is removed, go back to the previous page and install it again."
-    />
-  );
+export function ChromeUninstallGuideModal({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  return <InstalledProgramsGuideModal open={open} onOpenChange={onOpenChange} program={CHROME} />;
 }

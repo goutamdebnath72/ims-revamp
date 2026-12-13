@@ -31,6 +31,8 @@ export interface StepGuideModalProps {
   icon?: React.ReactNode;
   /** Box above the steps: keys to press, values to copy, a warning. */
   intro?: React.ReactNode;
+  /** true: the intro scrolls together with the steps (for a TALL intro, so the pictures keep the room); false (default): it stays fixed above them. */
+  introScrolls?: boolean;
   /** Green note at the bottom left. */
   footerNote?: React.ReactNode;
   /** Show every picture at its own aspect ratio (default true). false = equal-height frames. */
@@ -49,6 +51,7 @@ export function StepGuideModal({
   steps,
   icon,
   intro,
+  introScrolls = false,
   footerNote,
   natural = true,
   widthClass = "w-[min(64rem,calc(100vw-1.5rem))]",
@@ -69,9 +72,9 @@ export function StepGuideModal({
           </div>
         </DialogHeader>
 
-        {intro && <div className="mb-3.5 shrink-0">{intro}</div>}
+        {intro && !introScrolls && <div className="mb-3.5 shrink-0">{intro}</div>}
 
-        <StepGallery steps={steps} natural={natural} gridClass={gridClass} />
+        <StepGallery steps={steps} natural={natural} gridClass={gridClass} lead={introScrolls ? intro : undefined} />
 
         <DialogFooter className="mt-3 shrink-0 items-center justify-between gap-3 border-t border-line/60 pt-3">
           {footerNote ? (

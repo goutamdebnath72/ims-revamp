@@ -8,6 +8,7 @@ export {
   createIncident,
   findRecentDuplicate,
   getIncidentById,
+  withDesignations,
   updateIncident,
   editAuditComment,
   getAllIncidentTypes,

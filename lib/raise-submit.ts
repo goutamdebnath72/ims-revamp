@@ -39,8 +39,9 @@ export interface SubmitInput {
   biometricReady: boolean;
   isCctvType: boolean;
   cctvReady: boolean;
-  isSrmType?: boolean;
-  srmReady?: boolean;
+  /** The SRM Portal or EPMS Password type, whose one question (lib/need-check.ts) must be answered first. */
+  isNeedCheckType?: boolean;
+  needCheckReady?: boolean;
   isCard2Unlocked: boolean;
   isCard3Unlocked: boolean;
 }
@@ -64,8 +65,8 @@ export interface PayloadInput {
   biometricSummaryLines: readonly string[];
   isCctvType: boolean;
   cctvSummaryLines: readonly string[];
-  isSrmType?: boolean;
-  srmSummaryLines?: readonly string[];
+  isNeedCheckType?: boolean;
+  needCheckSummaryLines?: readonly string[];
   /** The person an administrator raises for (the one found by ticket), when there is one. */
   affectedUserId?: string;
 }
@@ -134,8 +135,8 @@ export function submitProblems(input: SubmitInput): { errors: Record<string, str
   if (input.isCctvType && !input.cctvReady) {
     errors.cctvCheck = "Please answer the CCTV camera check questions before proceeding.";
   }
-  if (input.isSrmType && !input.srmReady) {
-    errors.srmCheck = "Please answer the SRM Portal question before proceeding.";
+  if (input.isNeedCheckType && !input.needCheckReady) {
+    errors.needCheck = "Please answer the question above before proceeding.";
   }
   if (!input.isCard2Unlocked || Object.keys(errors).length > 0) return { errors, ready: false };
 
@@ -190,8 +191,8 @@ export function buildPayload(input: PayloadInput): RaiseIncidentPayload {
   if (input.isCctvType && input.cctvSummaryLines.length > 0) {
     payload.description = `${payload.description}\n\n${input.cctvSummaryLines.join("\n")}`;
   }
-  if (input.isSrmType && input.srmSummaryLines && input.srmSummaryLines.length > 0) {
-    payload.description = `${payload.description}\n\n${input.srmSummaryLines.join("\n")}`;
+  if (input.isNeedCheckType && input.needCheckSummaryLines && input.needCheckSummaryLines.length > 0) {
+    payload.description = `${payload.description}\n\n${input.needCheckSummaryLines.join("\n")}`;
   }
   if (input.affectedUserId) payload.affectedUserId = input.affectedUserId;
   return payload;

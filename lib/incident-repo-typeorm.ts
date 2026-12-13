@@ -14,6 +14,7 @@ import type { AuditEntryRow, IncidentRow, IncidentTypeRow, ImsEntityBundle } fro
 import { newId } from "./db/transformers";
 import { isSystemIncident } from "./incident-helpers";
 import { parsePriorities } from "./priority-filter";
+import { livePeopleByTicket } from "./live-designation";
 import { nameKey, pickHandlers, staffByNameOf, type Handlers, type TrailEntry } from "./incident-handlers";
 import { firstChoiceToStore } from "./original-choice";
 import { VENDOR_GATE_FROM } from "./troubleshooting";
@@ -141,6 +142,37 @@ async function handlersOf(dataSource: DataSource, entities: ImsEntityBundle, inc
   for (const e of entries) (byIncident.get(e.incidentId) ?? byIncident.set(e.incidentId, []).get(e.incidentId)!).push({ author: e.author, timestamp: e.timestamp });
   for (const id of incidentIds) out.set(id, pickHandlers(byIncident.get(id) ?? [], staffByName));
   return out;
+}
+
+/** The designations of some people as the database has them today: by ticket number (the requestor, the affected person) or by the name an audit entry carries (found among the IMS people first, then by their ticket number). Two small reads for the whole answer, never one per person. A person who is not found has no designation here, and the one stored at sign-in stays. */
+interface LiveDesignations {
+  ofTicket(ticketNo: string | null | undefined): string | null | undefined;
+  ofName(name: string | null | undefined): string | null;
+}
+async function liveDesignations(dataSource: DataSource, entities: ImsEntityBundle, tickets: readonly (string | null | undefined)[], names: readonly (string | null | undefined)[], directory?: EmployeeDirectoryPort): Promise<LiveDesignations> {
+  const none: LiveDesignations = { ofTicket: () => undefined, ofName: () => null };
+  if (!directory) return none;
+  const nameList = [...new Set(names.map((n) => String(n ?? "").trim()).filter(Boolean))];
+  const ticketOfName = new Map<string, string>();
+  if (nameList.length > 0) {
+    const people = await dataSource.getRepository(entities.User).createQueryBuilder("person").select(["person.name", "person.ticketNo"]).where("person.name IN (:...nameList)", { nameList }).getMany();
+    for (const p of people) ticketOfName.set(nameKey(p.name), String(p.ticketNo));
+  }
+  const found = await livePeopleByTicket([...tickets, ...ticketOfName.values()], directory);
+  return {
+    ofTicket: (t) => (t && found.has(String(t)) ? found.get(String(t))!.designation : undefined),
+    ofName: (n) => {
+      const t = ticketOfName.get(nameKey(n));
+      return t && found.has(t) ? found.get(t)!.designation : null;
+    },
+  };
+}
+
+/** The person with today's designation, or as he was when nothing newer is known. */
+function withLiveDesignation<T extends { ticketNo?: string | null; designation?: string | null }>(person: T | null | undefined, live: LiveDesignations): T | null | undefined {
+  if (!person) return person;
+  const now = live.ofTicket(person.ticketNo);
+  return now === undefined ? person : { ...person, designation: now };
 }
 
 export function createIncidentRepository(deps: RepoDeps) {
@@ -342,7 +374,23 @@ export function createIncidentRepository(deps: RepoDeps) {
         : [];
 
     const handlers = await handlersOf(dataSource, entities, paginatedIds, deps.getDirectory());
-    const withHandlers = paginatedIncidents.map((row) => ({ ...row, receivedBy: handlers.get(row.id)?.receivedBy ?? null, lastCommentBy: handlers.get(row.id)?.lastCommentBy ?? null }));
+    // every name on the page gets the designation the database has TODAY (lib/live-designation.ts), in one more read for the whole page
+    const live = await liveDesignations(
+      dataSource,
+      entities,
+      paginatedIncidents.flatMap((row) => [row.requestor?.ticketNo, row.affectedUser?.ticketNo]),
+      paginatedIds.flatMap((id) => [handlers.get(id)?.receivedBy, handlers.get(id)?.lastCommentBy]),
+      deps.getDirectory(),
+    );
+    const withHandlers = paginatedIncidents.map((row) => ({
+      ...row,
+      requestor: withLiveDesignation(row.requestor, live),
+      affectedUser: withLiveDesignation(row.affectedUser, live),
+      receivedBy: handlers.get(row.id)?.receivedBy ?? null,
+      lastCommentBy: handlers.get(row.id)?.lastCommentBy ?? null,
+      receivedByDesignation: live.ofName(handlers.get(row.id)?.receivedBy),
+      lastCommentByDesignation: live.ofName(handlers.get(row.id)?.lastCommentBy),
+    }));
 
     return {
       incidents: withHandlers,
@@ -436,6 +484,20 @@ export function createIncidentRepository(deps: RepoDeps) {
         }),
       ) ?? null
     );
+  }
+
+  /** An incident loaded for the incident page (or just saved), with today's designation on the requestor, the affected person and every author of the thread (lib/live-designation.ts). Plain data for the answer; not for updating. */
+  async function withDesignations<T extends { requestor?: IncidentRow["requestor"]; affectedUser?: IncidentRow["affectedUser"]; auditTrail?: AuditEntryRow[] } | null>(incident: T): Promise<T> {
+    if (!incident) return incident;
+    const { dataSource, entities } = await deps.getDb();
+    const trail = incident.auditTrail ?? [];
+    const live = await liveDesignations(dataSource, entities, [incident.requestor?.ticketNo, incident.affectedUser?.ticketNo], trail.map((e) => e.author), deps.getDirectory());
+    return {
+      ...incident,
+      requestor: withLiveDesignation(incident.requestor, live),
+      affectedUser: withLiveDesignation(incident.affectedUser, live),
+      auditTrail: trail.map((e) => ({ ...e, authorDesignation: live.ofName(e.author) })),
+    } as T;
   }
 
   async function getIncidentById(incidentId: string): Promise<IncidentRow | null> {
@@ -726,6 +788,7 @@ export function createIncidentRepository(deps: RepoDeps) {
     createIncident,
     findRecentDuplicate,
     getIncidentById,
+    withDesignations,
     updateIncident,
     editAuditComment,
     getAllIncidentTypes,
@@ -747,6 +810,7 @@ export const {
   createIncident,
   findRecentDuplicate,
   getIncidentById,
+  withDesignations,
   updateIncident,
   editAuditComment,
   getAllIncidentTypes,

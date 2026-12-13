@@ -26,9 +26,11 @@ export interface StepGalleryProps {
   gridClass?: string;
   /** Extra classes for one card (to place it in the grid). */
   cardClassName?: (step: GuideStep) => string | undefined;
+  /** Something tall above the steps that must SCROLL WITH them (a list of names), so a short window never leaves the pictures only a thin strip. */
+  lead?: React.ReactNode;
 }
 
-export function StepGallery({ steps, natural = true, gridClass = "grid-cols-1", cardClassName }: StepGalleryProps) {
+export function StepGallery({ steps, natural = true, gridClass = "grid-cols-1", cardClassName, lead }: StepGalleryProps) {
   const series = usePictureSeries(steps);
   const step = series.item;
 
@@ -42,6 +44,7 @@ export function StepGallery({ steps, natural = true, gridClass = "grid-cols-1", 
 
   return (
     <div className="thin-scroll min-h-0 flex-1 overflow-y-auto pr-1 [overflow-anchor:none]">
+      {lead && <div className="mb-3.5">{lead}</div>}
       <div className={cn("grid items-start gap-4 pb-1", gridClass)}>
         {steps.map((item, i) => (
           <StepCard key={item.step} item={item} natural={natural} onOpen={() => series.openAt(i)} className={cardClassName?.(item)} />

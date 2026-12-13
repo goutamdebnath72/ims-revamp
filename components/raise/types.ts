@@ -140,10 +140,16 @@ export interface CctvDraftSnapshot {
   switchPower?: "" | "cut" | "on" | "unknown";
 }
 
-/** The answer of the SRM Portal check (lib/srm-triage.ts), kept with the draft. */
-export interface SrmDraftSnapshot {
+/** The answer of the SRM Portal or EPMS Password check (lib/need-check.ts), kept with the draft. Only one of the two types is chosen at a time. */
+export interface NeedDraftSnapshot {
   need: "" | "password" | "other";
 }
+
+/** The answers of the SAP GUI Installation check (lib/sap-gui.ts), kept with the draft. */
+export type SapGuiDraftSnapshot = import("@/lib/sap-gui").SapGuiAnswers;
+
+/** What the one "check before raising" slot of the form keeps: the SRM Portal / EPMS answer, or the SAP GUI Installation answers. Only one of the types is chosen at a time. */
+export type CheckDraftSnapshot = NeedDraftSnapshot | SapGuiDraftSnapshot;
 
 export interface RaiseDraftSnapshot {
   raiseFor: "self" | "other";
@@ -157,6 +163,6 @@ export interface RaiseDraftSnapshot {
   connectivity?: ConnectivityDraftSnapshot | null;
   biometric?: BiometricDraftSnapshot | null;
   cctv?: CctvDraftSnapshot | null;
-  srm?: SrmDraftSnapshot | null;
+  needCheck?: CheckDraftSnapshot | null;
   lastAnchor?: string | null;
 }

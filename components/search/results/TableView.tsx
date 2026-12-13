@@ -17,6 +17,7 @@ import { useLoading } from "@/context/LoadingContext";
 import { incidentDepartment } from "@/lib/incident-department";
 import { useOpenIncident, when, placeLabel } from "./shared";
 import { useRowPeek } from "./useRowPeek";
+import { PersonName } from "@/components/incident/PersonName";
 
 /** The columns of the table with their proportions (rem is only a ratio here: the table is as wide as its box and shares the width in these proportions). */
 const COLS = [
@@ -69,7 +70,7 @@ export function TableView({ rows }: { rows: IncidentDTO[] }) {
                     {i.jobTitle && <span className="block truncate text-xs text-ink-soft">{i.jobTitle}</span>}
                   </td>
                   <td className="px-4 py-3.5 align-middle">
-                    <span className="block truncate text-sm font-semibold text-ink">{i.requestor?.name || "—"}</span>
+                    <span className="block truncate text-sm font-semibold text-ink">{i.requestor?.name ? <PersonName name={i.requestor.name} designation={i.requestor.designation} /> : "—"}</span>
                     <OnBehalfTag incident={i} className="mt-1" />
                     <SpAdminTag incident={i} className="mt-1" />
                   </td>
@@ -121,15 +122,15 @@ export function TableView({ rows }: { rows: IncidentDTO[] }) {
                 <OnBehalfTag incident={i} className="mt-2" />
                 <SpAdminTag incident={i} className="mt-2" />
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-t border-line pt-3 text-xs text-ink-soft">
-                  <span className="min-w-0 truncate font-semibold text-ink">{i.requestor?.name || "—"}</span>
+                  <span className="min-w-0 truncate font-semibold text-ink">{i.requestor?.name ? <PersonName name={i.requestor.name} designation={i.requestor.designation} /> : "—"}</span>
                   <PriorityMark priority={i.priority} className="text-xs" />
                   {i.location && <span className="flex min-w-0 items-center gap-1"><MapPin className="size-3.5 shrink-0" aria-hidden /><span className="truncate">{placeLabel(i.location)}</span></span>}
                 </div>
                 {(incidentDepartment(i) || i.receivedBy || i.lastCommentBy) && (
                   <dl className="mt-2 grid gap-x-4 gap-y-0.5 text-xs text-ink-soft">
                     {incidentDepartment(i) && <div className="flex gap-1.5"><dt className="shrink-0 font-semibold">Department</dt><dd className="min-w-0 truncate text-ink">{incidentDepartment(i)}</dd></div>}
-                    {i.receivedBy && <div className="flex gap-1.5"><dt className="shrink-0 font-semibold">Call received by</dt><dd className="min-w-0 truncate text-ink">{i.receivedBy}</dd></div>}
-                    {i.lastCommentBy && <div className="flex gap-1.5"><dt className="shrink-0 font-semibold">Last comment by</dt><dd className="min-w-0 truncate text-ink">{i.lastCommentBy}</dd></div>}
+                    {i.receivedBy && <div className="flex gap-1.5"><dt className="shrink-0 font-semibold">Call received by</dt><dd className="min-w-0 truncate text-ink"><PersonName name={i.receivedBy} designation={i.receivedByDesignation} /></dd></div>}
+                    {i.lastCommentBy && <div className="flex gap-1.5"><dt className="shrink-0 font-semibold">Last comment by</dt><dd className="min-w-0 truncate text-ink"><PersonName name={i.lastCommentBy} designation={i.lastCommentByDesignation} /></dd></div>}
                   </dl>
                 )}
               </article>

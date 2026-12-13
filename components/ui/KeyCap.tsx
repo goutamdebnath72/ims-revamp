@@ -2,6 +2,7 @@
 //
 // Keyboard keys drawn as keys, for instructions like "press Windows + R".
 // Many DSP users do not know which key is "the Windows key", so it is shown as what is printed on it: the four-square picture, with no word.
+// Every key is centred on the line (align-middle), so the picture key and the text keys always sit at the SAME level.
 // Use <WindowsKey /> for that key and <KeyCap>Pause / Break</KeyCap> for any other key (its name as text). Both come in two sizes so every instruction in the app looks the same.
 
 import * as React from "react";
@@ -10,7 +11,7 @@ import { cn } from "dsp-shared/cn";
 type KeySize = "sm" | "md";
 
 const BASE =
-  "inline-flex shrink-0 items-center justify-center border border-b-[0.1875rem] shadow-sm select-none";
+  "inline-flex shrink-0 items-center justify-center align-middle border border-b-[0.1875rem] shadow-sm select-none";
 
 const SIZES: Record<KeySize, string> = {
   sm: "h-6 min-w-[1.75rem] rounded-md px-1.5 text-[0.6875rem]",

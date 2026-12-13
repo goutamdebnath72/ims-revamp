@@ -58,6 +58,18 @@
   --color-primary-900: #0c4a6e;
   --color-primary-950: #082f49;
 
+  /* THE ACCENT: one calm burnt orange for things the person must NOT miss and must act on (a download button, the number to ring). It is deliberately less bright than Tailwind's orange. Used only through components/ui/accent.ts, so every such thing has the same colour. */
+  --color-accent-50: #fff6ee;
+  --color-accent-100: #fde9d6;
+  --color-accent-200: #f9d0aa;
+  --color-accent-300: #efae74;
+  --color-accent-400: #df8a42;
+  --color-accent-500: #c96f1f;
+  --color-accent-600: #b45d15;
+  --color-accent-700: #944a10;
+  --color-accent-800: #773c10;
+  --color-accent-900: #5f320f;
+
   --color-neutral-50: #f8fafc;
   --color-neutral-100: #f1f5f9;
   --color-neutral-200: #e2e8f0;

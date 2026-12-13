@@ -16,6 +16,7 @@ import { useLoading } from "@/context/LoadingContext";
 import { groupByDay } from "@/lib/results-view";
 import { incidentDepartment } from "@/lib/incident-department";
 import { useOpenIncident, when, placeLabel } from "./shared";
+import { PersonName } from "@/components/incident/PersonName";
 
 export function TimelineView({ rows }: { rows: IncidentDTO[] }) {
   const open = useOpenIncident();
@@ -60,7 +61,7 @@ export function TimelineView({ rows }: { rows: IncidentDTO[] }) {
                       <SpAdminTag incident={i} className="mt-2" />
                       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-line pt-3 text-xs text-ink-soft">
                         <PriorityMark priority={i.priority} className="text-xs" />
-                        <span className="flex min-w-0 items-center gap-1.5"><User className="size-3.5 shrink-0" aria-hidden /><span className="truncate font-semibold text-ink">{i.requestor?.name || "—"}</span>{incidentDepartment(i) && <span className="hidden truncate @xl:inline">· {incidentDepartment(i)}</span>}</span>
+                        <span className="flex min-w-0 items-center gap-1.5"><User className="size-3.5 shrink-0" aria-hidden /><span className="truncate font-semibold text-ink">{i.requestor?.name ? <PersonName name={i.requestor.name} designation={i.requestor.designation} /> : "—"}</span>{incidentDepartment(i) && <span className="hidden truncate @xl:inline">· {incidentDepartment(i)}</span>}</span>
                         {i.location && <span className="flex min-w-0 items-center gap-1.5"><MapPin className="size-3.5 shrink-0" aria-hidden /><span className="truncate">{placeLabel(i.location)}</span></span>}
                         <span className="font-medium tabular-nums @2xl:hidden">{at.toFormat("h:mm a")}</span>
                       </div>

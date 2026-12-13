@@ -1,0 +1,173 @@
+{
+ "_about": "THE ONE PLACE where the red marks of the SAP GUI pictures are. Each mark is the FRAME around one element (a button, a menu line, a name), in the picture's own pixels: it is centred on the element with the same small gap on every side (3 px for buttons, 9 px for icons, 4-5 px for words). Read by scripts/sap-gui-guides/build.mjs (the PDF guides) and by lib/guide-marks.ts (the pop-ups in the raise page), so a mark is corrected once and is right in both.",
+ "pictures": {
+  "g730-003-007": {"w": 1022, "h": 575, "marks": [
+    {"x": 88, "y": 128, "w": 234, "h": 26, "pointer": true}
+  ]},
+  "g730-003-008": {"w": 771, "h": 531, "marks": [
+    {"x": 218, "y": 336, "w": 148, "h": 26, "pointer": true},
+    {"x": 428, "y": 399, "w": 93, "h": 27, "pointer": true}
+  ]},
+  "g730-004-009": {"w": 1022, "h": 575, "marks": [
+
+  ]},
+  "g730-004-010": {"w": 1047, "h": 589, "marks": [
+    {"x": 634, "y": 435, "w": 62, "h": 23, "pointer": true}
+  ]},
+  "g730-005-011": {"w": 1058, "h": 595, "marks": [
+    {"x": 292, "y": 254, "w": 216, "h": 23, "pointer": true},
+    {"x": 642, "y": 439, "w": 65, "h": 23, "pointer": true}
+  ]},
+  "g730-005-012": {"w": 1066, "h": 599, "marks": [
+    {"x": 648, "y": 442, "w": 61, "h": 23, "pointer": true}
+  ]},
+  "g730-005-013": {"w": 1062, "h": 597, "marks": [
+
+  ]},
+  "g730-006-014": {"w": 1058, "h": 595, "marks": [
+    {"x": 640, "y": 437, "w": 65, "h": 24, "pointer": true}
+  ]},
+  "g730-006-015": {"w": 1066, "h": 599, "marks": [
+    {"x": 88, "y": 303, "w": 229, "h": 28, "pointer": false}
+  ]},
+  "g730-006-016": {"w": 849, "h": 607, "marks": [
+    {"x": 52, "y": 21, "w": 29, "h": 29, "pointer": true}
+  ]},
+  "g730-007-017": {"w": 814, "h": 622, "marks": [
+    {"x": 58, "y": 186, "w": 172, "h": 23, "pointer": true}
+  ]},
+  "g730-007-018": {"w": 884, "h": 623, "marks": [
+    {"x": 247, "y": 114, "w": 272, "h": 30, "pointer": true},
+    {"x": 55, "y": 193, "w": 117, "h": 17, "pointer": true}
+  ]},
+  "g730-007-019": {"w": 912, "h": 435, "marks": [
+    {"x": 231, "y": 34, "w": 155, "h": 30, "pointer": true}
+  ]},
+  "g750-001-000": {"w": 498, "h": 347, "marks": [
+    {"x": 286, "y": 116, "w": 180, "h": 17, "pointer": true}
+  ]},
+  "g750-001-001": {"w": 821, "h": 329, "marks": [
+    {"x": 245, "y": 120, "w": 170, "h": 20, "pointer": false},
+    {"x": 245, "y": 141, "w": 170, "h": 20, "pointer": false}
+  ]},
+  "g750-002-002": {"w": 400, "h": 303, "marks": [
+    {"x": 92, "y": 210, "w": 75, "h": 19, "pointer": true}
+  ]},
+  "g750-002-003": {"w": 400, "h": 307, "marks": [
+    {"x": 289, "y": 283, "w": 54, "h": 19, "pointer": true}
+  ]},
+  "g750-003-004": {"w": 1021, "h": 699, "marks": [
+    {"x": 95, "y": 402, "w": 345, "h": 32, "pointer": true},
+    {"x": 743, "y": 651, "w": 127, "h": 43, "pointer": true}
+  ]},
+  "g750-003-005": {"w": 449, "h": 345, "marks": [
+    {"x": 316, "y": 309, "w": 65, "h": 21, "pointer": true}
+  ]},
+  "g750-004-006": {"w": 400, "h": 309, "marks": [
+
+  ]},
+  "g750-004-007": {"w": 400, "h": 309, "marks": [
+    {"x": 289, "y": 282, "w": 54, "h": 21, "pointer": true}
+  ]},
+  "g750-004-008": {"w": 821, "h": 329, "marks": [
+    {"x": 245, "y": 141, "w": 170, "h": 20, "pointer": false}
+  ]},
+  "g750-005-009": {"w": 822, "h": 418, "marks": [
+
+  ]},
+  "g750-005-010": {"w": 448, "h": 337, "marks": [
+    {"x": 324, "y": 309, "w": 58, "h": 22, "pointer": true}
+  ]},
+  "g750-005-011": {"w": 400, "h": 309, "marks": [
+    {"x": 289, "y": 281, "w": 54, "h": 21, "pointer": true}
+  ]},
+  "g750-005-012": {"w": 70, "h": 66, "marks": [
+
+  ]},
+  "g750-007-014": {"w": 537, "h": 262, "marks": [
+    {"x": 5, "y": 5, "w": 35, "h": 31, "pointer": true}
+  ]},
+  "g750-007-015": {"w": 532, "h": 243, "marks": [
+    {"x": 39, "y": 181, "w": 61, "h": 22, "pointer": true}
+  ]},
+  "g750-008-016": {"w": 565, "h": 276, "marks": [
+    {"x": 62, "y": 170, "w": 50, "h": 18, "pointer": true},
+    {"x": 62, "y": 189, "w": 118, "h": 20, "pointer": true},
+    {"x": 246, "y": 107, "w": 249, "h": 26, "pointer": true}
+  ]},
+  "g750-008-017": {"w": 508, "h": 368, "marks": [
+    {"x": 220, "y": 54, "w": 146, "h": 29, "pointer": true},
+    {"x": 18, "y": 322, "w": 86, "h": 27, "pointer": true},
+    {"x": 107, "y": 322, "w": 85, "h": 27, "pointer": true}
+  ]},
+  "g770-001-000": {"w": 597, "h": 238, "marks": [
+    {"x": 155, "y": 196, "w": 84, "h": 30, "pointer": true}
+  ]},
+  "g770-001-001": {"w": 400, "h": 303, "marks": [
+    {"x": 92, "y": 210, "w": 75, "h": 19, "pointer": true}
+  ]},
+  "g770-002-002": {"w": 500, "h": 387, "marks": [
+    {"x": 363, "y": 354, "w": 65, "h": 23, "pointer": true}
+  ]},
+  "g770-002-003": {"w": 500, "h": 385, "marks": [
+    {"x": 365, "y": 357, "w": 64, "h": 23, "pointer": true},
+    {"x": 30, "y": 172, "w": 218, "h": 20, "pointer": true}
+  ]},
+  "g770-003-004": {"w": 781, "h": 603, "marks": [
+    {"x": 567, "y": 559, "w": 99, "h": 33, "pointer": true}
+  ]},
+  "g770-003-005": {"w": 715, "h": 566, "marks": [
+
+  ]},
+  "g770-004-006": {"w": 400, "h": 309, "marks": [
+    {"x": 289, "y": 282, "w": 54, "h": 21, "pointer": true}
+  ]},
+  "g770-005-010": {"w": 537, "h": 262, "marks": [
+    {"x": 5, "y": 5, "w": 35, "h": 31, "pointer": true}
+  ]},
+  "g770-006-011": {"w": 532, "h": 243, "marks": [
+    {"x": 39, "y": 181, "w": 61, "h": 22, "pointer": true}
+  ]},
+  "g770-006-012": {"w": 565, "h": 276, "marks": [
+    {"x": 62, "y": 170, "w": 50, "h": 18, "pointer": true},
+    {"x": 62, "y": 189, "w": 118, "h": 20, "pointer": true},
+    {"x": 246, "y": 107, "w": 249, "h": 26, "pointer": true}
+  ]},
+  "g770-006-013": {"w": 508, "h": 368, "marks": [
+    {"x": 220, "y": 54, "w": 146, "h": 29, "pointer": true},
+    {"x": 18, "y": 322, "w": 86, "h": 27, "pointer": true},
+    {"x": 107, "y": 322, "w": 85, "h": 27, "pointer": true}
+  ]},
+  "own-programs-730-a": {"w": 763, "h": 80, "marks": [
+    {"x": 2, "y": 22, "w": 757, "h": 39, "pointer": false}
+  ]},
+  "own-programs-730-b": {"w": 855, "h": 62, "marks": [
+    {"x": 2, "y": 17, "w": 849, "h": 40, "pointer": false}
+  ]},
+  "own-programs-750": {"w": 635, "h": 190, "marks": [
+    {"x": 2, "y": 151, "w": 630, "h": 20, "pointer": false}
+  ]},
+  "own-prereq-730": {"w": 763, "h": 160, "marks": [
+    {"x": 2, "y": 28, "w": 757, "h": 20, "pointer": false},
+    {"x": 2, "y": 123, "w": 757, "h": 20, "pointer": false}
+  ]},
+  "own-sap-folder": {"w": 661, "h": 412, "base": "dark", "marks": [
+    {"x": 14, "y": 357, "w": 620, "h": 27, "pointer": true},
+    {"x": 326, "y": 15, "w": 126, "h": 20, "pointer": false}
+  ]},
+  "own-logon-icon": {"w": 368, "h": 392, "base": "dark", "marks": [
+    {"x": 18, "y": 58, "w": 270, "h": 257, "pointer": true}
+  ]},
+  "own-logon-list": {"w": 590, "h": 589, "marks": [
+    {"x": 11, "y": 175, "w": 197, "h": 26, "pointer": true},
+    {"x": 216, "y": 148, "w": 358, "h": 80, "pointer": false}
+  ]},
+  "own-logon-ecc": {"w": 445, "h": 260, "marks": [
+    {"x": 16, "y": 169, "w": 427, "h": 20, "pointer": true}
+  ]},
+  "own-csap-folder": {"w": 997, "h": 120, "marks": [
+    {"x": 301, "y": 6, "w": 27, "h": 19, "pointer": false},
+    {"x": 342, "y": 63, "w": 85, "h": 22, "pointer": false}
+  ]}
+ }
+}

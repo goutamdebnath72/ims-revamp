@@ -8,6 +8,7 @@ import { Button } from "@/components/ui";
 import { cn } from "dsp-shared/cn";
 import { ADMIN_CLOSE_AFTER_DAYS, adminMayCloseFrom } from "@/lib/closing-rules";
 import type { IncidentDTO } from "@/lib/types";
+import { nameWithDesignation } from "@/lib/designation";
 
 const date = (ms: number) => new Date(ms).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
@@ -16,7 +17,7 @@ export function AdminCloseCard({ incident, onClose }: { incident: IncidentDTO; o
   const now = Date.now();
   const open = from === null || now >= from;
   const daysLeft = from === null ? 0 : Math.max(1, Math.ceil((from - now) / 86_400_000));
-  const who = incident.requestor?.name ?? "The person who raised it";
+  const who = incident.requestor?.name ? nameWithDesignation(incident.requestor.name, incident.requestor.designation) : "The person who raised it";
   return (
     <section aria-label="Closing the incident" className={cn("glass rounded-3xl p-5 sm:p-6", open ? "ring-1 ring-emerald-500/30" : "")}>
       <h2 className="mb-3 flex items-center gap-3 font-heading text-lg font-bold text-ink">

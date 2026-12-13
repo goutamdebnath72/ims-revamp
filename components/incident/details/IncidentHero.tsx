@@ -12,6 +12,7 @@ import { PriorityMark } from "../PriorityMark";
 import { StatusBadge } from "../StatusBadge";
 import { LifecycleBar } from "./LifecycleBar";
 import { when } from "@/components/search/results/shared";
+import { PersonName } from "@/components/incident/PersonName";
 
 export function IncidentHero({ incident, onBack }: { incident: IncidentDTO; onBack: () => void }) {
   const { showNotification } = React.useContext(NotificationContext);
@@ -34,7 +35,7 @@ export function IncidentHero({ incident, onBack }: { incident: IncidentDTO; onBa
                 #{incident.id}<Copy className="size-3.5" aria-hidden /><span className="sr-only">Copy incident number</span>
               </button>
             </Tooltip>
-            <span>Raised by <strong className="font-semibold text-ink">{incident.requestor?.name ?? "—"}</strong></span>
+            <span>Raised by <strong className="font-semibold text-ink">{incident.requestor?.name ? <PersonName name={incident.requestor.name} designation={incident.requestor.designation} /> : "—"}</strong></span>
             <span aria-hidden>·</span>
             <time dateTime={at.toISO() ?? undefined}>{at.toFormat("dd MMM yyyy, h:mm a")}</time>
           </div>

@@ -12,6 +12,7 @@ import { PriorityMark, StatusBadge } from "@/components/incident";
 import { jsonFetcher } from "@/lib/fetcher";
 import { INCIDENT_STATUS, TEAMS } from "@/lib/constants";
 import type { IncidentListResponse } from "@/lib/types";
+import { PersonName } from "@/components/incident/PersonName";
 
 const KEY = `/api/incidents?${new URLSearchParams({ category: "general", assignedTeam: TEAMS.SP_ADMIN, status: INCIDENT_STATUS.PROCESSED, limit: "20" })}`;
 
@@ -38,7 +39,7 @@ export default function ReferredToMeCard() {
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-bold text-ink">{i.incidentType?.name || "Incident"}</p>
                 <p className="truncate text-xs text-ink/75">
-                  <span className="font-mono font-semibold text-primary-700 dark:text-primary-300">#{i.id}</span> · Reported by {i.requestor?.name || "Unknown"}
+                  <span className="font-mono font-semibold text-primary-700 dark:text-primary-300">#{i.id}</span> · Reported by {i.requestor?.name ? <PersonName name={i.requestor.name} designation={i.requestor.designation} /> : "Unknown"}
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-3">

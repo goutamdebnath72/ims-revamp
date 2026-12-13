@@ -10,11 +10,11 @@
 //     1. PC Start (that PC): Windows starts properly and the desktop appears.
 //     2. PC Services Checked: Does Not Open: SAP | Opens: www.dsp.com
 //     RESULT: ...
-//     === Guided Biometric Self-Check (Sequential Log) ===  /  === CCTV Self-Check (Sequential Log) ===  /  === SRM Portal Check (Sequential Log) ===      (the same shape)
+//     === Guided Biometric Self-Check (Sequential Log) ===  /  === CCTV Self-Check (Sequential Log) ===  /  === SRM Portal Check (Sequential Log) ===  /  === EPMS Password Check (Sequential Log) ===  /  === SAP GUI Installation Check (Sequential Log) ===      (the same shape)
 // This file splits that text back into: the person's words, the SAP account line, and each self-check with its numbered steps, its notes and its RESULT. Nothing is stored twice and nothing in the database changes, so every incident, old or new, reads the same way.
 // Only the four headers above are recognised (so a line of the person's own that merely looks like a header is not taken for a log unless it is one of these). An incident without a self-check gives just the words.
 
-export type CheckKind = "connectivity" | "biometric" | "cctv" | "srm";
+export type CheckKind = "connectivity" | "biometric" | "cctv" | "srm" | "epms" | "sapgui";
 
 export interface JourneyStep {
   /** The step's number in the log (1, 2, ...). */
@@ -53,6 +53,8 @@ const HEADERS: { match: RegExp; kind: CheckKind; title: string }[] = [
   { match: /^===\s*Guided Biometric Self-Check\b.*===\s*$/i, kind: "biometric", title: "Biometric check" },
   { match: /^===\s*CCTV Self-Check\b.*===\s*$/i, kind: "cctv", title: "CCTV camera check" },
   { match: /^===\s*SRM Portal Check\b.*===\s*$/i, kind: "srm", title: "SRM Portal check" },
+  { match: /^===\s*EPMS Password Check\b.*===\s*$/i, kind: "epms", title: "EPMS password check" },
+  { match: /^===\s*SAP GUI Installation Check\b.*===\s*$/i, kind: "sapgui", title: "SAP GUI installation check" },
 ];
 const headerOf = (line: string) => HEADERS.find((h) => h.match.test(line.trim()));
 

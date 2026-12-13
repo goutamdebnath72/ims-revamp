@@ -11,7 +11,7 @@
 // Everything is read back from the incident's description by lib/raise-journey.ts; nothing extra is stored. An incident raised before the self-checks existed simply has steps 1, 4 (and 5).
 // The card opens by default for the people who work on the incident, and is closed (one line of summary) for the person who raised it, who knows the story; either can toggle it.
 import * as React from "react";
-import { Cctv, ChevronDown, FilePlus2, Fingerprint, Flag, Images, KeyRound, MessageSquareText, MonitorCheck, Route, UserRoundCheck } from "lucide-react";
+import { Cctv, ChevronDown, FilePlus2, Fingerprint, Flag, Images, KeyRound, MessageSquareText, MonitorCheck, MonitorCog, Route, UserRoundCheck } from "lucide-react";
 import { cn } from "dsp-shared/cn";
 import { Button } from "@/components/ui";
 import { when } from "@/components/search/results/shared";
@@ -32,7 +32,7 @@ const MARK = {
 } as const;
 type Mark = keyof typeof MARK;
 
-const CHECK_ICON: Record<CheckKind, React.ReactNode> = { connectivity: <MonitorCheck />, biometric: <Fingerprint />, cctv: <Cctv />, srm: <KeyRound /> };
+const CHECK_ICON: Record<CheckKind, React.ReactNode> = { connectivity: <MonitorCheck />, biometric: <Fingerprint />, cctv: <Cctv />, srm: <KeyRound />, epms: <KeyRound />, sapgui: <MonitorCog /> };
 
 function Node({ icon, tone, title, last, children }: { icon: React.ReactNode; tone: Mark; title: string; last?: boolean; children: React.ReactNode }) {
   return (

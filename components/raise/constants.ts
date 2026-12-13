@@ -82,8 +82,10 @@ export function isCctvIncidentType(typeName?: string | null): boolean {
   return String(typeName ?? "").toLowerCase().includes("cctv");
 }
 
-/** The SRM Portal type: its check is lib/srm-triage.ts (a password change needs no incident). Defined there; re-exported for the form. */
+/** The SRM Portal and EPMS Password types: their checks are lib/srm-triage.ts and lib/epms-triage.ts (a password change needs no incident). Defined there; re-exported for the form. */
 export { isSrmIncidentType } from "@/lib/srm-triage";
+export { isEpmsIncidentType } from "@/lib/epms-triage";
+export { isSapGuiInstallIncidentType } from "@/lib/sap-gui";
 
 export function validateRaiseField(
   name: string,
