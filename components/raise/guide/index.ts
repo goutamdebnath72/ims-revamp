@@ -3,6 +3,7 @@ export { ChromeHistoryGuideModal } from "./ChromeHistoryGuideModal";
 export { ChromeUninstallGuideModal } from "./ChromeUninstallGuideModal";
 export { InstalledProgramsGuideModal, OPEN_PROGRAMS_LIST_STEP, PROGRAMS_LIST_COPY_BOX, type ProgramToRemove } from "./InstalledProgramsGuideModal";
 export { SapProgramsGuideModal } from "./SapProgramsGuideModal";
+export { SapLogonSettingsGuideModal } from "./SapLogonSettingsGuideModal";
 export { AppInstalledGuideModal } from "./AppInstalledGuideModal";
 export { SapProgramList } from "./SapProgramList";
 export { CopyChip } from "./CopyChip";

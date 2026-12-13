@@ -4,6 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { guideMarks, guidePicture } from "./guide-marks";
+import { SAP_SECURITY_SETTINGS_PICTURES } from "./sap-gui";
 import data from "./guide-marks.json" with { type: "json" };
 
 const PICTURES = data.pictures as Record<string, { w: number; h: number; marks: { x: number; y: number; w: number; h: number }[] }>;
@@ -29,7 +30,7 @@ test("the pop-ups read the same marks as the PDFs", () => {
 });
 
 test("the pictures the pop-ups show (public/images/sap-gui-guide) are the very files the PDFs use", () => {
-  for (const key of Object.keys(PICTURES).filter((k) => k.startsWith("own-"))) {
+  for (const key of [...Object.keys(PICTURES).filter((k) => k.startsWith("own-")), ...Object.values(SAP_SECURITY_SETTINGS_PICTURES).flat()]) {
     const pdf = readFileSync(new URL(`../scripts/sap-gui-guides/images/${key}.jpg`, import.meta.url));
     const popup = readFileSync(new URL(`../public/images/sap-gui-guide/${key}.jpg`, import.meta.url));
     assert.ok(pdf.equals(popup), `${key}.jpg is the same in the PDF folder and in public/`);

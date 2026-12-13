@@ -9,7 +9,7 @@
 import { MousePointerClick } from "lucide-react";
 import { Alert } from "@/components/ui";
 import { guideImage } from "@/lib/guide-marks";
-import { SAP_GUI_VERSIONS, SAP_LOGON_INI_FOLDER, SAP_LOGON_OPTIONS, SAP_LOGON_SHORTCUT, SAP_LOGON_TAB, type SapGuiVersion } from "@/lib/sap-gui";
+import { SAP_ERROR88_NETWORK, SAP_GUI_VERSIONS, SAP_LANDSCAPE_SILENT, SAP_LOGON_EXE_64BIT, SAP_LOGON_EXE_SILENT, SAP_LOGON_INI_FOLDER, SAP_LOGON_OPTIONS, SAP_LOGON_SHORTCUT, SAP_LOGON_TAB, type SapGuiVersion } from "@/lib/sap-gui";
 import { StepGuideModal } from "./StepGuideModal";
 import type { GuideStep } from "./types";
 import { ENLARGE_HINT } from "./hints";
@@ -72,10 +72,14 @@ const STEP_INI: GuideStep = {
   imageAlt: "The folder C:\\sap with the files saplogon.ini and SapLogonTree.xml; the folder name and saplogon.ini are marked",
   caption: (
     <>
-      Download <strong>saplogon.exe</strong> (from the page below the question) and double-click it. It puts the file <strong>saplogon.ini</strong> in the folder <span className={NAME}>{SAP_LOGON_INI_FOLDER}</span> on drive C: (the folder is made if it is not there). Open <strong>{SAP_LOGON_SHORTCUT}</strong> again: the 4 options are there. The file <strong>SapLogonTree.xml</strong> appears by itself.
+      Download <strong>saplogon.exe</strong> (from the page below the question) and double-click it. It puts the file <strong>saplogon.ini</strong> in the folder <span className={NAME}>{SAP_LOGON_INI_FOLDER}</span> on drive C: (the folder is made if it is not there). {SAP_LOGON_EXE_SILENT} <strong>{SAP_LOGON_EXE_64BIT}</strong> Open <strong>{SAP_LOGON_SHORTCUT}</strong> again: the 4 options are there. The file <strong>SapLogonTree.xml</strong> appears by itself.
     </>
   ),
 };
+
+const SAP_ERROR88_NETWORK_HINT = (
+  <>If ECC Production shows <strong>Logon balancing error 88</strong>: {SAP_ERROR88_NETWORK} The page below tells what to do next.</>
+);
 
 export function SapLogonCheckGuideModal({ open, onOpenChange, version }: { open: boolean; onOpenChange: (open: boolean) => void; version: SapGuiVersion }) {
   const steps = version === "730" ? [...STEPS, STEP_INI] : STEPS;
@@ -90,9 +94,9 @@ export function SapLogonCheckGuideModal({ open, onOpenChange, version }: { open:
       introScrolls
       intro={
         version === "730" ? (
-          <Alert tone="info">If the 4 options are missing or the list is empty, the last step shows how to bring them back with saplogon.exe.</Alert>
+          <Alert tone="info">If the 4 options are missing or the list is empty, the last step shows how to bring them back with saplogon.exe. {SAP_ERROR88_NETWORK_HINT}</Alert>
         ) : (
-          <Alert tone="info">If the 4 options are missing or the list is empty, run <strong>SAPUILandscape.exe</strong> again (right-click it, <strong>Run as administrator</strong>) and open {SAP_LOGON_SHORTCUT} again. {SAP_GUI_VERSIONS[version].short} does not use saplogon.ini.</Alert>
+          <Alert tone="info">If the 4 options are missing or the list is empty, run <strong>SAPUILandscape.exe</strong> (right-click it, <strong>Run as administrator</strong>). {SAP_LANDSCAPE_SILENT} {SAP_ERROR88_NETWORK_HINT}</Alert>
         )
       }
       footerNote="Now go back to the previous page and answer the question."

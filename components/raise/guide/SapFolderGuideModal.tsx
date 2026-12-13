@@ -42,7 +42,7 @@ export function SapFolderGuideModal({ open, onOpenChange }: { open: boolean; onO
       steps={STEPS}
       intro={
         <div className="space-y-2">
-          <Alert tone="warning">Delete only the folder SAP inside {SAP_FOLDER_PARENT}. Do not delete any other SAP folder.</Alert>
+          <Alert tone="warning">Delete the folder SAP inside {SAP_FOLDER_PARENT}.</Alert>
           <Alert tone="info">The folder is in <strong>{SAP_FOLDER_PARENT}</strong> for every SAP GUI version. If your PC has no folder named {SAP_FOLDER_PARENT} (a 32-bit Windows), look in <strong>Program Files</strong>.</Alert>
         </div>
       }

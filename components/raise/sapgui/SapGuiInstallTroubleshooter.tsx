@@ -3,18 +3,20 @@
 // components/raise/sapgui/SapGuiInstallTroubleshooter.tsx
 //
 // THE CHECK OF THE "SAP GUI INSTALLATION" INCIDENT TYPE on the Raise page: it walks the person through the way C&IT installs SAP GUI, so most people finish the installation themselves and no incident is needed. The rules are lib/sap-gui.ts (read its header):
-//   1 Windows version (the shared question)  2 old SAP programs  3 the SAP folder in Program Files (x86)  4 restart  5 version (7.30 / 7.50 / 7.70)  6 WinRAR (7.50, 7.70) and Java (7.70)  7 temp folder + download  8 the installation guide (PDF, in a pop-up with a zoom) + SAPUILandscape.exe (7.50 and 7.70 only), saplogon.exe (7.30 only) only if the 4 options are missing, SAPLIFELINE.exe only for error 88  9 "did the SAP login page appear?"
+//   1 Windows version (the shared question)  2 old SAP programs  3 the SAP folder in Program Files (x86)  4 restart  5 version (7.30 / 7.50 / 7.70)  6 WinRAR (7.50, 7.70) and Java (7.70)  7 temp folder + download  8 the installation guide (PDF, in a pop-up with a zoom) + the check (SAP Logon, 4 options, ECC Production); SAPUILandscape.exe (7.50 / 7.70) or saplogon.exe (7.30) only if the 4 options are missing; error 88: network check, then (7.50 / 7.70) the security settings, then SAPLIFELINE.exe  9 "did the SAP login page appear?"
 // Same contract as the other self-checks: it tells the form when it is complete and what to add to the description (onStateChange), hands over its answers to be saved with the draft (onDraftChange) and takes them back (initialDraft + draftVersion).
 // "Leave the form" is the form's own reset (onResetForm): it also deletes the saved draft.
 
 import * as React from "react";
-import { BookOpenText, CircleCheck, ListChecks, CircleX, Download, FileDown, FolderX, HardDriveDownload, ListX, MonitorCog, MousePointerClick, Power, ShieldAlert, SkipForward, Undo2 } from "lucide-react";
+import { BookOpenText, CircleCheck, ListChecks, CircleX, Download, FileDown, FolderX, HardDriveDownload, ListX, MonitorCog, MousePointerClick, Power, ShieldAlert, ShieldCheck, SkipForward, Undo2 } from "lucide-react";
 import { Alert, Badge, Button, KeyCap } from "@/components/ui";
 import { ChoiceCard as Choice } from "@/components/raise/connectivity/PowerQuestions";
 import { DownloadButton } from "@/components/raise/DownloadButton";
 import { SapFolderGuideModal } from "@/components/raise/guide/SapFolderGuideModal";
 import { AppInstalledGuideModal } from "@/components/raise/guide/AppInstalledGuideModal";
 import { SapLogonCheckGuideModal } from "@/components/raise/guide/SapLogonCheckGuideModal";
+import { SapLogonSettingsGuideModal } from "@/components/raise/guide/SapLogonSettingsGuideModal";
+import { WindowsProxyGuideModal } from "@/components/raise/connectivity/WindowsProxyGuideModal";
 import { SapProgramList } from "@/components/raise/guide/SapProgramList";
 import { SapProgramsGuideModal } from "@/components/raise/guide/SapProgramsGuideModal";
 import { OutcomeGroup, ResolvedExitCard } from "@/components/raise/outcome";
@@ -26,7 +28,7 @@ import {
   SAP_GUI_VERSIONS,
   SAP_HELPER_FILES,
   SAP_FOLDER_PARENT,
-  SAP_LOGON_INI_FOLDER,
+  SAP_LOGON_INI_FOLDER, SAP_LOGON_EXE_SILENT, SAP_LOGON_EXE_64BIT, SAP_LANDSCAPE_SILENT, SAP_ERROR88_NETWORK, SAP_ERROR88_NETWORK_BAD,
   SAP_LOGON_OPTIONS,
   SAP_LOGON_SHORTCUT,
   SAP_LOGON_TAB,
@@ -89,12 +91,13 @@ const NOTE = "text-[0.75rem] leading-relaxed text-ink-soft";
 const KEY = "rounded bg-sky-500/15 px-1.5 py-0.5 font-mono text-[0.75rem] font-bold text-sky-800 dark:text-sky-200";
 
 /** A small file that is NOT a must: shown with the problem it solves, so a person downloads it only if that problem is really there. */
-function OptionalHelper({ when, id, children }: { when: string; id: SapHelperId; children: React.ReactNode }) {
+function OptionalHelper({ when, id, children, extra }: { when: string; id: SapHelperId; children: React.ReactNode; extra?: React.ReactNode }) {
   const file = SAP_HELPER_FILES.find((h) => h.id === id)!;
   return (
     <div className="space-y-2 rounded-xl border border-sky-500/30 bg-white/70 p-3 dark:border-sky-400/25 dark:bg-white/[0.03]">
       <p className="text-[0.8125rem] font-bold text-ink">{when}</p>
       <p className={NOTE}>{children}</p>
+      {extra}
       <DownloadButton href={sapHelperDownloadHref(id)} label={`Download ${file.fileName}`} fallbackFilename={file.fileName} className="block" />
     </div>
   );
@@ -145,6 +148,8 @@ export function SapGuiInstallTroubleshooter({ onResetForm, onStateChange, initia
   const [folderGuide, setFolderGuide] = React.useState(false);
   const [pdfOpen, setPdfOpen] = React.useState(false);
   const [logonGuide, setLogonGuide] = React.useState(false);
+  const [settingsGuide, setSettingsGuide] = React.useState(false);
+  const [proxyGuide, setProxyGuide] = React.useState(false);
 
   const triage = React.useMemo(() => sapGuiTriage(a), [a]);
   const stage = sapGuiStage(a);
@@ -238,7 +243,7 @@ export function SapGuiInstallTroubleshooter({ onResetForm, onStateChange, initia
       ) : (
         <>
           {/* 1. Windows version */}
-          <StepBox n={n++} id="raise-anchor-sapgui-os" title="Which Windows does this PC have?">
+          <StepBox n={n++} id="raise-anchor-sapgui-os" title="Which Windows version does this PC have?">
             <WindowsVersionQuestion value={a.os} onChange={(v: Exclude<WindowsVersion, "">) => set("os", v)} anchorId="raise-anchor-sapgui-os-choice" stepLabel="" question="Choose your Windows version" />
             {a.os === "win7" && <Alert tone="info">Windows 7: you will install <strong>SAP GUI 7.30</strong>. It is the only version for Windows 7.</Alert>}
             {(a.os === "win10_11" || a.os === "win8") && <Alert tone="info">Windows 8, 10 and 11: you can install <strong>SAP GUI 7.50</strong>, <strong>7.70</strong> or <strong>7.30</strong>. You will choose in a moment.</Alert>}
@@ -368,16 +373,6 @@ export function SapGuiInstallTroubleshooter({ onResetForm, onStateChange, initia
                 </div>
               </div>
 
-              {info.needsLandscape && (
-                <div className="space-y-2 rounded-xl border border-amber-500/40 bg-amber-500/[0.08] p-3.5 dark:border-amber-400/30">
-                  <p className="text-[0.8125rem] font-bold text-ink">After the installation: run SAPUILandscape.exe</p>
-                  <p className={NOTE}>
-                    This small file puts the DSP systems (such as <strong>ECC Production</strong>) into {SAP_LOGON_SHORTCUT}. It is needed on {info.short}. Download it, then right-click it and choose <strong>Run as administrator</strong>.
-                  </p>
-                  <DownloadButton href={sapHelperDownloadHref("landscape")} label="Download SAPUILandscape.exe" fallbackFilename="SAPUILandscape.exe" className="block" />
-                </div>
-              )}
-
               <div id="raise-anchor-sapgui-outcome">
                 <p className="text-[0.8125rem] font-bold text-ink">
                   Did the SAP login page appear? <span className="text-red-500">*</span>
@@ -391,16 +386,36 @@ export function SapGuiInstallTroubleshooter({ onResetForm, onStateChange, initia
                 <div className="mt-2 grid gap-2.5">
                   {info.optionsFix === "logonini" ? (
                     <OptionalHelper when="Only if the 4 options are missing" id="logonini">
-                      If the small window shows <strong>no options</strong> or an <strong>empty list</strong>, download <strong>saplogon.exe</strong> and double-click it. It puts the file <strong>saplogon.ini</strong> in the folder <span className={KEY}>{SAP_LOGON_INI_FOLDER}</span> on drive C: (this is only for SAP GUI 7.30). Then open {SAP_LOGON_SHORTCUT} again: the 4 options appear.
+                      If the small window shows <strong>no options</strong> or an <strong>empty list</strong>, download <strong>saplogon.exe</strong> and double-click it. It puts the file <strong>saplogon.ini</strong> in the folder <span className={KEY}>{SAP_LOGON_INI_FOLDER}</span> on drive C: (this is only for SAP GUI 7.30). {SAP_LOGON_EXE_SILENT} Then open {SAP_LOGON_SHORTCUT} again: the 4 options appear.
+                      <span className="mt-1.5 block"><strong>Important:</strong> {SAP_LOGON_EXE_64BIT} To know your Windows, press <span className={KEY}>Windows + Pause/Break</span> and read <strong>System type</strong>. If it says <strong>32-bit</strong>, do not use this file: raise an incident in IMS (type SAP GUI INSTALLATION) or ring the C&amp;IT console on PAX 42046.</span>
                     </OptionalHelper>
                   ) : (
-                    <p className={NOTE}>If the small window shows <strong>no options</strong> or an <strong>empty list</strong>, run <strong>SAPUILandscape.exe</strong> (above) again as administrator, then open {SAP_LOGON_SHORTCUT} again. {info.short} does not use saplogon.ini.</p>
+                    <OptionalHelper when="Only if the 4 options are missing" id="landscape">
+                      If the small window shows <strong>no options</strong> or an <strong>empty list</strong>, download <strong>SAPUILandscape.exe</strong>, right-click it and choose <strong>Run as administrator</strong>. It puts the DSP systems (such as ECC Production) into {SAP_LOGON_SHORTCUT}. {SAP_LANDSCAPE_SILENT}
+                    </OptionalHelper>
                   )}
                   <OptionalHelper
                     when="Only if you see “Logon balancing error 88”"
                     id="lifeline"
+                    extra={
+                      <div className="flex flex-wrap gap-2">
+                        <Button type="button" size="sm" variant="outline" className="gap-1.5" onClick={() => setProxyGuide(true)}>
+                          <MousePointerClick className="size-3.5" aria-hidden /> Show Me How: proxy
+                        </Button>
+                        {info.needsSecuritySettings && (
+                          <Button type="button" size="sm" variant="outline" className="gap-1.5" onClick={() => setSettingsGuide(true)}>
+                            <ShieldCheck className="size-3.5" aria-hidden /> Show Me How: security settings
+                          </Button>
+                        )}
+                      </div>
+                    }
                   >
-                    If your network is fine but double-clicking <strong>ECC Production</strong> shows <strong>Logon balancing error 88</strong>, the PC cannot find the way to the SAP server. Download <strong>SAPLIFELINE.exe</strong>, right-click it and choose <strong>Run as administrator</strong>. It fills the hosts file of the PC. Then try ECC Production again.
+                    If double-clicking <strong>ECC Production</strong> shows <strong>Logon balancing error 88</strong>, the PC cannot find the way to the SAP server. {SAP_ERROR88_NETWORK} {SAP_ERROR88_NETWORK_BAD}{" "}
+                    {info.needsSecuritySettings ? (
+                      <>If all of them open well, first do the <strong>security settings</strong> of {SAP_LOGON_SHORTCUT} (Show Me How, below). Then download <strong>SAPLIFELINE.exe</strong>, right-click it and choose <strong>Run as administrator</strong>. It fills the hosts file of the PC. Then try ECC Production again.</>
+                    ) : (
+                      <>If all of them open well, download <strong>SAPLIFELINE.exe</strong>, right-click it and choose <strong>Run as administrator</strong>. It fills the hosts file of the PC. Then try ECC Production again.</>
+                    )}
                   </OptionalHelper>
                 </div>
                 <OutcomeGroup value={a.outcome} className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -438,6 +453,8 @@ export function SapGuiInstallTroubleshooter({ onResetForm, onStateChange, initia
       <SapProgramsGuideModal open={programsGuide} onOpenChange={setProgramsGuide} os={a.os} />
       <SapFolderGuideModal open={folderGuide} onOpenChange={setFolderGuide} />
       {info && <SapLogonCheckGuideModal open={logonGuide} onOpenChange={setLogonGuide} version={info.id} />}
+      {info && (info.id === "750" || info.id === "770") && <SapLogonSettingsGuideModal open={settingsGuide} onOpenChange={setSettingsGuide} version={info.id} />}
+      <WindowsProxyGuideModal open={proxyGuide} onOpenChange={setProxyGuide} />
       {info && <GuidePdfModal open={pdfOpen} onOpenChange={setPdfOpen} src={sapGuiGuideHref(info.id)} downloadHref={`${sapGuiGuideHref(info.id)}?download=1`} title={`${info.label} installation guide`} />}
     </div>
   );

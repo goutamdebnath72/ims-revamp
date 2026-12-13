@@ -140,18 +140,14 @@ function stepCard(n, step) {
 const PARTS = {
   before: { n: 1, icon: "check", title: "Before you start", line: "A few quick checks, so that the installation does not fail." },
   install: { n: 2, icon: "download", title: "Install", line: "Install SAP GUI step by step. Every picture shows where to click." },
-  settings: { n: 3, icon: "shield", title: "Settings", line: "A few settings in SAP Logon Pad, so that SAP does not keep asking you." },
-  helpers: { n: 4, icon: "plug", title: "Helper files", line: "Small files that make SAP work properly at DSP." },
+  helpers: { n: 3, icon: "plug", line: "Four quick checks. Two small files help only if a check fails." },
+  settings: { n: 4, icon: "shield", title: "Only if you see error 88", line: "ECC Production shows “Logon balancing error 88”: the security settings first, then SAPLIFELINE.exe." },
 };
-/** Guides without the Settings part (7.30) have 3 parts, and the helper part is the third. */
+/** The check after the installation is Part 3 in every guide; 7.50 and 7.70 have a Part 4 (the error 88 fix, not a must), 7.30 has 3 parts (the owner, 2026-12-13). */
 function banner(key, g) {
   const p = { ...PARTS[key] };
   const total = g.settings ? 4 : 3;
-  if (key === "helpers" && !g.settings) {
-    p.n = 3;
-    p.title = g.helpers.title;
-    p.line = "Four quick checks. Two small files help only if a check fails.";
-  }
+  if (key === "helpers") p.title = g.helpers.title;
   return `<div class="banner"><div class="bn-num">${String(p.n).padStart(2, "0")}</div><div class="bn-tx"><small>Part ${p.n} of ${total}</small><h2>${p.title}</h2><p>${p.line}</p></div><div class="bn-ic">${icon(p.icon, 38)}</div></div>`;
 }
 
@@ -182,15 +178,12 @@ function helpersPage(g) {
       return `<li${st.imgs ? ' class="pic"' : ""}><span class="badge sm" style="background:linear-gradient(135deg,${from},${to})">${i + 1}</span><div class="hs-tx"><span>${st.html}</span>${itemPictures(st.imgs)}</div></li>`;
     })
     .join("");
-  const title = g.settings ? `<h3 class="hp-title">${esc(H.title)}</h3>` : "";
-  return `<div class="part">${banner("helpers", g)}${title}<p class="lead">${esc(H.intro)}</p><div class="helpers${H.files.length === 3 ? " three" : ""}">${cards}</div><ol class="hsteps">${steps}</ol></div>`;
+  return `<div class="part">${banner("helpers", g)}<p class="lead">${esc(H.intro)}</p><div class="helpers${H.files.length === 3 ? " three" : ""}">${cards}</div><ol class="hsteps">${steps}</ol></div>`;
 }
 
 function donePage(g) {
   const items = [
     `The <b>SAP login page</b> opened when you double-clicked <b>ECC Production</b>. The installation is complete.`,
-    ...(g.settings ? [`<b>Default Action</b> is set to <b>Allow</b> in the security settings.`] : []),
-    ...(g.helpers.files.some((f) => f.tag === "Needed") ? [`<b>SAPUILandscape.exe</b> has been run as administrator.`] : []),
   ]
     .map((t) => `<li><span class="tick on">${icon("check", 15)}</span><span>${t}</span></li>`)
     .join("");
@@ -201,8 +194,8 @@ function cover(g, acc) {
   const phases = [
     ["check", "Before you start", `${g.before.items.length} quick checks`],
     ["download", "Install", "step by step"],
-    ...(g.settings ? [["shield", "Settings", "Security: Allow"]] : []),
-    g.settings ? ["plug", "Helper files", "SAPUILandscape.exe"] : ["plug", "If needed", "2 small files"],
+    ["plug", g.helpers.title, "4 quick checks"],
+    ...(g.settings ? [["shield", "Only if error 88", "settings, then SAPLIFELINE"]] : []),
   ]
     .map(([ic, t, s], i) => `<div class="ph"><span class="ph-n">${i + 1}</span><span class="ph-ic">${icon(ic, 24)}</span><b>${t}</b><small>${s}</small></div>`)
     .join(`<span class="ph-arrow">${icon("arrow", 16)}</span>`);
@@ -342,8 +335,9 @@ ${cover(g, acc)}
 ${beforePage(g)}
 ${uninstall}
 ${install}
+<div class="pbreak">${helpersPage(g)}</div>
 ${settings}
-<div class="pbreak">${helpersPage(g)}${donePage(g)}</div>
+${donePage(g)}
 </body></html>`;
 }
 

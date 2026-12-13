@@ -8,7 +8,8 @@
 //   4. The PC is restarted.
 //   5. The version is chosen. 7.50 and 7.70 come as a .rar file, so WINRAR must be on the PC (a 64-bit and a 32-bit installer); 7.70 also needs Java (JRE). Each is checked in the same list of programs (appwiz.cpl) and, if it is not there, downloaded from the raise page (SAP_PREREQ_FILES; the owner's files, given 2026-12-13).
 //   6. A folder "temp" is made (best on the Desktop) and the file of the version is downloaded into it.
-//   7. The installation guide (a PDF, read in IMS with a zoom) is followed, then SAPUILandscape.exe (the DSP systems; 7.50 and 7.70 only) is run; saplogon.exe (7.30 only: it puts saplogon.ini in C:\sap; 4 options missing) and SAPLIFELINE.exe (error 88) are offered only if needed.
+//   7. The installation guide (a PDF, read in IMS with a zoom) is followed. Then the CHECK (the owner, 2026-12-13): the shortcut SAP Logon on the Desktop -> the 4 options under Connections -> ECC Production -> the SAP login page.
+//      Options missing: 7.50 / 7.70 run SAPUILandscape.exe (no window, invisible), 7.30 runs saplogon.exe (64-bit Windows only). "Logon balancing error 88": check dsp.com, Google and the proxy; if all open, 7.50 / 7.70 first do the Security Settings (Default Action: Allow), then run SAPLIFELINE.exe (7.30: SAPLIFELINE.exe straight away).
 //      The check after it: the shortcut SAP_LOGON_SHORTCUT on the Desktop -> the window shows the 4 SAP_LOGON_OPTIONS under the tab SAP_LOGON_TAB -> double-click ECC Production -> the SAP login page.
 //   8. "Did the SAP login page appear?" Yes: the installation is complete and nothing is raised (a wrong or forgotten user id / password is another incident type, SAP PASSWORD, so it is never asked here). No: the form opens and the log below goes into the incident.
 // The files are in downloads/ on the server (downloads/README.md), the guides are assets/sap-gui-guides/*.pdf (built by scripts/sap-gui-guides).
@@ -89,31 +90,45 @@ export interface SapGuiVersionInfo {
   needsWinrar: boolean;
   needsJre: boolean;
   /** SAPUILandscape.exe (the DSP systems in SAP Logon Pad) is needed on 7.50 and 7.70 only, not on 7.30 (the owner, 2026-12-13). */
-  needsLandscape: boolean;
+  /** 7.50 and 7.70 only: when "Logon balancing error 88" shows, the Security Settings of SAP Logon (Default Action: Allow) are done BEFORE SAPLIFELINE.exe is run (the owner, 2026-12-13). 7.30 has no such settings. */
+  needsSecuritySettings: boolean;
   /** The file that brings the 4 options back if they are missing: 7.30 uses saplogon.exe (it puts saplogon.ini in C:\sap, a folder only 7.30 uses); 7.50 and 7.70 have no saplogon.ini, so theirs is SAPUILandscape.exe again (the owner, 2026-12-13). */
   optionsFix: "logonini" | "landscape";
   note: string;
 }
 
 export const SAP_GUI_VERSIONS: Record<SapGuiVersion, SapGuiVersionInfo> = {
-  "730": { id: "730", label: "SAP GUI 7.30", short: "7.30", fileName: "SAPinstaller730.exe", filePrefix: "sapinstaller730", sizeLabel: "about 495 MB", needsWinrar: false, needsJre: false, needsLandscape: false, optionsFix: "logonini", note: "The older one. The only choice for Windows 7; it also works on Windows 8, 10 and 11." },
-  "750": { id: "750", label: "SAP GUI 7.50", short: "7.50", fileName: "sapgui750.rar", filePrefix: "sapgui750", sizeLabel: "about 459 MB", needsWinrar: true, needsJre: false, needsLandscape: true, optionsFix: "landscape", note: "A .rar file: it is unzipped with WinRAR after the download." },
-  "770": { id: "770", label: "SAP GUI 7.70", short: "7.70", fileName: "sapgui770.rar", filePrefix: "sapgui770", sizeLabel: "about 535 MB", needsWinrar: true, needsJre: true, needsLandscape: true, optionsFix: "landscape", note: "A .rar file, unzipped with WinRAR. The newest one. It needs Java (JRE) on the PC." },
+  "730": { id: "730", label: "SAP GUI 7.30", short: "7.30", fileName: "SAPinstaller730.exe", filePrefix: "sapinstaller730", sizeLabel: "about 495 MB", needsWinrar: false, needsJre: false, needsSecuritySettings: false, optionsFix: "logonini", note: "The older one. The only choice for Windows 7; it also works on Windows 8, 10 and 11." },
+  "750": { id: "750", label: "SAP GUI 7.50", short: "7.50", fileName: "sapgui750.rar", filePrefix: "sapgui750", sizeLabel: "about 459 MB", needsWinrar: true, needsJre: false, needsSecuritySettings: true, optionsFix: "landscape", note: "A .rar file: it is unzipped with WinRAR after the download." },
+  "770": { id: "770", label: "SAP GUI 7.70", short: "7.70", fileName: "sapgui770.rar", filePrefix: "sapgui770", sizeLabel: "about 535 MB", needsWinrar: true, needsJre: true, needsSecuritySettings: true, optionsFix: "landscape", note: "A .rar file, unzipped with WinRAR. The newest one. It needs Java (JRE) on the PC." },
 };
 
 /**
  * The small helper files (the owner, 2026-12-13).
- *  - SAPUILandscape.exe: needed on 7.50 and 7.70 (SapGuiVersionInfo.needsLandscape).
+ *  - SAPUILandscape.exe (7.50 and 7.70): NOT a must, NOT run by default (the owner, 2026-12-13). Only if the 4 options in SAP Logon are missing. No window opens; it does its work invisibly (SAP_LANDSCAPE_SILENT).
  *  - saplogon.exe (7.30 ONLY): NOT a must. Only if the 4 options in the small SAP Logon window are missing or the list is empty. It is a self-extracting file that puts saplogon.ini in the folder SAP_LOGON_INI_FOLDER (C:\sap, directly on drive C:; only SAP GUI 7.30 uses that folder, 7.50 and 7.70 have no saplogon.ini).
  *  - SAPLIFELINE.exe: NOT a must. Run as administrator it fills the hosts file of the PC (the list the PC uses to find a server by its name). Only if the network is fine but double-clicking ECC Production shows "Logon balancing error 88" (the PC cannot find the way to the SAP server).
  */
 export const SAP_HELPER_FILES = [
-  { id: "landscape", fileName: "SAPUILandscape.exe", filePrefix: "sapuilandscape", what: "Puts the DSP SAP systems (such as ECC Production) into SAP Logon Pad." },
-  { id: "logonini", fileName: "saplogon.exe", filePrefix: "saplogon", what: "SAP GUI 7.30 only: puts saplogon.ini in the folder C:\\sap, and the 4 options come back." },
+  { id: "landscape", fileName: "SAPUILandscape.exe", filePrefix: "sapuilandscape", what: "7.50 and 7.70 only: puts the DSP SAP systems (such as ECC Production) into SAP Logon. Only if the 4 options are missing." },
+  { id: "logonini", fileName: "saplogon.exe", filePrefix: "saplogon", what: "SAP GUI 7.30 only, 64-bit Windows only: puts saplogon.ini in the folder C:\\sap, and the 4 options come back." },
   { id: "lifeline", fileName: "SAPLIFELINE.exe", filePrefix: "saplifeline", what: "Fixes \"Logon balancing error 88\": it adds the SAP server names to the hosts file of the PC." },
 ] as const;
 /** The folder saplogon.exe puts saplogon.ini in (confirmed by the owner's picture, 2026-12-13). ONE place to correct it (the screen and the PDFs, scripts/sap-gui-guides/guides.mjs, say the same). */
 export const SAP_LOGON_INI_FOLDER = "C:\\sap";
+/** What saplogon.exe looks like when it runs, and where it works (the owner, 2026-12-13): NO window opens, nothing is seen; it only puts saplogon.ini in place. It is built for 64-bit Windows ONLY. Said once here; the screen and the PDFs (scripts/sap-gui-guides/guides.mjs) say the same. */
+/** SAPUILandscape.exe also opens no window (the owner, 2026-12-13). Said once here; the PDFs repeat it (a test keeps them equal). */
+export const SAP_LANDSCAPE_SILENT = "No window opens. It does its work invisibly. Wait a little, then open SAP Logon again and look at the 4 options.";
+/** "Logon balancing error 88" (the owner, 2026-12-13): the PC must first be able to reach the network. Check dsp.com, the Internet (Google) and the proxy; only if all of them open, go on to the fix. */
+export const SAP_ERROR88_NETWORK = "First make sure the proxy is set right (if your PC uses one). Then check that the website dsp.com opens, and that the Internet (for example Google) opens. The Internet opens only when the proxy is right and the network is up.";
+export const SAP_ERROR88_NETWORK_BAD = "If any of them does not open, the problem is the proxy or the network, not SAP. Raise an incident for it.";
+/** The pictures of the Security Settings of SAP Logon (menu > Options > Security > Security Settings > Default Action: Allow), per version. The pop-up and the PDFs show the same ones. */
+export const SAP_SECURITY_SETTINGS_PICTURES = {
+  "750": ["g750-007-014", "g750-007-015", "g750-008-016", "g750-008-017"],
+  "770": ["g770-005-010", "g770-006-011", "g770-006-012", "g770-006-013"],
+} as const;
+export const SAP_LOGON_EXE_SILENT = "No window opens and nothing is seen on the screen. It runs by itself and puts the file in place in a moment.";
+export const SAP_LOGON_EXE_64BIT = "saplogon.exe works only on 64-bit Windows. It will not run on 32-bit Windows.";
 export type SapHelperId = (typeof SAP_HELPER_FILES)[number]["id"];
 
 /**
@@ -209,7 +224,7 @@ export function sapGuiTriage(a: SapGuiAnswers): NeedTriage {
   if (info.needsJre) lines.push(`${n++}. Java (JRE) for ${info.short}: ${a.jre === "present" ? "Already in the list of programs" : "Was not in the list; installed by the person before the installation"}`);
   lines.push(`${n++}. Installer: ${info.fileName} downloaded into a temp folder`);
   lines.push(`${n++}. Installation guide followed: Yes`);
-  if (info.needsLandscape) lines.push(`${n++}. SAPUILandscape.exe downloaded and run as administrator: Yes`);
+  lines.push(`${n++}. Check after the installation: the shortcut ${SAP_LOGON_SHORTCUT} on the Desktop, the 4 options under ${SAP_LOGON_TAB}, double-click on ECC Production: done`);
   lines.push(`RESULT: The steps were done as in the guide but the SAP login page does not appear. The person raised the incident for help.`);
   return { ready: true, advice: false, summaryLines: lines };
 }

@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { INITIAL_SAP_GUI_ANSWERS as A, SAP_HELPER_FILES, SAP_LOGON_INI_FOLDER, SAP_FOLDER_PATH, SAP_LOGON_SHORTCUT, SAP_LOGON_TAB, SAP_LOGON_OPTIONS, SAP_PROGRAMS_WIN7, SAP_PREREQ_FILES, isSapPrereqId, sapPrereqFilesOf, sapPrereqDownloadHref, sapMayHaveEarlier750or770, isSapHelperId, chosenVersion, isSapGuiInstallIncidentType, sapGuiStage, sapGuiTriage, versionsFor, SAP_GUI_VERSIONS, type SapGuiAnswers } from "./sap-gui";
+import { SAP_LANDSCAPE_SILENT, SAP_ERROR88_NETWORK, SAP_ERROR88_NETWORK_BAD, SAP_SECURITY_SETTINGS_PICTURES, SAP_LOGON_EXE_SILENT, SAP_LOGON_EXE_64BIT, INITIAL_SAP_GUI_ANSWERS as A, SAP_HELPER_FILES, SAP_LOGON_INI_FOLDER, SAP_FOLDER_PATH, SAP_LOGON_SHORTCUT, SAP_LOGON_TAB, SAP_LOGON_OPTIONS, SAP_PROGRAMS_WIN7, SAP_PREREQ_FILES, isSapPrereqId, sapPrereqFilesOf, sapPrereqDownloadHref, sapMayHaveEarlier750or770, isSapHelperId, chosenVersion, isSapGuiInstallIncidentType, sapGuiStage, sapGuiTriage, versionsFor, SAP_GUI_VERSIONS, type SapGuiAnswers } from "./sap-gui";
 import { parseDescription } from "./raise-journey";
 
 const done = (over: Partial<SapGuiAnswers> = {}): SapGuiAnswers => ({ ...A, os: "win10_11", programs: "removed", folder: "deleted", restarted: true, version: "750", winrar: "present", downloaded: true, outcome: "help", ...over });
@@ -94,14 +94,14 @@ test("only 7.70 needs Java", () => {
   assert.deepEqual(Object.values(SAP_GUI_VERSIONS).filter((v) => v.needsJre).map((v) => v.id), ["770"]);
 });
 
-test("SAPUILandscape.exe is needed on 7.50 and 7.70 only; SAPLIFELINE.exe is never a must", () => {
-  assert.equal(SAP_GUI_VERSIONS["730"].needsLandscape, false);
-  assert.equal(SAP_GUI_VERSIONS["750"].needsLandscape, true);
-  assert.equal(SAP_GUI_VERSIONS["770"].needsLandscape, true);
+test("SAPUILandscape.exe and SAPLIFELINE.exe are never a must; the Security Settings (before SAPLIFELINE) belong to 7.50 and 7.70 only", () => {
+  assert.equal(SAP_GUI_VERSIONS["730"].needsSecuritySettings, false);
+  assert.equal(SAP_GUI_VERSIONS["750"].needsSecuritySettings, true);
+  assert.equal(SAP_GUI_VERSIONS["770"].needsSecuritySettings, true);
   const log730 = sapGuiTriage({ ...A, os: "win7", programs: "none", folder: "absent", restarted: true, downloaded: true, outcome: "help" }).summaryLines.join("\n");
   assert.doesNotMatch(log730, /SAPUILandscape|SAPLIFELINE/);
   const log750 = sapGuiTriage(done()).summaryLines.join("\n");
-  assert.match(log750, /SAPUILandscape\.exe downloaded and run as administrator: Yes/);
+  assert.match(log750, /Check after the installation: the shortcut SAP Logon/);
   assert.doesNotMatch(log750, /SAPLIFELINE/);
 });
 
@@ -162,6 +162,10 @@ test("the PDF guides say the same shortcut, tab, 4 options and folder as the scr
   assert.ok(guides.includes(`const SAP_LOGON_SHORTCUT = "${SAP_LOGON_SHORTCUT}";`));
   assert.ok(guides.includes(`const SAP_LOGON_TAB = "${SAP_LOGON_TAB}";`));
   assert.ok(guides.includes(`const SAP_LOGON_OPTIONS = ${JSON.stringify([...SAP_LOGON_OPTIONS]).replace(/","/g, '", "')};`));
+  for (const [k, v] of [["SAP_LANDSCAPE_SILENT", SAP_LANDSCAPE_SILENT], ["SAP_ERROR88_NETWORK", SAP_ERROR88_NETWORK], ["SAP_ERROR88_NETWORK_BAD", SAP_ERROR88_NETWORK_BAD]]) assert.ok(guides.includes(`const ${k} = "${v}";`), `guides.mjs says the same ${k}`);
+  for (const key of Object.values(SAP_SECURITY_SETTINGS_PICTURES).flat()) assert.ok(guides.includes(`"${key}"`), `guides.mjs shows ${key}`);
+  assert.ok(guides.includes(`const SAP_LOGON_EXE_SILENT = "${SAP_LOGON_EXE_SILENT}";`));
+  assert.ok(guides.includes(`const SAP_LOGON_EXE_64BIT = "${SAP_LOGON_EXE_64BIT}";`));
   assert.ok(guides.includes(`const SAP_LOGON_INI_FOLDER = "${SAP_LOGON_INI_FOLDER.replace(/\\/g, "\\\\")}";`));
   assert.ok(guides.includes("Program Files (x86)"));
 });
