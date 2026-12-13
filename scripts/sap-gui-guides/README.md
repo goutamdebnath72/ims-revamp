@@ -34,3 +34,6 @@ The mark is the same signature mark as the web guides (`components/raise/guide/G
 ## The owner's own pictures (`own-*`, 2026-12-13)
 
 `images/own-*.jpg` are cropped from the owner's screenshots (Desktop folder "sap related"): the programs lists of a 7.30 and a 7.50 PC, the SAP folder in Program Files (x86), the SAP Logon shortcut, window and C:\sap folder. The pop-ups of the raise page show the SAME files from `public/images/sap-gui-guide/` (copy them there after a change; `lib/guide-marks.test.ts` fails if the two differ).
+
+## Hidden details (2026-12-13)
+The repository and `public/` are open to anyone, so a picture must not show an internal server address, a user name or a server name. Seven pictures have the server-address columns, the "Object" rows of the security configuration and the user name in the address bar blurred (a strong Gaussian blur, so nothing can be read back): g750-005-009, g750-007-014, g750-007-015, g750-008-017, g770-005-010, g770-006-011, g770-006-013. The pop-up copy in `public/images/sap-gui-guide/` must be the very same file (a test checks it). When a new picture is added, look at it for such details first.
