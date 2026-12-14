@@ -224,7 +224,7 @@ function StatCard({
       className={cn(
         "press group @container relative block cursor-pointer overflow-hidden rounded-[1.5rem] border text-left backdrop-blur-xl transition-all duration-200 hover:-translate-y-1",
         "shadow-[0_1px_0_rgb(255_255_255/0.85)_inset,0_1.1rem_2.5rem_-1rem_rgb(3_105_161/0.22)]",
-        fit ? "fit-stat-card" : "aspect-square w-full self-start",
+        fit ? "fit-stat-card" : "aspect-square w-full self-start [--card-u:1cqw]",
         DARK_CARD,
         DARK_CARD_HOVER,
         theme.surface,
@@ -252,36 +252,36 @@ function StatCard({
       <Icon
         aria-hidden
         className={cn(
-          "pointer-events-none absolute -bottom-[7cqw] -right-[7cqw] size-[56cqw] -rotate-12 transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110",
+          "pointer-events-none absolute -bottom-[calc(var(--card-u)*7)] -right-[calc(var(--card-u)*7)] size-[calc(var(--card-u)*56)] -rotate-12 transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110",
           theme.watermark
         )}
         strokeWidth={1.5}
       />
 
-      {/* Everything inside is sized in cqw (a share of the card's own width), so the content fits a narrow card and a wide card alike while the card stays square. */}
-      <div className="absolute inset-0 flex flex-col justify-between p-[7cqw]">
+      {/* Everything inside is sized in --card-u, one hundredth of the card's own width (a square card, as on the Admin dashboards) or, on a one-screen page (fitPage.css) where the card may be wider than tall, of its smaller side; so the content fits a narrow card and a wide card alike. */}
+      <div className="absolute inset-0 flex flex-col justify-between p-[calc(var(--card-u)*7)]">
         <div className="flex items-start justify-between">
           <span
-            className={cn("grid size-[20cqw] shrink-0 place-items-center rounded-[5.5cqw] ring-1", theme.iconBox)}
+            className={cn("grid size-[calc(var(--card-u)*20)] shrink-0 place-items-center rounded-[calc(var(--card-u)*5.5)] ring-1", theme.iconBox)}
           >
             <Icon className="size-[55%]" />
           </span>
           <ArrowUpRight
             className={cn(
-              "size-[9cqw] shrink-0 opacity-80 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:opacity-100",
+              "size-[calc(var(--card-u)*9)] shrink-0 opacity-80 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:opacity-100",
               theme.arrow
             )}
           />
         </div>
 
-        <div className="flex items-center justify-between gap-[2cqw]">
+        <div className="flex items-center justify-between gap-[calc(var(--card-u)*2)]">
           <p
             className={cn("font-heading font-extrabold leading-none tracking-tight drop-shadow-sm", theme.valueText)}
-            style={{ fontSize: value.toString().length > 4 ? "24cqw" : "32cqw" }}
+            style={{ fontSize: value.toString().length > 4 ? "calc(var(--card-u) * 24)" : "calc(var(--card-u) * 32)" }}
           >
             <CountUp end={value} duration={1.5} separator="," />
           </p>
-          <span className="relative grid size-[27cqw] shrink-0 place-items-center" title={`${share}% of total`}>
+          <span className="relative grid size-[calc(var(--card-u)*27)] shrink-0 place-items-center" title={`${share}% of total`}>
             <svg viewBox="0 0 36 36" className="absolute inset-0 size-full -rotate-90" aria-hidden>
               <circle cx="18" cy="18" r="15.9155" fill="none" strokeWidth="3.4" className="stroke-slate-900/10 dark:stroke-white/15" />
               {value > 0 && (
@@ -298,20 +298,20 @@ function StatCard({
                 />
               )}
             </svg>
-            <span className="relative font-extrabold leading-none tabular-nums text-ink" style={{ fontSize: "clamp(0.6rem, 6.2cqw, 0.95rem)" }}>
+            <span className="relative font-extrabold leading-none tabular-nums text-ink" style={{ fontSize: "clamp(0.6rem, calc(var(--card-u) * 6.2), 0.95rem)" }}>
               {share}%
             </span>
           </span>
         </div>
 
         <div>
-          <h3 className="font-heading font-bold leading-tight text-ink" style={{ fontSize: "clamp(0.8rem, 9.2cqw, 1.25rem)" }}>
+          <h3 className="font-heading font-bold leading-tight text-ink" style={{ fontSize: "clamp(0.8rem, calc(var(--card-u) * 9.2), 1.25rem)" }}>
             {title}
           </h3>
         </div>
       </div>
 
-      <span aria-hidden className="absolute inset-x-0 bottom-0 h-[2.2cqw] bg-slate-900/10 dark:bg-white/10">
+      <span aria-hidden className="absolute inset-x-0 bottom-0 h-[calc(var(--card-u)*2.2)] bg-slate-900/10 dark:bg-white/10">
         <span
           className={cn("block h-full rounded-r-full transition-all duration-700", theme.bar)}
           style={{ width: `${value > 0 ? Math.max(6, share) : 0}%` }}

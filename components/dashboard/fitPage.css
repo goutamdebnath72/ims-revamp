@@ -30,18 +30,21 @@
   gap: var(--fit-gap);
 }
 
-/* The row of number cards: it is as tall as its share, and each card is a square as wide as the room allows, never taller than the row. --fit-count is the number of cards. */
+/* The row of number cards: it is as tall as its share. The cards share the full width; each is as tall as the row but never taller than it is wide, so where the window is tall enough they are squares, and where it is short they become wider than tall (the square is given up, so the row still fills the width). --fit-count is the number of cards. Their content is sized by the card's smaller side (--card-u). */
 .fit-stat-row {
   container-type: size;
   display: flex;
   justify-content: center;
-  align-items: flex-start;
+  align-items: center;
   gap: var(--fit-gap);
 }
 .fit-stat-card {
+  --fit-card-w: calc((100cqw - (var(--fit-count, 3) - 1) * var(--fit-gap)) / var(--fit-count, 3));
   flex: none;
-  aspect-ratio: 1;
-  width: min(calc((100cqw - (var(--fit-count, 3) - 1) * var(--fit-gap)) / var(--fit-count, 3)), 100cqh);
+  container-type: size;
+  width: var(--fit-card-w);
+  height: min(100cqh, var(--fit-card-w));
+  --card-u: min(1cqw, 1cqh);
 }
 
 /* A panel that takes the rest of the page; the stage inside it is the box the text sizes above are measured against. */
