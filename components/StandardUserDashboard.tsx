@@ -8,6 +8,7 @@ import { DashboardFilterContext } from "@/context/DashboardFilterContext";
 import { INCIDENT_STATUS } from "@/lib/constants";
 import { isOwnerOf } from "@/lib/on-behalf";
 import { Button } from "@/components/ui";
+import { DashboardTitle } from "@/components/dashboard/DashboardTitle";
 import GenericDashboard, {
   type ChartLayoutConfig,
   type StatCardConfig,
@@ -60,16 +61,9 @@ export default function StandardUserDashboard() {
   if (!user) return null;
 
   return (
-    <div className="space-y-6">
+    <div className="fit-page">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h2 className="font-heading text-3xl font-bold tracking-tight text-ink">
-            Dashboard
-          </h2>
-          <p className="mt-0.5 text-sm text-ink-soft">
-            Track your open, resolved, and closed support incidents.
-          </p>
-        </div>
+        <DashboardTitle title="Dashboard" sub="Track your open, resolved, and closed support incidents." />
 
         <Link href="/raise">
           <Button variant="primary" size="md">
@@ -82,6 +76,7 @@ export default function StandardUserDashboard() {
       <GenericDashboard
         statCards={statCards}
         chartLayoutConfig={chartLayoutConfig}
+        fit
       />
     </div>
   );

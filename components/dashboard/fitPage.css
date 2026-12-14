@@ -1,0 +1,49 @@
+/* components/dashboard/fitPage.css
+   THE ONE-SCREEN PAGE: a page whose whole content fits the window, with no scroll bar. It is used by the standard user's Dashboard (the three number cards and the Recent Activity card).
+   The page is exactly the window's height minus the header and the main column's top and bottom padding (--app-page-h). Its rows share that height by a fixed ratio (--fit-stat-share : --fit-list-share), so on a short window everything gets smaller together, and on a tall one it gets larger, always in the same proportions.
+   Nothing here is a pixel: sizes are rem, a share of the window's height (dvh) or a share of the card's own size (cqw / cqh); text sizes stop at the normal rem size on top and at a readable floor below.
+   Only when the window is shorter than --fit-min-h (a phone turned sideways) does the page stop shrinking and the window scrolls, so nothing is ever crushed to nothing.
+   Every figure below is named once here, so a change is made in this one place. Imported by app/globals.css. */
+:root {
+  --app-page-h: calc(100dvh - var(--app-header-h) - 2 * var(--app-main-py));
+  --fit-min-h: 34rem;
+  --fit-gap: clamp(0.6rem, 1.9dvh, 1.25rem);
+  /* The page's title and the line under it follow the window's height (dvh) up to their normal size. */
+  --fit-title: clamp(1.3rem, 3.7dvh, 1.875rem);
+  --fit-sub: clamp(0.72rem, 1.5dvh, 0.875rem);
+  --fit-stat-share: 40fr;
+  --fit-list-share: 60fr;
+  /* Sizes inside a card are a share of that card's own height (cqh). The first number is the share, the last the normal (largest) size, the middle the floor. */
+  --fit-text-lg: clamp(0.95rem, 5.4cqh, 1.25rem);
+  --fit-text-md: clamp(0.7rem, 3.6cqh, 0.875rem);
+  --fit-text-sm: clamp(0.62rem, 3cqh, 0.75rem);
+  --fit-icon: clamp(1.8rem, 8.5cqh, 2.5rem);
+  --fit-card-pad: clamp(0.75rem, 4.5cqh, 1.5rem);
+  --fit-row-gap: clamp(0.25rem, 1.6cqh, 0.625rem);
+  --fit-row-px: clamp(0.6rem, 3cqh, 1rem);
+}
+
+.fit-page {
+  height: max(var(--app-page-h), var(--fit-min-h));
+  display: grid;
+  grid-template-rows: auto minmax(0, var(--fit-stat-share)) minmax(0, var(--fit-list-share));
+  gap: var(--fit-gap);
+}
+
+/* The row of number cards: it is as tall as its share, and each card is a square as wide as the room allows, never taller than the row. --fit-count is the number of cards. */
+.fit-stat-row {
+  container-type: size;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: var(--fit-gap);
+}
+.fit-stat-card {
+  flex: none;
+  aspect-ratio: 1;
+  width: min(calc((100cqw - (var(--fit-count, 3) - 1) * var(--fit-gap)) / var(--fit-count, 3)), 100cqh);
+}
+
+/* A panel that takes the rest of the page; the stage inside it is the box the text sizes above are measured against. */
+.fit-panel { position: relative; height: 100%; min-height: 0; }
+.fit-stage { position: absolute; inset: 0; container-type: size; overflow: hidden; }

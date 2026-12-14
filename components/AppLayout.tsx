@@ -442,7 +442,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           </HeaderActions>
         </header>
 
-        <main className="mx-auto w-full max-w-[84rem] flex-1 px-4 py-6 sm:px-6 lg:px-8">
+        <main className="mx-auto w-full max-w-[84rem] flex-1 px-4 py-[var(--app-main-py)] sm:px-6 lg:px-8">
           {children}
         </main>
       </div>

@@ -45,6 +45,8 @@ export interface GenericDashboardProps {
   userRole?: string;
   incidentTypeFilter?: string;
   totalCount?: number;
+  /** One-screen page (components/dashboard/fitPage.css): the cards and the Recent Activity card share the window's height, so nothing scrolls. The parent is the `.fit-page` grid; this component then adds its two rows straight into it. */
+  fit?: boolean;
 }
 
 interface CardVisualTheme {
@@ -201,12 +203,14 @@ function StatCard({
   color,
   totalCount,
   onClick,
+  fit,
 }: {
   title: string;
   value: number;
   color: string;
   totalCount: number;
   onClick: () => void;
+  fit?: boolean;
 }) {
   const theme = cardThemes[color] || cardThemes.primary;
   const Icon = getCardIcon(title);
@@ -218,8 +222,9 @@ function StatCard({
       type="button"
       onClick={onClick}
       className={cn(
-        "press group @container relative block aspect-square w-full cursor-pointer self-start overflow-hidden rounded-[1.5rem] border text-left backdrop-blur-xl transition-all duration-200 hover:-translate-y-1",
+        "press group @container relative block cursor-pointer overflow-hidden rounded-[1.5rem] border text-left backdrop-blur-xl transition-all duration-200 hover:-translate-y-1",
         "shadow-[0_1px_0_rgb(255_255_255/0.85)_inset,0_1.1rem_2.5rem_-1rem_rgb(3_105_161/0.22)]",
+        fit ? "fit-stat-card" : "aspect-square w-full self-start",
         DARK_CARD,
         DARK_CARD_HOVER,
         theme.surface,
@@ -323,6 +328,7 @@ export default function GenericDashboard({
   userRole,
   incidentTypeFilter,
   totalCount,
+  fit,
 }: GenericDashboardProps) {
   const router = useRouter();
   const { filters } = React.useContext(DashboardFilterContext);
@@ -372,7 +378,7 @@ export default function GenericDashboard({
         );
       case "RA card":
         return (
-          <RecentIncidentsCard incidents={chartLayoutConfig?.recentIncidents} />
+          <RecentIncidentsCard incidents={chartLayoutConfig?.recentIncidents} fit={fit} />
         );
       case "TA card":
         return <TeamAvailabilityCard />;
@@ -417,11 +423,38 @@ export default function GenericDashboard({
     const content = renderChartContent(chartName);
     const visuals = chartCardVisuals[chartName];
     const panelSurface = cn(
-      "relative h-[clamp(22rem,46dvh,40rem)] overflow-hidden rounded-[2rem] border backdrop-blur-xl transition-colors duration-200",
+      "relative overflow-hidden rounded-[2rem] border backdrop-blur-xl transition-colors duration-200",
+      fit ? "fit-panel" : "h-[clamp(22rem,46dvh,40rem)]",
       "shadow-[0_1px_0_rgb(255_255_255/0.85)_inset,0_1.1rem_2.5rem_-1rem_rgb(3_105_161/0.22)]",
       DARK_CARD,
       visuals.surface
     );
+
+    if (fit && chartName === "RA card") {
+      return (
+        <div className={panelSurface}>
+          <span
+            aria-hidden
+            className={cn(
+              "pointer-events-none absolute inset-x-8 -top-px z-10 h-px bg-gradient-to-r from-transparent to-transparent",
+              DARK_BEAM,
+              visuals.beam
+            )}
+          />
+          <span
+            aria-hidden
+            className={cn(
+              "pointer-events-none absolute -right-12 -top-12 size-44 rounded-full opacity-25 blur-3xl",
+              DARK_GLOW,
+              visuals.glow
+            )}
+          />
+          <div className="fit-stage">
+            <div className="h-full p-[var(--fit-card-pad)]">{content}</div>
+          </div>
+        </div>
+      );
+    }
 
     if (chartName === "RA card" || chartName === "TA card") {
       return (
@@ -472,9 +505,16 @@ export default function GenericDashboard({
   };
 
   return (
-    <div className="space-y-6">
+    <div className={fit ? "contents" : "space-y-6"}>
       {statCards && statCards.length > 0 && (
-        <div className="grid grid-cols-2 gap-3.5 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-flow-col xl:auto-cols-fr xl:grid-cols-none">
+        <div
+          className={
+            fit
+              ? "fit-stat-row"
+              : "grid grid-cols-2 gap-3.5 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-flow-col xl:auto-cols-fr xl:grid-cols-none"
+          }
+          style={fit ? ({ "--fit-count": statCards.length } as React.CSSProperties) : undefined}
+        >
           {statCards.map((card) => (
             <StatCard
               key={card.title}
@@ -483,6 +523,7 @@ export default function GenericDashboard({
               color={card.color || "primary"}
               totalCount={effectiveTotal}
               onClick={() => router.push(constructCardUrl(card.filterStatus))}
+              fit={fit}
             />
           ))}
         </div>
@@ -510,7 +551,7 @@ export default function GenericDashboard({
       )}
 
       {chartLayoutConfig?.layout === "1_full" && (
-        <div>{renderChartCard("RA card")}</div>
+        <div className={fit ? "min-h-0" : undefined}>{renderChartCard("RA card")}</div>
       )}
     </div>
   );

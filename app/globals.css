@@ -9,6 +9,7 @@
 @import "../node_modules/dsp-shared/src/pixelThemeSwitch.css";
 @import "../node_modules/dsp-shared/src/login/neu-login.css";
 @import "../components/raise/outcome/outcome.css";
+@import "../components/dashboard/fitPage.css";
 
 /* Follow the data-theme attribute on <html> so manual header toggle and OS preference both drive dark: utilities. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
@@ -24,6 +25,8 @@
   --app-header-h: 5.75rem;
   --app-sidebar-w: 17.25rem;
   --app-header-pr: calc(var(--page-gutter) - 1px);
+  /* The main column's top and bottom padding; the one-screen pages (components/dashboard/fitPage.css) subtract it from the window's height. */
+  --app-main-py: 1.5rem;
 }
 @media (min-width: 64rem) {
   :root {

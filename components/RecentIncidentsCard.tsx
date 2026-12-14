@@ -3,6 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Activity, ChevronRight } from "lucide-react";
+import { CardHead } from "@/components/dashboard/CardHead";
 import { DateTime } from "luxon";
 import { useLoading } from "@/context/LoadingContext";
 import { Tooltip } from "@/components/ui";
@@ -19,8 +20,11 @@ function toLuxon(value: string | Date): DateTime {
 
 export default function RecentIncidentsCard({
   incidents,
+  fit,
 }: {
   incidents?: IncidentDTO[];
+  /** Inside a one-screen page (components/dashboard/fitPage.css): the five rows share the card's height and every size follows the card's own height, so nothing scrolls. */
+  fit?: boolean;
 }) {
   const router = useRouter();
   const { isLoading, setIsLoading } = useLoading();
@@ -46,36 +50,33 @@ export default function RecentIncidentsCard({
     );
   }
 
+  // In a one-screen page every size is a figure named in fitPage.css (it follows the card's own height); otherwise the normal fixed sizes.
+  const size = {
+    head: fit ? "pb-[var(--fit-row-gap)]" : "pb-3",
+    list: fit ? "mt-[var(--fit-row-gap)] grid min-h-0 flex-1 grid-rows-[repeat(5,minmax(0,1fr))] gap-[var(--fit-row-gap)]" : "mt-3 space-y-2.5",
+    row: fit ? "h-full overflow-hidden px-[var(--fit-row-px)]" : "px-4 py-3",
+    main: fit ? "text-[length:var(--fit-text-md)]" : "text-sm",
+    meta: fit ? "text-[length:var(--fit-text-sm)]" : "text-xs",
+  };
+
   return (
     <div className="flex h-full flex-col">
-      <div className="flex items-center gap-3 border-b border-line pb-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-cyan-500/15 text-cyan-700 ring-1 ring-cyan-500/35 dark:bg-cyan-400/20 dark:text-cyan-300 dark:ring-cyan-400/45">
-          <Activity className="size-5" />
-        </span>
-        <div>
-          <h3 className="font-heading text-[1.125rem] font-bold leading-tight tracking-tight text-ink sm:text-[1.25rem]">
-            Recent Activity
-          </h3>
-          <p className="text-[0.75rem] font-semibold text-ink/80">
-            Latest 5 updates
-          </p>
-        </div>
-      </div>
+      <CardHead icon={Activity} tone="cyan" title="Recent Activity" sub="Latest 5 updates" fit={fit} className={`border-b border-line ${size.head}`} />
 
-      <ul className="mt-3 space-y-2.5">
+      <ul className={size.list}>
         {recentIncidents.map((incident) => (
-          <li key={incident.id}>
+          <li key={incident.id} className={fit ? "min-h-0" : undefined}>
             <button
               type="button"
               disabled={isLoading}
               onClick={() => handleItemClick(incident.id)}
-              className="tile press group flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl px-4 py-3 text-left transition hover:border-sky-400/55 dark:bg-white/[0.04] dark:hover:bg-white/[0.08] disabled:opacity-50"
+              className={`tile press group flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl text-left transition hover:border-sky-400/55 dark:bg-white/[0.04] dark:hover:bg-white/[0.08] disabled:opacity-50 ${size.row}`}
             >
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-bold text-ink">
+                <p className={`truncate font-bold text-ink ${size.main}`}>
                   {incident.incidentType?.name || "Incident"}
                 </p>
-                <p className="mt-0.5 truncate text-xs text-ink/75">
+                <p className={`mt-0.5 truncate text-ink/75 ${size.meta}`}>
                   <span className="font-mono font-semibold text-primary-700 dark:text-primary-300">
                     #{incident.id}
                   </span>{" "}
@@ -88,10 +89,10 @@ export default function RecentIncidentsCard({
               <div className="flex shrink-0 items-center gap-3">
                 <PriorityMark
                   priority={incident.priority}
-                  className="hidden w-20 text-xs sm:inline-flex"
+                  className={`hidden w-20 sm:inline-flex ${size.meta}`}
                 />
 
-                <span className="hidden w-32 text-right text-xs font-medium text-ink/75 md:inline-block">
+                <span className={`hidden w-32 text-right font-medium text-ink/75 md:inline-block ${size.meta}`}>
                   {toLuxon(incident.reportedOn)
                     .setZone("Asia/Kolkata")
                     .toFormat("dd MMM, h:mm a")}
