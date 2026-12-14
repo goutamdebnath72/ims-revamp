@@ -1,5 +1,6 @@
 // File: utils/pdfGenerators.ts
 import { actionLabel } from "@/lib/closing-rules";
+import { plainComment } from "@/lib/pdf-comment";
 import { jsPDF } from "jspdf";
 import autoTable, { type CellInput } from "jspdf-autotable";
 import { DateTime } from "luxon";
@@ -105,9 +106,8 @@ export function generateIncidentPdf(incident: IncidentDTO, auditTrail: AuditEntr
     startY: currentY,
     head: [["Timestamp", "Author", "Action", "Comment"]],
     body: (auditTrail || []).map((entry) => {
-      const cleanedComment = (entry.comment || "")
-        .replace("Final Rating:", "")
-        .trim();
+      // the page draws the comment as Markdown; a PDF cell needs it as plain lines (lib/pdf-comment.ts)
+      const cleanedComment = plainComment((entry.comment || "").replace("Final Rating:", ""));
       return [
         toLuxon(entry.timestamp)
           .setZone("Asia/Kolkata")
@@ -147,8 +147,9 @@ export function generateIncidentPdf(incident: IncidentDTO, auditTrail: AuditEntr
         const cell = data.cell;
 
         // Logic for the separator line
-        if (entry.comment && entry.comment.includes(separator)) {
-          const [header, body] = entry.comment.split(separator);
+        const plain = plainComment((entry.comment || "").replace("Final Rating:", ""));
+        if (plain.includes(separator)) {
+          const [header, body] = plain.split(separator);
 
           // FIX #1: Erase background without touching borders
           const borderWidth = 0.1;

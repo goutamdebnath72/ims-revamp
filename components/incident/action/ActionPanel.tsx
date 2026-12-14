@@ -4,6 +4,7 @@
 // THE "TAKE ACTION" CARD: a note when the form is on hold (and why), the admin's type and priority, the comment box, and the buttons of the person's role. The roles and the rules are lib/incident-view-rules.ts; the buttons are ActionButtons.tsx; this holds the three typed values and puts them together.
 import * as React from "react";
 import useSWR from "swr";
+import { useSession } from "next-auth/react";
 import { PenLine } from "lucide-react";
 import { SettingsContext } from "@/context/SettingsContext";
 import { useLoading } from "@/context/LoadingContext";
@@ -11,6 +12,7 @@ import { jsonFetcher } from "@/lib/fetcher";
 import { INCIDENT_STATUS, INCIDENT_TYPES } from "@/lib/constants";
 import { formHoldNote, type ActionFormKind } from "@/lib/incident-view-rules";
 import { callLine, firstReplyProblem, type ReportInput } from "@/lib/field-report";
+import { setAsideBy, setAsideNotice } from "@/lib/first-reply-race";
 import { SEARCH_ZONE } from "@/lib/search-rules";
 import { DateTime } from "luxon";
 import type { UpdateInput } from "@/lib/incident-update";
@@ -92,7 +94,23 @@ export function ActionPanel(p: ActionPanelProps) {
     wasFirstReply.current = firstReply;
   }, [firstReply]);
 
+  // The first reply this person sent, kept until it is known to stand. If a senior's first reply replaces it (or came first and turned it away) they are told here, not left to find it gone, and their text comes back to change and send as a comment (lib/first-reply-race.ts).
+  const { data: session } = useSession();
+  const sentFirst = React.useRef<string | null>(null);
+  const [setAside, setSetAside] = React.useState<string | null>(null);
+  React.useEffect(() => {
+    if (busy || !session?.user?.name) return;
+    const by = setAsideBy(incident.auditTrail ?? [], session.user.name, sentFirst.current);
+    if (!by) return;
+    const text = sentFirst.current!;
+    sentFirst.current = null;
+    setSetAside(setAsideNotice(by, { designation: session.user.designation }));
+    setComment(text);
+  }, [busy, incident.auditTrail, session?.user?.name, session?.user?.designation]);
+
   const send = async (data: UpdateInput) => {
+    if (firstReply && data.comment) sentFirst.current = data.comment;
+    else { sentFirst.current = null; setSetAside(null); }
     if (!firstReply) setComment(""); // the first reply's form keeps its answers (and so the reply) if the sending fails
     try { await p.onUpdate(data); } catch (error) { console.error("Update failed", error); }
   };
@@ -124,6 +142,7 @@ export function ActionPanel(p: ActionPanelProps) {
       </h2>
       <div className="space-y-4">
         {note && <Alert tone="info">{note}</Alert>}
+        {setAside && <Alert tone="info">{setAside}</Alert>}
         {p.isSpAdmin && p.referredToSpAdmin && <Alert tone="info">{referredBy(incident) ? `${nameWithDesignation(referredBy(incident), referredByDesignation(incident))} (admin)` : "An admin"} referred this incident to you. The reason is in the audit trail.</Alert>}
         {kind === "admin" && (
           <TypePriorityRow incident={incident} types={offeredTypes} typesLoading={typesLoading} newType={newType} onType={setNewType} newPriority={newPriority} onPriority={setNewPriority} permanentlyLocked={permanentlyLocked} busy={busy} held={held} onUnlockType={() => send({ action: "UNLOCK_TYPE" })} />
