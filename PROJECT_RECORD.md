@@ -1,0 +1,249 @@
+# IMS project record: what was done, how, and what was thrown away
+
+This is the long record of the IMS rebuild for Durgapur Steel Plant (DSP), written for me and for the next developer. It covers the original build (2025), the big rebuild (November and December 2026), the decisions, the things I discarded and why, and the rules I work by.
+
+Companion files: `IMS_MODERNIZATION_PLAN.md` (the plan and the phase list), `INSTALLERS_ON_VERCEL.md` (the installer downloads, in detail), `downloads/README.md` (names of the installer files), `docs/AI_OPPORTUNITIES.md`.
+
+The repository is **public**. So this record has no passwords, tokens, server addresses, phone numbers or personal data, and it must stay that way.
+
+Record last updated: 2026-12-14. Latest IMS commit at that time: `ab01e50`.
+
+---
+
+## 1. The set of apps
+
+IMS (Incident Management System) is one of three apps that share one database and one login (the employee ticket number is the common key). Each app is its own repository on GitHub under `goutamdebnath72`.
+
+| App | Folder on my Mac | Dev port | Purpose |
+| --- | --- | --- | --- |
+| `ims-revamp` (this one) | `/Users/apple/projects/ims-revamp` | 3002 | IT and Telecom incidents: raise, track, refer, report, close |
+| `dsp-ess` | `/Users/apple/projects/dsp-ess` | 3001 | Employee Self Service (payslips, claims, township layout map and more) |
+| `dsp-intranet` | `/Users/apple/projects/dsp-intranet` | 3000 | The intranet, with the search bar and the admin tools |
+| `dsp-shared` | `/Users/apple/projects/dsp-shared` | none | One place for everything the three apps use in common |
+
+Hosting is Vercel (free plan), functions run in Singapore next to the database (commit `12db5d8`, because login was slow). Database: PostgreSQL on Supabase. The data layer is written so that it can later move to Oracle (see section 7 of the modernisation plan).
+
+## 2. How the work is organised (rules I work by)
+
+These are my standing rules. A future developer or assistant should follow them.
+
+1. **Shared code lives once, in `dsp-shared`.** Never copy a file between apps. Order of work: push `dsp-shared` first, then update the lock in each app (`npm run shared:update` in the intranet and ESS; in IMS use `npm update dsp-shared`). If an app is pushed before `dsp-shared`, the Vercel build fails.
+2. **Three strict UI rules.** (a) Maximum modularization and sharing. (b) Dynamic sizes: only `rem` or a share of the screen, no `px` except 1px hairlines and media-query breakpoints; a sizing guard test fails on any `px`. (c) A modern, jaw-dropping UI that still looks like the pages already built (glass cards, same tile, chip and press style, same page title style as the dashboard).
+3. **One scale for all apps.** `dsp-shared/src/sizeScale.css` sets the root font size for IMS, ESS and the intranet, so all look the same on every monitor.
+4. **A back button on every page** where going back makes sense: a "<" icon button in the shared `PageHeader`, in the same place everywhere.
+5. **One page at a time.** A page is rebuilt, shown on my dev server, refined over my feedback, and committed only after I say so. Alternatives are added as switchable modules; what I approved is never replaced.
+6. **Commit and push only when I ask.** Commit messages end with the co-author line.
+7. **Never write to the live database from the assistant.** Reading is fine. Every SQL change is a numbered file in `sql/postgres/` that I run myself in the Supabase SQL editor; the assistant copies it to the clipboard (`pbcopy`) and shows the command.
+8. **Terminal commands** given to me start with `cd <project root> &&` and use absolute paths only.
+9. **Never print secrets** (passwords, tokens, `.env.local` lines). Only say whether they exist.
+10. **Never stop my dev servers.** Only processes started for a test are stopped, by their own id.
+11. **Test on a throwaway copy** when a test could change anything.
+12. **Judge a request against the whole system.** If an instruction would break the bigger business logic, do the logically right thing and say why.
+13. **Do not over-warn DSP users.** Many are not fluent in English. Use the simplest words and avoid extra warnings that confuse.
+14. **Comments and documents are in my own first-person voice.**
+
+## 3. Timeline
+
+### 3.1 First build (June to October 2025)
+
+Created from Create Next App with Material UI (MUI). Built in this order:
+
+- June 2025: Search and Archive page, Raise Incident form, user menu, incident details page with audit trail, PDF report, star ratings.
+- July 2025: role-based access (standard user, admin, vendor roles, Telecom, ETL, Biometric vendor), dashboard with charts, filtering and sorting, move from files to Vercel KV, then to the database.
+- August 2025: Prisma and PostgreSQL, user-facing resolution workflow, Telecom workflow, flexible login page that looks the same on small and big monitors.
+- September 2025: Telecom referral, ETL referral, SAP password reset workflow, generic and role dashboards, global loading overlay, layouts tuned for screens from 600 to 2560 pixels wide, priority chart.
+- October 2025: Next.js upgraded for a security fix.
+
+### 3.2 The revamp (November to December 2026)
+
+IMS joined the intranet (shared login and shared people table) and was rebuilt in phases (details in `IMS_MODERNIZATION_PLAN.md`).
+
+| Date | Commit | What |
+| --- | --- | --- |
+| 2026-11-26 | `696fee0` | IMS joins the intranet: one password for every employee, roles from the department, vendor accounts in their own table, one-time-code door for the intranet button, data in the intranet database (own `ims` schema). |
+| 2026-11-27 | `12db5d8` | Vercel functions run in Singapore. |
+| 2026-12-02 | `52c1fe1` | Phase 0: safety net, access fixes, clean-up. |
+| 2026-12-02 | `ded11e1` | Phase 1: Next.js 16 and React 19. |
+| 2026-12-03 | `2ff09b2` | Phase 2: Prisma replaced by an Oracle-portable TypeORM data layer. |
+| 2026-12-03 | `b18ef0f` | Phase 3: the whole code base in strict TypeScript. |
+| 2026-12-04 | `bd6e61d`, `f1b2b8c` | Phase 4 begins: theme, faster sign-in, embossed login, Raise Incident page on Tailwind with step-gated cards. |
+| 2026-12-05 to 07 | `35f12df` ... `5557f36` | Round embossed login card (also in ESS), drafts and guides on /raise, login locked by a fingerprint test, one shared picture gallery, one shared profile picture, picture protection, guide pictures open in a larger window, sign-in settle effect. |
+| 2026-12-08 | `43a9f8b`, `dfa0cbf`, `957ce71` | Search and Archive rebuilt; incident details page rebuilt; team dashboards (Telecom, ETL, Network AMC, Biometric AMC) rebuilt as one role dashboard. |
+| 2026-12-09 | `be76a80`, `fc2e9a8` | PAX directory check and the Raise form prefill rules; one ticket-number and contact-number rule. |
+| 2026-12-10 | `2723529` ... `613c57b` | Results table columns, security headers and wrong-password limit, the slide switch, CCTV self-check, power-cut and modem questions in the Network check. |
+| 2026-12-11 | `1fa6b04` ... `a9896ae` | Redesigned dashboard cards and charts, shared pixel theme switch. |
+| 2026-12-12 | `fdb525f` | Troubleshooting before referral, field reports, closing rules, incident pictures, new-incident alert, grammar check, C&IT role roster and live role, CCTV, BAMS, PC-start and SRM Portal self-checks, Refer to SP Admin. |
+| 2026-12-13 | `d880b11`, `bd80a7e` | SAP GUI Installation check and three PDF guides renewed from my real pictures and files; the check flow after the installation. |
+| 2026-12-13 | `30066f0` | Pictures in the guide window enlarge on a click; sensitive details blurred in 7 pictures; PDFs rebuilt. |
+| 2026-12-14 | `ab01e50` | Installers also work on Vercel (private GitHub Release). See `INSTALLERS_ON_VERCEL.md`. |
+
+## 4. Main features and how they are built
+
+### 4.1 Raise Incident (`/raise`) and the self-checks
+
+The person describes a problem and, for many types, answers a guided check first. Many incidents are solved by the check, and what the check found is written into the incident description so the administrator does not start from zero.
+
+- Pure rules live in `lib/*.ts` with tests (the test runner cannot import `.tsx`). Screens are in `components/raise/...`.
+- Every success or failure question is wrapped in `OutcomeGroup`: while unanswered, its buttons wear a thin turning border. The green "fixed" card is one shared `ResolvedExitCard` with one solid exit button that clears the form and the saved draft.
+- Drafts are kept for 4 hours per signed-in person, so work survives a PC restart. The notice wording is in `lib/resumeCopy.ts`. A loud "your work is saved" card is shown only where the person leaves the same PC; in a total network outage only a quiet hint is shown (the form is probably open on another PC).
+- **Network and Internet check:** first asks whether the PC starts at all (a PC that does not start is hardware or operating system, so it goes to ETL, not to the network team). Then the four service rows (shared in `lib/connectivity-services.ts`), the modem and load-shedding questions (shared in `lib/connectivity-power.ts`, same for CCTV), and the LAN port lights picture.
+- **CCTV check** (`lib/cctv-triage.ts`): all or some cameras; load shedding at the DVR place; DVR seen on a TV (never the network) or on a PC; the PC's four checks; viewer answer. It ends with a verdict line for the administrator. A setup diagram is shown as a guarded picture (no download, hides itself when the window is not active or a screenshot key is used; no web page can stop a photo of the screen).
+- **Biometric (BAMS) attendance check** (`lib/bams-attendance.ts`): two attendance symptoms and a fixed two-step advice. Contact numbers live only in that file.
+- **EPMS password:** C&IT never resets EPMS passwords; the check tells the person to call the HR executive who does it. Only the executive's ticket number and phone are in code (`lib/epms-triage.ts`); name and designation are read live from the database.
+- **SAP GUI Installation check** (section 5).
+- **Optional pictures** (up to 3 JPEG, shrunk in the browser, EXIF removed) are stored in `ims.incident_images` and seen only by the administrator and the requestor.
+- **Prefill rules** (`lib/raise-department.ts`, `raise-contact.ts`, `raise-location.ts`, `raise-subject.ts`): department by department code only; contact number only for executives; locations remembered per person; if the incident is on behalf of another person, everything follows that person. Locations are always capitals.
+- **PAX directory:** one master list `public.pax_directory`, kept by the HOD of C&IT in the intranet. IMS never writes to it. IMS records "sightings" (a PAX seen at a place on 2 different days is offered later) and reports differences on `/pax-check`.
+- **Duplicate guard:** the Submit button locks at once, and the server returns the first incident when the same person sends the same content within 2 minutes (`lib/duplicate-incident.ts`).
+
+### 4.2 Incident life cycle and rules
+
+- **Troubleshooting before referral** (`lib/troubleshooting.ts`): an administrator cannot refer a job to Telecom, ETL or a vendor without real troubleshooting on the incident, either the person's finished self-check or the administrator's own phone record. The server refuses too. Vendors see an incident only after an administrator has referred it. An AI second opinion (Claude Haiku, key in settings) can flag vague remarks; with no key the plain rules decide.
+- **Field reports** (`lib/field-report.ts`): vendors, Telecom and ETL file a report (issue found, solution provided or not, details). Only an administrator or super administrator resolves, and only when the current round holds a complete solved report.
+- **New-incident alert** (`components/NewIncidentAlert.tsx`): a sound and a corner message for a new general incident (administrator) or new system incident (super administrator), polled every 15 seconds, also in a background tab.
+- **Roles:** super administrator and administrator come from two explicit lists in `ims.cit_roster` (not from department). The intranet has a tool for the HOD to authorise or withdraw them; a withdrawal never deletes and works instantly in IMS (`lib/live-role.ts`).
+- **Designations** next to names are always read live from the database, never written in code.
+- **Results table:** columns Incident, Requestor, Department, Location, Priority, Status, Reported; a strip with "Call received by" and "Last comment by" opens under a row when the mouse rests on it for 350 ms. "C&IT" is written one way in all apps (`dsp-shared/citName`).
+
+### 4.3 Look and feel
+
+- Tailwind 4 with the shared pixel theme switch, glass cards, one scale in `rem`.
+- Dashboards: square stat cards, a pie chart whose grow-in animation must not be lazy-loaded (lazy loading killed it), the shared pill column chart for status.
+- Sign-in card: round embossed card shared by IMS and ESS, flips on the click, draws a tick, with a small sideways settle on arrival (`dsp-shared/loginSettle`). Both login pages are locked by fingerprint tests; a deliberate change must paste the new fingerprint in the same edit.
+- Guide pictures open in the shared `PictureModal` (own aspect ratio, arrows and keys for a series).
+
+### 4.4 Security
+
+- Security headers and a wrong-password limit for all three apps (`dsp-shared`), 20 incidents per 10 minutes per person, user rows sent to browsers are stripped of private fields (`lib/public-people.ts`, the password column is `select: false`).
+- All pictures in all apps are protected by `dsp-shared` (no download, no print, only routes that allow it).
+- PDF uploads are checked for scripts and embedded files (`dsp-shared/pdfSafety`).
+- Residual risks that are known and left open: the intranet has no Content-Security-Policy yet; the PDF check is a first screen and not an antivirus; the limiter tables are per running copy on Vercel; installers are served without a published hash.
+
+## 5. SAP GUI Installation check (2026-12-13)
+
+Incident type "SAP GUI INSTALLATION". It was built from my own screenshots and files.
+
+Flow (`components/raise/sapgui/SapGuiInstallTroubleshooter.tsx`, rules in `lib/sap-gui.ts`):
+
+1. Which Windows version (shared `WindowsVersionQuestion`).
+2. Uninstall the old SAP programs by their exact names (Windows 7 can only have had 7.30; Windows 8, 10 and 11 may have had any version, so both lists are shown).
+3. Delete the folder `SAP` inside `C:\Program Files (x86)` (for all versions).
+4. Restart.
+5. Choose the version (7.30 only on Windows 7; 7.50 or 7.70 on newer Windows) and download. WinRAR (64 or 32-bit) and Java are downloaded first if the PC does not have them.
+6. Check after the installation: the Desktop shortcut `SAP Logon`, the tab `Connections`, and the four options (BI Production, ECC Production, End User Training, SCM Production).
+7. If the four options are missing: SAPUILandscape.exe (7.50 and 7.70, runs without a window) or saplogon.exe (7.30 only, 64-bit Windows only, no window).
+8. If ECC Production shows "Logon balancing error 88": first check dsp.com, Internet and the proxy. If all open: for 7.50 and 7.70 do the Security Settings first; then run SAPLIFELINE.exe (fills the hosts file) as administrator. If something does not open, it is a network problem and an incident is raised.
+
+Three PDF guides (`assets/sap-gui-guides/`) are rebuilt by `node scripts/sap-gui-guides/build.mjs`. Words live once in `lib/sap-gui.ts` and are repeated in `scripts/sap-gui-guides/guides.mjs`; a test keeps them equal. All red marks on pictures live once in `lib/guide-marks.json` (used by the PDFs and the pop-ups). The guide pop-ups use the viewer `GuidePdfModal` (pdf.js, zoom 25 to 400 per cent).
+
+Decisions and things dropped:
+
+- No "delete only this folder, do not delete other SAP folders" warnings: before a fresh install everything of an earlier version is cleaned anyway, and warnings confuse DSP users.
+- The Security Settings step is no longer mandatory; it is only used for error 88 on 7.50 and 7.70.
+- Alternative download texts and intranet download links were removed from the PDFs: files are downloaded only from the Raise page.
+- A screenshot from an old EPMS incident in my Drive folder was ignored on purpose.
+- Pictures that showed server addresses and a user name were blurred in 7 images, because the repository is public. The older unblurred pictures still exist in the Git history of this public repository (not removed).
+- `SNC Client Encryption 2.0`, seen on one PC, is left alone (not on the uninstall list).
+
+## 6. Installer downloads on Vercel (2026-12-13/14)
+
+Fully described in `INSTALLERS_ON_VERCEL.md`. In short: the 11 installer files are in the private repository `goutamdebnath72/dsp-installers`, Release `installers-v1`. The download routes check the sign-in and send the browser to GitHub's temporary signed address. A read-only token is kept only in Vercel settings. Rejected: public repository, `public/`, Vercel Blob, the database, and any paid storage. Verified on the live site on 2026-12-14.
+
+## 7. ESS Township Layout map (2026-12-13, repository `dsp-ess`, commit `6551b4d`)
+
+Problem: the hand-made canvas map drifted: street lines and street names slid off while zooming.
+
+Options I considered and the decision:
+
+- **Google Maps:** rejected. It has no plot or quarter detail of the township, needs a billing card and a key (I will not pay), DSP PCs may not reach Google, and my own drawing would still have to be laid over it and would drift again.
+- **MapLibre GL on my own drawing:** chosen. Own data, no key, no fee, runs fully from our own server.
+
+How it was done:
+
+- The page `src/modules/township/map.html` now uses MapLibre GL 6.22.0 (exact version). The geometry moved out of the page into `assets/data.mjs` with the numbers untouched.
+- The drawing has no real coordinates. It is placed near Durgapur at true scale (`ll()`, `toWorld()`, `kOf()`, `zOf()`). Line widths and text sizes follow the drawing by zoom expressions, with caps so deep zoom never makes heavy bands.
+- Roads that nest (rings inside rings) are turned into polygons with holes when the page opens.
+- Street names appear at the zoom where they can be read; fonts are the Open Sans Semibold glyph files, copied into the app.
+- Files come only through one signed-in route `/api/township/asset?f=` with a fixed whitelist of names. The map page has its own strict Content-Security-Policy (`default-src 'none'` and only what the map needs).
+- Light and dark themes, a Layers list, search with a pin, zone drawing, an overview mini map, no rotation, a loading cover that ends when the map is loaded.
+- Tested in a browser on a throwaway copy (dev and production build): 18 checks passed, no console errors, no CSP violations, a 390 pixel wide screen has no sideways overflow.
+
+Lessons: the `idle` event of the map was not reliable (use `map.loaded()` with a 20 second fallback); the text `let theme='dark';` must stay exactly like this because another file replaces it; the overview canvas must not be drawn before the first map render.
+
+Known, not caused by this work: one old red self-test in ESS (`developers.selftest.ts`, "the deployed route carries the folder"), because its pattern does not match an escaped key in `next.config.js`.
+
+## 8. Other shared work done in `dsp-shared` (summary)
+
+- Login card, login settle, date field with a toggling calendar button, picture modal and series, picture guard, profile picture (one picture per person in one table for all three apps), account menu and avatar tools, sizing guard and scale, security headers, login throttle, PDF safety, slide switch, pixel theme switch, one-time code door (`StepUpDoor`, glassy OTP card), one-press rule (`Button once`, `useSingleFlight`), PAX word matching, ticket and contact rules, `citName`.
+- Intranet: IMS access manager (authorise or withdraw administrators; one code step for all admin pages), PAX editor link from IMS, omnibar sign-in rule, Heads of DSP portraits stored in the database.
+
+## 9. SQL files (owner runs them by hand)
+
+Files are in `sql/postgres/`. I run each once, as the schema owner, in the Supabase SQL editor. The assistant never writes to the live database. Run status is not tracked in this file; check the database.
+
+| File | Purpose |
+| --- | --- |
+| `02` and `03` | Phase 2: the new Oracle-portable schema (copy of the live data) and the one-step swap to it |
+| `04` | SAIL P.No index and view |
+| `05` | Raise drafts |
+| `06` | Puts back a cut-off job title |
+| `07` | Location memory |
+| `08` | PAX sightings |
+| `09` | Read access to the master PAX directory |
+| `10` | Incident contact number and area PAX (must run before the new code reaches a server) |
+| `11` | Two indexes for the incident list |
+| `12` | Incident pictures |
+| `13`, `14`, `16` | C&IT roster, one person kept as super administrator, withdrawal fields |
+| `15` | Only the requestor rates an incident: clears the stars left by staff steps |
+| `17` | A fresh start: removes the General incidents raised under the old rules (System incidents untouched) |
+| `18` | EPMS PASSWORD incident type (pending: run it once) |
+
+## 10. Tests and checks
+
+- `npx tsc --noEmit`, `npx eslint lib components app`, `npm test` (454 tests at the last run, all passing).
+- Sizing guard test (no `px`), login lock tests, picture guard tests, tests that keep texts in code and in the PDF builder equal.
+- UI is checked in light and dark, at several widths (390, 1024, 1280, 1440, 1920, 2560).
+- For anything that touches the database or an account, a throwaway copy with a fake ticket is used, and the test row is deleted afterwards.
+
+## 11. Open items and known limits
+
+- Run SQL `18` (EPMS PASSWORD type).
+- The grammar check needs a self-hosted LanguageTool server (Vercel cannot run it); without it the browser spell check is used.
+- The AI second opinion needs an API key; without it plain rules decide.
+- One old ESS self-test is red for a reason that is not related to recent work.
+- The intranet needs a Content-Security-Policy after a pass over its PDF viewers.
+- Old unblurred guide pictures are in the Git history of this public repository.
+- Some picture questions are still open: the picture file name versus the text name for the 7.50 package, and pictures for 7.70 and older versions from another PC.
+- The installer token has no expiration; if it is ever revoked, downloads stop until a new one is set in Vercel.
+
+## 12. The "Back button hangs" fix (2026-12-14)
+
+Report: on the Raise page, after a problem was solved in the middle of a check and the form was cleared, the Back button made the page hang and the person could not return.
+
+What I found (the Back button was built on three weak points):
+
+1. **A guess instead of the truth.** `lib/back-nav.ts` decided "there is a page to go back to" by watching URL changes. A page that replaces itself (sign-in, the "resume" step on `/raise`, a filter change) looks like a second page, but leaves no history entry. Then "back" left the app (a test tab went to a blank page) or did nothing.
+2. **A loading mark that could stay on for ever.** `useBack` switched the global loading mark on and expected the page address to change to switch it off. When "back" did not move, nothing switched it off.
+3. **The menu was locked by that mark.** The sidebar buttons were disabled while the mark was on, and the mark is also written by data loads (the dashboard's own request writes it on every page). So one stuck mark froze the whole menu: the page looked hung.
+
+The fix:
+
+- `lib/back-nav.ts`: reads the browser's own history (Navigation API) to know if an earlier page of this app exists (not the login page, not another site, not the same address); the old guess stays only as a fallback for browsers without that API. Tests in `lib/back-nav.test.ts`.
+- `hooks/useBack.ts`: if the address has not changed 0.9 seconds after "back", it opens the fallback page and switches the loading mark off.
+- `context/LoadingContext.tsx`: the loading mark switches itself off after 45 seconds at most.
+- `components/AppLayout.tsx`: the menu buttons are no longer disabled by the loading mark.
+
+Checked in a real Chrome on a throwaway copy: reset then Back (button and browser's own Back) goes to the dashboard; a tab with no earlier page stays in the app; a "back" made to do nothing is rescued in under a second and the loading mark goes off.
+
+Honest note: the exact hang on my own PC was not reproduced in the normal path (it worked); the three weak points above were found by reading and proven one by one. If it ever hangs again, look at the browser console first.
+
+## 13. Lessons learned (short)
+
+- Push the shared package first, then the apps.
+- A Vercel setting is read only by a deployment made after it was saved. Check the Deployments page for the commit id.
+- Do not lazy-load an animated chart. A chart whose radius changes while it grows cancels its animation.
+- Next.js dev does not reload edits made inside `node_modules/dsp-shared`; remove `.next` and restart only your own server.
+- Never run `npm install --no-package-lock` in these apps; it moved about 144 packages and broke running dev servers.
+- A `px` anywhere fails the sizing guard; use `rem`.
+- Logging out of the GitHub command line tool can remove the saved Git login from the keychain; check before logging out.
+- Never print secrets, even inside a check command.

@@ -292,7 +292,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             )}
             <button
               type="button"
-              disabled={isLoading}
               onClick={() => handleLinkClick(item.href)}
               className={cn(
                 "press group relative flex w-full cursor-pointer items-center justify-between gap-2.5 overflow-hidden rounded-2xl border px-3 py-2.5 text-left text-[0.875rem] font-semibold transition-all duration-200 disabled:opacity-50",

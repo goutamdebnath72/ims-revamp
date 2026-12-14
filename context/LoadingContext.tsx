@@ -21,6 +21,9 @@ const LoadingContext = createContext<LoadingContextValue>({
 
 export const useLoading = () => useContext(LoadingContext);
 
+/** The loading mark never stays on longer than this without being asked again: whatever set it (a page, a navigation that did not happen, a request that never answered), the screen comes back by itself. */
+export const LOADING_FAILSAFE_MS = 45000;
+
 export const LoadingProvider = ({ children }: { children: React.ReactNode }) => {
   const [isLoading, setIsLoading] = useState(false);
   const pathname = usePathname();
@@ -29,6 +32,12 @@ export const LoadingProvider = ({ children }: { children: React.ReactNode }) => 
   useEffect(() => {
     setIsLoading(false);
   }, [pathname, searchParams]);
+
+  useEffect(() => {
+    if (!isLoading) return;
+    const timer = window.setTimeout(() => setIsLoading(false), LOADING_FAILSAFE_MS);
+    return () => window.clearTimeout(timer);
+  }, [isLoading]);
 
   const value = useMemo(() => ({ isLoading, setIsLoading }), [isLoading]);
 
