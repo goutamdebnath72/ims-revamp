@@ -86,6 +86,14 @@ test("a comment that only says solved is caught; a real one is not", () => {
   for (const t of ["Replaced the faulty patch cord, now working fine", "Will visit the site at 3 pm", "Please send the IP address", ""]) assert.equal(isBareSolvedComment(t), false, t);
 });
 
+test("the first reply calls an executive's CUG a CUG, never a PAX", () => {
+  assert.match(firstReplyTemplate({ name: "A B", pax: "9434791276", at: "now" }), /^Call received from A B, CUG 9434791276, at now\./);
+  assert.match(firstReplyTemplate({ name: "A B", pax: "40544", at: "now" }), /, PAX 40544, at now\./);
+  assert.match(firstReplyTemplate({ name: "A B", pax: "12345", at: "now" }), /, Contact no\. 12345, at now\./);
+  assert.match(firstReplyTemplate({ name: "A B", pax: "9434791276", areaPax: "40544", at: "now" }), /^Call received from A B, CUG 9434791276, PAX 40544, at now\./);
+  assert.equal(firstReplyTemplate({ name: "A B", pax: "  ", at: "now" }).startsWith("Call received from A B, at now."), true);
+});
+
 test("the first reply says what was understood and what will be done", () => {
   const t = firstReplyTemplate({ name: "Ram Das", pax: "40544", at: "Sat 12 Dec 2026, 10:15 am" });
   assert.match(t, /^Call received from Ram Das, PAX 40544, at Sat 12 Dec 2026, 10:15 am\./);

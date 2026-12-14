@@ -73,8 +73,8 @@ export function ActionPanel(p: ActionPanelProps) {
   React.useEffect(() => {
     if (kind !== "admin" || !isNew || seededFor.current === incident.id) return;
     seededFor.current = incident.id;
-    setComment((cur) => cur || firstReplyTemplate({ name: incident.requestor?.name, pax: incident.contactNo, at: DateTime.now().setZone(SEARCH_ZONE).toFormat("ccc d LLL yyyy, h:mm a") }));
-  }, [kind, isNew, incident.id, incident.requestor?.name, incident.contactNo]);
+    setComment((cur) => cur || firstReplyTemplate({ name: incident.requestor?.name, pax: incident.contactNo, areaPax: incident.areaPax, at: DateTime.now().setZone(SEARCH_ZONE).toFormat("ccc d LLL yyyy, h:mm a") }));
+  }, [kind, isNew, incident.id, incident.requestor?.name, incident.contactNo, incident.areaPax]);
 
   const send = async (data: UpdateInput) => {
     setComment("");

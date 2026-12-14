@@ -13,6 +13,7 @@
 // A plain comment that says nothing but "solved" is refused too (the person is sent to the report form).
 // The screens: components/incident/action/FieldReportForm.tsx, components/incident/dialogs/ResolutionForm.tsx, components/incident/action/ActionPanel.tsx. The server applies the same rules: lib/incident-update-rules.ts.
 
+import { DEPT_PAX_REGEX, EXECUTIVE_CUG_REGEX } from "dsp-shared/contactNo";
 import { AUDIT_ACTIONS, INCIDENT_STATUS, INCIDENT_TYPES, RESOLUTION_ACTIONS, TEAMS, USER_ROLES } from "./constants";
 
 export type ReportOutcome = "solved" | "not_solved";
@@ -172,11 +173,19 @@ export const ISSUE_LABEL = "Issue understood:";
 export const ACTION_LABEL = "Action planned:";
 export const ACTION_CHOICES = ["Remote support", "Site visit", "Vendor visit", "Refer to Telecom / ETL"] as const;
 
-export interface CallDetails { name?: string | null; pax?: string | null; at: string }
+/** `pax` is the incident's contact number: a department PAX, or an executive's CUG mobile number. `areaPax` is the optional, confirmed-working PAX of the area that an executive may add. */
+export interface CallDetails { name?: string | null; pax?: string | null; areaPax?: string | null; at: string }
+
+/** What to call the number the caller gave. An executive's CUG is a mobile number, never a PAX, so it must not be written as one. */
+export function contactLabel(no: string): string {
+  if (EXECUTIVE_CUG_REGEX.test(no)) return "CUG";
+  return DEPT_PAX_REGEX.test(no) ? "PAX" : "Contact no.";
+}
 
 /** The first reply, prepared: who called and when (written for the admin), and two lines for him to complete. */
 export function firstReplyTemplate(call: CallDetails): string {
-  const who = [call.name ? `Call received from ${String(call.name).trim()}` : "Call received", call.pax ? `PAX ${String(call.pax).trim()}` : ""].filter(Boolean).join(", ");
+  const numbers = [call.pax, call.areaPax].map((n) => String(n ?? "").trim()).filter(Boolean).map((n) => `${contactLabel(n)} ${n}`);
+  const who = [call.name ? `Call received from ${String(call.name).trim()}` : "Call received", ...numbers].join(", ");
   return `${who}, at ${call.at}.\n${ISSUE_LABEL} \n${ACTION_LABEL} `;
 }
 
