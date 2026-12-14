@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { PRIVATE_KEYS, userForViewer, withoutPrivateFields } from "./public-people";
+import { PRIVATE_KEYS, keptFor, userForViewer, withoutPrivateFields } from "./public-people";
 
 const person = { id: "u1", role: "standard", name: "A B", ticketNo: "111111", designation: "Manager", contactNo: "9000000000", password: "$2b$10$hash", sailPNo: "P123", emailId: "a@b.in", emailIdNic: "a@nic.in", essUserId: "111111", passwordLastChanged: new Date("2026-12-01T00:00:00Z"), department: { id: "d1", code: 98540, name: "C&IT" } };
 
@@ -36,6 +36,17 @@ test("an administrator and the person himself also get the last password change;
     assert.ok("passwordLastChanged" in out);
     for (const k of PRIVATE_KEYS) assert.ok(!(k in out), k);
   }
+});
+
+test("an administrator keeps the SAIL P/No on an incident (the SAP reset needs it); nobody else does, and the rest stays private for all", () => {
+  const incident = { requestor: person };
+  for (const role of ["admin", "sys_admin"]) {
+    const out = JSON.stringify(withoutPrivateFields(incident, keptFor({ role })));
+    assert.ok(out.includes("P123"));
+    assert.ok(!out.includes("$2b$10$hash") && !out.includes("a@b.in") && !out.includes("essUserId"));
+  }
+  for (const role of ["standard", "network_amc", "telecom_dept", undefined]) assert.ok(!JSON.stringify(withoutPrivateFields(incident, keptFor({ role }))).includes("P123"), String(role));
+  assert.deepEqual(keptFor(null), []);
 });
 
 // A guard over the SOURCE: every route that answers with an incident passes it through withoutPrivateFields, so a new route cannot forget.

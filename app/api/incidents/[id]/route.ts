@@ -13,7 +13,7 @@ import { AUDIT_ACTIONS, TEAMS } from "@/lib/constants";
 import { spAdminReferralComment } from "@/lib/sp-admin-referral";
 import { normalizeUpdateBody, type UpdateBodyInput } from "@/lib/incident-flow";
 import { canViewIncident, canUpdateIncident, canEditAuditEntry, isRequestorOf, type AccessResult } from "@/lib/incident-access";
-import { withoutPrivateFields } from "@/lib/public-people";
+import { keptFor, withoutPrivateFields } from "@/lib/public-people";
 import { updateProblem } from "@/lib/incident-update-rules";
 import { remarkProblem } from "@/lib/remark-review";
 import { adminRecordComment, tidyFound, type AdminRecord } from "@/lib/troubleshooting";
@@ -38,7 +38,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     const incident = await getIncidentById(id);
     const seen = canViewIncident(session.user, incident);
     if (!seen.ok) return refuse(seen);
-    return NextResponse.json(withoutPrivateFields(await withDesignations(incident)));
+    return NextResponse.json(withoutPrivateFields(await withDesignations(incident), keptFor(session.user)));
   } catch (error) {
     console.error(`Failed to fetch incident ${id}:`, error);
     return NextResponse.json({ message: "Failed to fetch incident" }, { status: 500 });
@@ -81,7 +81,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         return NextResponse.json({ message: "A comment of 1 to 10,000 characters is required." }, { status: 400 });
       }
       await editAuditComment(body.entryId, body.newComment);
-      return NextResponse.json(withoutPrivateFields(await withDesignations(await getIncidentById(id))));
+      return NextResponse.json(withoutPrivateFields(await withDesignations(await getIncidentById(id)), keptFor(session.user)));
     }
 
     const allowed = canUpdateIncident(user, existing, body);
@@ -110,19 +110,19 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       const t = body.troubleshooting as AdminRecord;
       const rec: AdminRecord = { contactName: String(t.contactName ?? ""), contactPhone: String(t.contactPhone ?? ""), checks: Array.isArray(t.checks) ? t.checks : [], found: tidyFound(String(t.found ?? "")) };
       const saved = await updateIncident(id, { action: AUDIT_ACTIONS.ADMIN_TROUBLESHOOTING, comment: adminRecordComment(rec, existing.incidentType?.name) }, user);
-      return NextResponse.json(withoutPrivateFields(await withDesignations(saved)));
+      return NextResponse.json(withoutPrivateFields(await withDesignations(saved), keptFor(session.user)));
     }
     if (body.referToVendor) {
       const to = body.referToVendor === "biometric_vendor" ? "Biometric vendor" : "Network vendor";
       const note = typeof body.comment === "string" && body.comment.trim() ? `\n\n---\n${body.comment.trim()}` : "";
       const saved = await updateIncident(id, { action: AUDIT_ACTIONS.REFERRED_TO_VENDOR, comment: `Referred to the ${to}.${note}` }, user);
-      return NextResponse.json(withoutPrivateFields(await withDesignations(saved)));
+      return NextResponse.json(withoutPrivateFields(await withDesignations(saved), keptFor(session.user)));
     }
 
     // The admin hands a general incident to the SP Admin (lib/sp-admin-referral.ts): one audit entry with the reason, and the team becomes "SP Admin"; the status stays Processed.
     if (body.referToSpAdmin) {
       const saved = await updateIncident(id, { action: AUDIT_ACTIONS.REFERRED_TO_SP_ADMIN, assignedTeam: TEAMS.SP_ADMIN, comment: spAdminReferralComment(typeof body.comment === "string" ? body.comment : "") }, user);
-      return NextResponse.json(withoutPrivateFields(await withDesignations(saved)));
+      return NextResponse.json(withoutPrivateFields(await withDesignations(saved), keptFor(session.user)));
     }
 
     // A report is its own audit entry (written by us, from the three fields); Telecom and ETL hand the incident back to C&IT with it. An admin resolving sends his report along with the step: the report is written first, then the resolution.
@@ -135,14 +135,14 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         void _sent;
         saved = await updateIncident(id, normalizeUpdateBody(saved?.status ?? existing.status, rest), user);
       }
-      return NextResponse.json(withoutPrivateFields(await withDesignations(saved)));
+      return NextResponse.json(withoutPrivateFields(await withDesignations(saved), keptFor(session.user)));
     }
 
     // A referral to Telecom, or the first action on a New incident (lib/incident-flow.ts).
     const normalizedBody = normalizeUpdateBody(existing.status, body);
 
     const updatedIncident = await updateIncident(id, normalizedBody, user);
-    return NextResponse.json(withoutPrivateFields(await withDesignations(updatedIncident)));
+    return NextResponse.json(withoutPrivateFields(await withDesignations(updatedIncident), keptFor(session.user)));
   } catch (error) {
     console.error(`Failed to update incident ${id}:`, error);
     return NextResponse.json({ message: "Failed to update incident" }, { status: 500 });

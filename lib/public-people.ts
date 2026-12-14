@@ -5,16 +5,22 @@
 // could read them in the browser's network tab, for every person on every incident.
 // `withoutPrivateFields` removes those keys wherever they sit in an answer (it works on the JSON the browser would receive, so the types and dates stay as they were), and `userForViewer` is the short record the user lookup returns.
 // Everything the screens use stays: id, role, name, ticket number, designation, department, contact number (the people who solve an incident need it), the dates.
-// Exports: PRIVATE_KEYS, withoutPrivateFields, userForViewer. Read by every route that returns incidents or a person; tested by lib/public-people.test.ts.
+// One exception: on a single incident an administrator keeps the SAIL P/No (`keptFor`), because the SAP password reset is done on it.
+// Exports: PRIVATE_KEYS, withoutPrivateFields, keptFor, userForViewer. Read by every route that returns incidents or a person; tested by lib/public-people.test.ts.
 
 import { USER_ROLES } from "@/lib/constants";
 
 /** Keys of a person's row that never go to a browser. */
 export const PRIVATE_KEYS: readonly string[] = ["password", "sailPNo", "emailId", "emailIdNic", "essUserId"];
 
-/** The same data with the private keys taken out at every depth. */
-export function withoutPrivateFields<T>(data: T): T {
-  return JSON.parse(JSON.stringify(data, (key, value) => (PRIVATE_KEYS.includes(key) ? undefined : value)));
+/** The same data with the private keys taken out at every depth. `keep` names keys that this reader may see (see `keptFor`). */
+export function withoutPrivateFields<T>(data: T, keep: readonly string[] = []): T {
+  return JSON.parse(JSON.stringify(data, (key, value) => (PRIVATE_KEYS.includes(key) && !keep.includes(key) ? undefined : value)));
+}
+
+/** What an administrator may still see on a single incident: the SAIL P/No of the people it is about. The SAP password reset works on it (the dialog needs it, and the audit entry of a reset names it anyway). Everybody else: nothing. */
+export function keptFor(viewer: { role?: string } | null | undefined): readonly string[] {
+  return viewer?.role === USER_ROLES.ADMIN || viewer?.role === USER_ROLES.SYS_ADMIN ? ["sailPNo"] : [];
 }
 
 interface PersonRow { id: string; role: string; name: string; ticketNo: string; designation?: string | null; contactNo?: string | null; passwordLastChanged?: Date | string | null; department?: unknown }

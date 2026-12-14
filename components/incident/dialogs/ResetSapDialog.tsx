@@ -3,6 +3,7 @@
 // components/incident/dialogs/ResetSapDialog.tsx
 // RESET A SAP PASSWORD for the person the incident is about (the affected person when it was raised on their behalf, else the requestor): who it is for (name and SAIL P/No), and the admin's own password (AdminResetDialog). The reset itself is the server's (/api/admin/change-sap-password).
 import * as React from "react";
+import { Alert } from "@/components/ui";
 import type { IncidentDTO } from "@/lib/types";
 import { AdminResetDialog, PersonFacts } from "./AdminResetDialog";
 
@@ -17,7 +18,8 @@ export function ResetSapDialog({ open, onClose, onSuccess, incident }: { open: b
       body={() => ({ targetSailPNo: requestor?.sailPNo, incidentId: incident.id })}
       canSubmit={Boolean(requestor?.sailPNo)}
     >
-      {requestor && <PersonFacts rows={[["Name", requestor.name], ["SAIL P/No", requestor.sailPNo]]} />}
+      {requestor && <PersonFacts rows={[["Name", requestor.name], ["SAIL P/No", requestor.sailPNo || "Not recorded"]]} />}
+      {requestor && !requestor.sailPNo && <Alert tone="warning">No SAIL P/No is recorded for this person, so the reset cannot be done from here.</Alert>}
     </AdminResetDialog>
   );
 }
