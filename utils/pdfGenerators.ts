@@ -1,6 +1,6 @@
 // File: utils/pdfGenerators.ts
 import { actionLabel } from "@/lib/closing-rules";
-import { plainComment } from "@/lib/pdf-comment";
+import { RULE, commentLines, plainComment } from "@/lib/pdf-comment";
 import { jsPDF } from "jspdf";
 import autoTable, { type CellInput } from "jspdf-autotable";
 import { DateTime } from "luxon";
@@ -106,7 +106,7 @@ export function generateIncidentPdf(incident: IncidentDTO, auditTrail: AuditEntr
     startY: currentY,
     head: [["Timestamp", "Author", "Action", "Comment"]],
     body: (auditTrail || []).map((entry) => {
-      // the page draws the comment as Markdown; a PDF cell needs it as plain lines (lib/pdf-comment.ts)
+      // the page draws the comment as Markdown; the cell holds it as plain lines, and the bold ones are drawn over it (lib/pdf-comment.ts)
       const cleanedComment = plainComment((entry.comment || "").replace("Final Rating:", ""));
       return [
         toLuxon(entry.timestamp)
@@ -142,65 +142,41 @@ export function generateIncidentPdf(incident: IncidentDTO, auditTrail: AuditEntr
       if (data.section === "body" && data.column.index === 3) {
         const entry = auditTrail[data.row.index];
         if (!entry) return;
-        const separator = "\n---\n";
         const cellDoc = data.doc;
         const cell = data.cell;
 
-        // Logic for the separator line
-        const plain = plainComment((entry.comment || "").replace("Final Rating:", ""));
-        if (plain.includes(separator)) {
-          const [header, body] = plain.split(separator);
-
-          // FIX #1: Erase background without touching borders
+        // A comment with a bold line (a password reset's ID and password, as on the page) or a rule is drawn line by line over the plain text the cell holds (lib/pdf-comment.ts)
+        const lines = commentLines((entry.comment || "").replace("Final Rating:", ""));
+        if (lines.some((l) => l.bold || l.text === RULE)) {
+          // erase the cell's background without touching its borders
           const borderWidth = 0.1;
           cellDoc.setFillColor(255, 255, 255);
-          cellDoc.rect(
-            cell.x + borderWidth,
-            cell.y + borderWidth,
-            cell.width - borderWidth * 2,
-            cell.height - borderWidth * 2,
-            "F"
-          );
+          cellDoc.rect(cell.x + borderWidth, cell.y + borderWidth, cell.width - borderWidth * 2, cell.height - borderWidth * 2, "F");
 
-          // FIX #2: Correct text alignment and spacing
-          const textOptions = { baseline: "top" as const };
-          const padding = 2;
-          const headerText = cellDoc.splitTextToSize(
-            header,
-            cell.width - cell.padding("horizontal")
-          );
-          cellDoc.text(
-            headerText,
-            cell.x + cell.padding("left"),
-            cell.y + cell.padding("top"),
-            textOptions
-          );
-
-          const lineHeight = cellDoc.getTextDimensions("M").h;
-          const lineY =
-            cell.y +
-            cell.padding("top") +
-            headerText.length * lineHeight +
-            padding;
-          const lineLength = cell.width * 0.8;
-          cellDoc.setLineWidth(0.1);
-          cellDoc.line(
-            cell.x + cell.padding("left"),
-            lineY,
-            cell.x + cell.padding("left") + lineLength,
-            lineY
-          );
-
-          const bodyText = cellDoc.splitTextToSize(
-            body,
-            cell.width - cell.padding("horizontal")
-          );
-          cellDoc.text(
-            bodyText,
-            cell.x + cell.padding("left"),
-            lineY + padding,
-            textOptions
-          );
+          const size = cell.styles.fontSize;
+          const step = (size * cellDoc.getLineHeightFactor()) / cellDoc.internal.scaleFactor;
+          const width = cell.width - cell.padding("horizontal");
+          const x = cell.x + cell.padding("left");
+          cellDoc.setFontSize(size);
+          // wrap every line in its own weight, then centre the block in the cell as the other cells of the row are
+          const rows = lines.flatMap((line) => {
+            if (line.text === RULE) return [{ rule: true, text: "", bold: false }];
+            cellDoc.setFont("helvetica", line.bold ? "bold" : "normal");
+            return (cellDoc.splitTextToSize(line.text || " ", width) as string[]).map((part) => ({ rule: false, text: part, bold: line.bold }));
+          });
+          let y = cell.y + Math.max(cell.padding("top"), (cell.height - rows.length * step) / 2);
+          cellDoc.setTextColor(typeof cell.styles.textColor === "number" ? cell.styles.textColor : 20);
+          for (const row of rows) {
+            if (row.rule) {
+              cellDoc.setLineWidth(0.1);
+              cellDoc.line(x, y + step / 2, x + width * 0.8, y + step / 2);
+            } else {
+              cellDoc.setFont("helvetica", row.bold ? "bold" : "normal");
+              cellDoc.text(row.text, x, y, { baseline: "top" });
+            }
+            y += step;
+          }
+          cellDoc.setFont("helvetica", "normal");
         }
 
         // Logic for the star rating
