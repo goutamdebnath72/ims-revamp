@@ -13,7 +13,7 @@ export interface BamsContact {
   name: string;
   role: string;
   mobile: string;
-  /** A DSP officer's ticket number: his CURRENT designation is then read from the database and shown next to the name (lib/designation.ts). Never write a designation here. */
+  /** A DSP officer's ticket number: his CURRENT designation is then read from the database and shown next to the name (dsp-shared/designation (src/designation.ts)). Never write a designation here. */
   ticketNo?: string;
 }
 

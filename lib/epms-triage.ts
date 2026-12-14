@@ -2,10 +2,10 @@
 //
 // THE LOGIC OF THE "EPMS PASSWORD" INCIDENT TYPE, pure (no screen, no database). The screen is components/raise/need/NeedCheck.tsx; the shape is lib/need-check.ts.
 // Why it exists (the owner, 2026-12-13): nearly every request under this type is "reset my EPMS password". C&IT does NOT reset it at all. An executive of HR does that job, so raising an incident is useless: the person is told who to contact and may leave the form. Anyone whose problem is something else goes on and raises the incident as usual.
-// THE EXECUTIVE WHO DOES THE RESET CHANGES FROM TIME TO TIME, and his DESIGNATION changes too, so only his TICKET NUMBER is written here (EPMS_PASSWORD_HANDLER_TICKET). His name, his current designation and his department are read from the shared people table every time the advice is shown (/api/people/<ticket>, hooks/usePersonLive.ts); how the designation is written is lib/designation.ts.
+// THE EXECUTIVE WHO DOES THE RESET CHANGES FROM TIME TO TIME, and his DESIGNATION changes too, so only his TICKET NUMBER is written here (EPMS_PASSWORD_HANDLER_TICKET). His name, his current designation and his department are read from the shared people table every time the advice is shown (/api/people/<ticket>, hooks/usePersonLive.ts); how the designation is written is dsp-shared/designation (src/designation.ts).
 // His CUG mobile number is written next to the ticket number (EPMS_PASSWORD_HANDLER_MOBILE): it belongs to the person, so when the job passes to somebody else, change BOTH constants and nothing else (then commit and push so the live site gets it).
 
-import { nameWithDesignation } from "./designation";
+import { nameWithDesignation } from "dsp-shared/designation";
 import { needTriage, type NeedAnswer, type NeedTriage } from "./need-check";
 
 /** The ticket number of the executive who resets EPMS passwords now (Dashrath Rawani, HR; given by the owner on 2026-12-13). Change it here, and only here, when the job passes to another executive. */

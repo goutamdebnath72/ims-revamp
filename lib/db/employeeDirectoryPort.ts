@@ -25,7 +25,7 @@ export interface IntranetDepartmentRecord {
   section: string;
 }
 
-/** A person as the directory has them RIGHT NOW (name, designation, department), for showing next to a name (lib/designation.ts). */
+/** A person as the directory has them RIGHT NOW (name, designation, department), for showing next to a name (dsp-shared/designation (src/designation.ts)). */
 export interface DirectoryPerson {
   ticketNo: string;
   name: string;

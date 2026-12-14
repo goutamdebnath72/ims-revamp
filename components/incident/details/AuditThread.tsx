@@ -17,7 +17,7 @@ import { actionLabel } from "@/lib/closing-rules";
 import { parseAdminRecord, type AdminRecord } from "@/lib/troubleshooting";
 import type { AuditEntryDTO, IncidentDTO } from "@/lib/types";
 import { PersonName } from "@/components/incident/PersonName";
-import { nameWithDesignation } from "@/lib/designation";
+import { nameWithDesignation } from "dsp-shared/designation";
 
 // The comment renderer carries the Markdown libraries; it loads as its own chunk (still drawn on the server, so the thread does not jump).
 const EditableComment = dynamic(() => import("./EditableComment").then((m) => m.EditableComment));

@@ -21,7 +21,7 @@ import { AdminButtons, AmcButtons, RequestorButtons } from "./ActionButtons";
 import { FieldReportForm } from "./FieldReportForm";
 import { AdminTroubleshootForm } from "./AdminTroubleshootForm";
 import { isSystemType, referredBy, referredByDesignation } from "@/lib/sp-admin-referral";
-import { nameWithDesignation } from "@/lib/designation";
+import { nameWithDesignation } from "dsp-shared/designation";
 import { isVendorReferralAction, referralProblem, referralsOf, requiresTroubleshooting, troubleshootingState, type AdminRecord } from "@/lib/troubleshooting";
 
 export interface ActionPanelProps {

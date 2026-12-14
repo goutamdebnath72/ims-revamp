@@ -1,19 +1,19 @@
 // components/raise/shared/ContactCard.tsx
 //
-// THE PERSON TO RING, made impossible to miss (the owner, 2026-12-13: "the name and mobile number must stand out"): a panel in the accent colour (components/ui/accent.ts, shared with the download buttons) with the NAME large and bold (with the designation the database has today, lib/designation.ts), the department under it, and the MOBILE NUMBER very large in a tappable button (tel: link, so a phone dials it).
+// THE PERSON TO RING, made impossible to miss (the owner, 2026-12-13: "the name and mobile number must stand out"): a panel in the accent colour (components/ui/accent.ts, shared with the download buttons) with the NAME large and bold (with the designation the database has today, dsp-shared/designation (src/designation.ts)), the department under it, and the MOBILE NUMBER very large in a tappable button (tel: link, so a phone dials it).
 // Used where a person must call somebody instead of raising an incident (EPMS password). The words and numbers come from the caller; nothing about any person is written here.
 
 import * as React from "react";
 import { PhoneCall, UserRound } from "lucide-react";
 import { cn } from "dsp-shared/cn";
 import { ACCENT_BADGE, ACCENT_BUTTON, ACCENT_PANEL, ACCENT_PANEL_HEAD, ACCENT_TEXT } from "@/components/ui/accent";
-import { officerDesignation } from "@/lib/designation";
+import { officerDesignation } from "dsp-shared/designation";
 
 export interface ContactCardProps {
   /** A short line above the name, e.g. "Call this executive". */
   label: string;
   name: string;
-  /** What the database has today; a pay grade or "N/A" shows nothing (lib/designation.ts). */
+  /** What the database has today; a pay grade or "N/A" shows nothing (dsp-shared/designation (src/designation.ts)). */
   designation?: string | null;
   department?: string | null;
   /** The number to ring, digits only. */

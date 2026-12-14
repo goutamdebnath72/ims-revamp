@@ -2,7 +2,7 @@
 
 // hooks/usePersonLive.ts
 //
-// ONE PERSON, BY TICKET NUMBER, AS THE DATABASE HAS THEM TODAY: name, designation, department (/api/people/<ticket>). For the few places that name a fixed person: the designation is never in the code (lib/designation.ts). `person` is null while the answer is on its way or if it cannot be had: the screen then writes the fixed name it already has, without a designation.
+// ONE PERSON, BY TICKET NUMBER, AS THE DATABASE HAS THEM TODAY: name, designation, department (/api/people/<ticket>). For the few places that name a fixed person: the designation is never in the code (dsp-shared/designation (src/designation.ts)). `person` is null while the answer is on its way or if it cannot be had: the screen then writes the fixed name it already has, without a designation.
 import * as React from "react";
 
 export interface LivePerson {

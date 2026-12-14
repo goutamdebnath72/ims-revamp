@@ -76,7 +76,7 @@ export interface IncidentDTO {
   /** in the incident list only (lib/incident-handlers.ts): who took the call (first admin or super-admin) and who from the support side commented last */
   receivedBy?: string | null;
   lastCommentBy?: string | null;
-  /** their designations as the database has them today (lib/live-designation.ts), shown next to the names by lib/designation.ts */
+  /** their designations as the database has them today (lib/live-designation.ts), shown next to the names by dsp-shared/designation (src/designation.ts) */
   receivedByDesignation?: string | null;
   lastCommentByDesignation?: string | null;
 }

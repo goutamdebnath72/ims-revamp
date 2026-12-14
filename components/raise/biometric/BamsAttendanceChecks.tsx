@@ -12,7 +12,7 @@ import { CalendarX2, CircleCheck, CircleX, Clock3, PhoneCall, ScanFace, ServerOf
 import { OutcomeGroup } from "@/components/raise/outcome";
 import { ChoiceCard } from "@/components/raise/connectivity/PowerQuestions";
 import { usePersonLive } from "@/hooks/usePersonLive";
-import { officerDesignation } from "@/lib/designation";
+import { officerDesignation } from "dsp-shared/designation";
 import {
   HOD_ASK,
   HOD_HEADLINE,

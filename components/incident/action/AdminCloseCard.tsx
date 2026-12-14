@@ -8,7 +8,7 @@ import { Button } from "@/components/ui";
 import { cn } from "dsp-shared/cn";
 import { ADMIN_CLOSE_AFTER_DAYS, adminMayCloseFrom } from "@/lib/closing-rules";
 import type { IncidentDTO } from "@/lib/types";
-import { nameWithDesignation } from "@/lib/designation";
+import { nameWithDesignation } from "dsp-shared/designation";
 
 const date = (ms: number) => new Date(ms).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
