@@ -32,6 +32,7 @@ function makeFakeRepoEnv() {
       "andWhere",
       "select",
       "orderBy",
+      "setLock",
     ]) {
       qb[method] = (...args: unknown[]) => {
         qbCalls.push({ method: `${targetName}.${method}`, args });

@@ -17,7 +17,8 @@ import { keptFor, withoutPrivateFields } from "@/lib/public-people";
 import { updateProblem } from "@/lib/incident-update-rules";
 import { remarkProblem } from "@/lib/remark-review";
 import { adminRecordComment, tidyFound, type AdminRecord } from "@/lib/troubleshooting";
-import { reportAction, reportComment, statusAfterReport, tidy, type ReportInput } from "@/lib/field-report";
+import { firstReplyProblem, reportAction, reportComment, statusAfterReport, tidy, type ReportInput } from "@/lib/field-report";
+import { FirstReplyRefused } from "@/lib/first-reply-race";
 
 export const dynamic = "force-dynamic";
 
@@ -90,6 +91,13 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     // What may be written (lib/incident-update-rules.ts): the report, the admin's first reply, "Resolved" only after a report, no bare "solved".
     // Only the person who raised the incident rates it (the stars): an admin's step carries none.
     if (user.role === "admin" || user.role === "sys_admin") delete body.rating;
+    // Only an admin's reply can be a first reply, and then it must say what the form asks (the server does not trust the screen).
+    const isAdminUser = user.role === "admin" || user.role === "sys_admin";
+    if (!isAdminUser) delete body.firstReply;
+    if (body.firstReply === true) {
+      const bad = firstReplyProblem(typeof body.comment === "string" ? body.comment : "");
+      if (bad) return NextResponse.json({ message: bad }, { status: 422 });
+    }
     const wording = updateProblem({ role: user.role, status: existing.status, trail: existing.auditTrail, body, asRequestor: isRequestorOf(user, existing), incident: existing });
     if (wording) return NextResponse.json({ message: wording }, { status: 422 });
 
@@ -144,6 +152,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     const updatedIncident = await updateIncident(id, normalizedBody, user);
     return NextResponse.json(withoutPrivateFields(await withDesignations(updatedIncident), keptFor(session.user)));
   } catch (error) {
+    // Somebody more senior (or equal, and earlier) already sent the first reply: not an error of the server (lib/first-reply-race.ts).
+    if (error instanceof FirstReplyRefused) return NextResponse.json({ message: error.message }, { status: 409 });
     console.error(`Failed to update incident ${id}:`, error);
     return NextResponse.json({ message: "Failed to update incident" }, { status: 500 });
   }

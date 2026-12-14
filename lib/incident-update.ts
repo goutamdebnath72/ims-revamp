@@ -30,6 +30,8 @@ export interface IncidentPatchPayload {
   referToVendor?: "network_vendor" | "biometric_vendor";
   /** The admin hands a general incident to the SP Admin; the comment is the reason (lib/sp-admin-referral.ts). */
   referToSpAdmin?: boolean;
+  /** The admin was filling the first-reply form (components/incident/action/FirstReplyForm.tsx): the server judges it against any first reply already there (lib/first-reply-race.ts). */
+  firstReply?: boolean;
 }
 
 export interface UpdateInput {
@@ -41,6 +43,7 @@ export interface UpdateInput {
   etlTasks?: string[];
   assignedTeam?: string;
   status?: string;
+  firstReply?: boolean;
 }
 
 /** The body to PATCH, or null when there is nothing to send (no comment, no referral, no type change, no unlock). */

@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  ACTION_LABEL, ISSUE_LABEL, canFileReport, firstReplyProblem, firstReplyTemplate, isBareSolvedComment, parseReport, reportAction, reportComment, reportProblem, resolveProblem, solvedReportOf, statusAfterReport, withAction,
+  ACTION_LABEL, CLARIFIED_LABEL, ISSUE_LABEL, callLine, canFileReport, composeFirstReply, firstReplyProblem, isBareSolvedComment, parseReport, reportAction, reportComment, reportProblem, resolveProblem, solvedReportOf, statusAfterReport,
 } from "./field-report";
 
 const good = { issueFound: "LAN cable cut near the switch", outcome: "solved" as const, details: "Replaced the cable and tested the port" };
@@ -87,23 +87,33 @@ test("a comment that only says solved is caught; a real one is not", () => {
 });
 
 test("the first reply calls an executive's CUG a CUG, never a PAX", () => {
-  assert.match(firstReplyTemplate({ name: "A B", pax: "9434791276", at: "now" }), /^Call received from A B, CUG 9434791276, at now\./);
-  assert.match(firstReplyTemplate({ name: "A B", pax: "40544", at: "now" }), /, PAX 40544, at now\./);
-  assert.match(firstReplyTemplate({ name: "A B", pax: "12345", at: "now" }), /, Contact no\. 12345, at now\./);
-  assert.match(firstReplyTemplate({ name: "A B", pax: "9434791276", areaPax: "40544", at: "now" }), /^Call received from A B, CUG 9434791276, PAX 40544, at now\./);
-  assert.equal(firstReplyTemplate({ name: "A B", pax: "  ", at: "now" }).startsWith("Call received from A B, at now."), true);
+  assert.match(callLine({ name: "A B", pax: "9434791276", at: "now" }), /^Call received from A B, CUG 9434791276, at now\./);
+  assert.match(callLine({ name: "A B", pax: "40544", at: "now" }), /, PAX 40544, at now\./);
+  assert.match(callLine({ name: "A B", pax: "12345", at: "now" }), /, Contact no\. 12345, at now\./);
+  assert.match(callLine({ name: "A B", pax: "9434791276", areaPax: "40544", at: "now" }), /^Call received from A B, CUG 9434791276, PAX 40544, at now\./);
+  assert.equal(callLine({ name: "A B", pax: "  ", at: "now" }).startsWith("Call received from A B, at now."), true);
 });
 
-test("the first reply says what was understood and what will be done", () => {
-  const t = firstReplyTemplate({ name: "Ram Das", pax: "40544", at: "Sat 12 Dec 2026, 10:15 am" });
-  assert.match(t, /^Call received from Ram Das, PAX 40544, at Sat 12 Dec 2026, 10:15 am\./);
-  assert.ok(t.includes(ISSUE_LABEL) && t.includes(ACTION_LABEL));
-  assert.ok(firstReplyProblem(t));
+test("the first reply is built from the answers of the steps, in the labelled form the server checks", () => {
+  const line = callLine({ name: "Ram Das", pax: "40544", at: "Sat 12 Dec 2026, 10:15 am" });
+  assert.equal(line, "Call received from Ram Das, PAX 40544, at Sat 12 Dec 2026, 10:15 am.");
+  assert.equal(callLine({ at: "now" }), "Call received, at now.");
+  const base = { line, issue: "no network in office", action: "Site visit" };
+  // not answered yet, or "no" without a way: only the call line, so it cannot be sent
+  assert.equal(composeFirstReply({ ...base, understood: null, clarified: null }), line);
+  assert.equal(composeFirstReply({ ...base, understood: "no", clarified: null }), line);
+  assert.ok(firstReplyProblem(line));
   assert.ok(firstReplyProblem("Call accepted"));
-  assert.ok(firstReplyProblem(`${t.replace(`${ISSUE_LABEL} `, `${ISSUE_LABEL} no network in office`)}`), "action still empty");
-  const done = withAction(t.replace(`${ISSUE_LABEL} `, `${ISSUE_LABEL} no network in office`), "Site visit");
-  assert.equal(firstReplyProblem(done), null);
-  assert.equal(firstReplyProblem(withAction(done, "Remote support")), null);
-  assert.match(withAction(done, "Remote support"), /Action planned: Remote support$/);
-  assert.equal(firstReplyTemplate({ at: "now" }).startsWith("Call received, at now."), true);
+  // yes: no "Clarified by" line, and no "Action planned" label in the call line
+  const yes = composeFirstReply({ ...base, understood: "yes", clarified: null });
+  assert.equal(yes, `${line}\n${ISSUE_LABEL} no network in office\n${ACTION_LABEL} Site visit`);
+  assert.equal(firstReplyProblem(yes), null);
+  // no: the way it was cleared up is written, and the issue text does not swallow it
+  const no = composeFirstReply({ ...base, understood: "no", clarified: "sp_admin" });
+  assert.match(no, new RegExp(`\\n${CLARIFIED_LABEL} Talk with an sp-admin\\n${ACTION_LABEL} Site visit$`));
+  assert.equal(firstReplyProblem(no), null);
+  assert.match(composeFirstReply({ ...base, understood: "no", clarified: "caller" }), /Clarified by: Phone call with the caller/);
+  // the issue and the action must both be said
+  assert.ok(firstReplyProblem(composeFirstReply({ ...base, issue: "", understood: "yes", clarified: null })));
+  assert.ok(firstReplyProblem(composeFirstReply({ ...base, action: "", understood: "yes", clarified: null })));
 });

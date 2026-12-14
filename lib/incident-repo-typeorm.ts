@@ -18,6 +18,7 @@ import { livePeopleByTicket } from "./live-designation";
 import { nameKey, pickHandlers, staffByNameOf, type Handlers, type TrailEntry } from "./incident-handlers";
 import { firstChoiceToStore } from "./original-choice";
 import { VENDOR_GATE_FROM } from "./troubleshooting";
+import { FirstReplyRefused, firstReplyOf, firstReplyVerdict } from "./first-reply-race";
 import { isSameSubmission, type Submission } from "./duplicate-incident";
 import { AUDIT_ACTIONS, INCIDENT_STATUS, INCIDENT_TYPES, TEAMS, USER_ROLES } from "./constants";
 
@@ -518,6 +519,8 @@ export function createIncidentRepository(deps: RepoDeps) {
       comment?: string;
       /** why it is being closed (lib/closing-rules.ts): written into the audit entry */
       closingReason?: string | null;
+      /** The admin was filling the first-reply form: if somebody else's first reply is already there, the more senior of the two stands (lib/first-reply-race.ts). */
+      firstReply?: boolean;
     },
     user: SessionUserLike
   ): Promise<IncidentRow | null> {
@@ -528,12 +531,27 @@ export function createIncidentRepository(deps: RepoDeps) {
       const typeRepo = manager.getRepository(entities.IncidentType);
       const auditRepo = manager.getRepository(entities.AuditEntry);
 
+      // Everyone who updates this incident waits here for the one before them: what follows is read and written by one person at a time, so two people answering at once can never both pass the same check.
+      await incidentRepo.createQueryBuilder("locked").setLock("pessimistic_write").where("locked.id = :id", { id: incidentId }).getOne();
+
       const existingIncident = await incidentRepo.findOne({
         where: { id: incidentId },
         relations: { incidentType: true },
       });
       if (!existingIncident || !existingIncident.incidentType) {
         throw new Error("Incident not found to update.");
+      }
+
+      // Two first replies to the same incident: the more senior person's stands, the junior's is deleted; an equal or more junior later one is refused (lib/first-reply-race.ts).
+      if (updatedData.firstReply) {
+        const trail = await auditRepo.find({ where: { incidentId } });
+        const held = firstReplyOf(trail);
+        if (held) {
+          const live = await liveDesignations(dataSource, entities, [user.ticketNo], [held.author], deps.getDirectory());
+          const verdict = firstReplyVerdict({ marked: true, trail, sender: { name: user.name, designation: live.ofTicket(user.ticketNo) }, holder: { designation: live.ofName(held.author) }, now: new Date() });
+          if (verdict.kind === "refuse") throw new FirstReplyRefused(verdict.message);
+          if (verdict.kind === "replace") await auditRepo.delete({ id: verdict.entryId });
+        }
       }
 
       if (updatedData.action === "UNLOCK_TYPE") {

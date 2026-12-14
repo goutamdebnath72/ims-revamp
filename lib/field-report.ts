@@ -182,18 +182,35 @@ export function contactLabel(no: string): string {
   return DEPT_PAX_REGEX.test(no) ? "PAX" : "Contact no.";
 }
 
-/** The first reply, prepared: who called and when (written for the admin), and two lines for him to complete. */
-export function firstReplyTemplate(call: CallDetails): string {
+/** The first line of the first reply, prepared for the admin: who called and when. It is facts, so the screen shows it as it is; the rest of the reply is built from the answers of the form (composeFirstReply). */
+export function callLine(call: CallDetails): string {
   const numbers = [call.pax, call.areaPax].map((n) => String(n ?? "").trim()).filter(Boolean).map((n) => `${contactLabel(n)} ${n}`);
   const who = [call.name ? `Call received from ${String(call.name).trim()}` : "Call received", ...numbers].join(", ");
-  return `${who}, at ${call.at}.\n${ISSUE_LABEL} \n${ACTION_LABEL} `;
+  return `${who}, at ${call.at}.`;
+}
+
+export const CLARIFIED_LABEL = "Clarified by:";
+/** The ways to understand a problem that was not clear at first. */
+export const CLARIFY_CHOICES = [
+  { value: "caller", text: "Phone call with the caller" },
+  { value: "sp_admin", text: "Talk with an sp-admin" },
+] as const;
+export type Clarified = (typeof CLARIFY_CHOICES)[number]["value"];
+
+export interface FirstReplyAnswers { line: string; understood: "yes" | "no" | null; clarified: Clarified | null; issue: string; action: string }
+
+/** The first reply as one comment, in the labelled form the audit trail and the server's check know: the call line, "Issue understood:", "Clarified by:" (only when the problem was not clear at first), "Action planned:". Until the question is answered (and, for "no", the way chosen) only the call line is returned, so the reply is not complete. */
+export function composeFirstReply(a: FirstReplyAnswers): string {
+  const way = CLARIFY_CHOICES.find((c) => c.value === a.clarified)?.text;
+  if (a.understood === null || (a.understood === "no" && !way)) return a.line;
+  return [a.line, `${ISSUE_LABEL} ${a.issue.trim()}`, ...(a.understood === "no" ? [`${CLARIFIED_LABEL} ${way}`] : []), `${ACTION_LABEL} ${a.action.trim()}`].join("\n");
 }
 
 function labelled(text: string, label: string): string {
   const at = text.indexOf(label);
   if (at < 0) return "";
   const rest = text.slice(at + label.length);
-  const next = rest.search(/\n(Issue understood:|Action planned:)/);
+  const next = rest.search(/\n(Issue understood:|Clarified by:|Action planned:)/);
   return (next < 0 ? rest : rest.slice(0, next)).trim();
 }
 
@@ -202,14 +219,7 @@ export function firstReplyProblem(comment: string | null | undefined): string | 
   const text = String(comment ?? "");
   const issue = labelled(text, ISSUE_LABEL);
   const action = labelled(text, ACTION_LABEL);
-  if (words(issue).length < 2 || issue.length < 6) return `Complete "${ISSUE_LABEL}" in your own words (what the caller needs).`;
-  if (words(action).length < 2 || action.length < 6) return `Complete "${ACTION_LABEL}" (what will be done next).`;
+  if (words(issue).length < 2 || issue.length < 6) return "Write what the issue is, in your own words (what the caller needs).";
+  if (words(action).length < 2 || action.length < 6) return "Write the action planned (what will be done next).";
   return null;
-}
-
-/** The text with the "Action planned:" line set to the chosen action. */
-export function withAction(text: string, action: string): string {
-  const at = text.indexOf(ACTION_LABEL);
-  if (at < 0) return `${text.replace(/\s+$/, "")}\n${ACTION_LABEL} ${action}`;
-  return `${text.slice(0, at)}${ACTION_LABEL} ${action}`;
 }

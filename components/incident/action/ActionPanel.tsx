@@ -10,7 +10,7 @@ import { useLoading } from "@/context/LoadingContext";
 import { jsonFetcher } from "@/lib/fetcher";
 import { INCIDENT_STATUS, INCIDENT_TYPES } from "@/lib/constants";
 import { formHoldNote, type ActionFormKind } from "@/lib/incident-view-rules";
-import { ACTION_CHOICES, firstReplyProblem, firstReplyTemplate, withAction, type ReportInput } from "@/lib/field-report";
+import { callLine, firstReplyProblem, type ReportInput } from "@/lib/field-report";
 import { SEARCH_ZONE } from "@/lib/search-rules";
 import { DateTime } from "luxon";
 import type { UpdateInput } from "@/lib/incident-update";
@@ -18,6 +18,7 @@ import type { IncidentDTO, IncidentTypeDTO } from "@/lib/types";
 import { Alert, Textarea } from "@/components/ui";
 import { TypePriorityRow } from "./TypePriorityRow";
 import { AdminButtons, AmcButtons, RequestorButtons } from "./ActionButtons";
+import { FirstReplyForm } from "./FirstReplyForm";
 import { FieldReportForm } from "./FieldReportForm";
 import { AdminTroubleshootForm } from "./AdminTroubleshootForm";
 import { isSystemType, referredBy, referredByDesignation } from "@/lib/sp-admin-referral";
@@ -60,27 +61,42 @@ export function ActionPanel(p: ActionPanelProps) {
   const [comment, setComment] = React.useState("");
   const [newType, setNewType] = React.useState("");
   const [newPriority, setNewPriority] = React.useState("");
-  const seededFor = React.useRef<string | null>(null);
-  const { data: types, isLoading: typesLoading } = useSWR<IncidentTypeDTO[]>(kind === "admin" ? "/api/incident-types" : null, jsonFetcher);
+    const { data: types, isLoading: typesLoading } = useSWR<IncidentTypeDTO[]>(kind === "admin" ? "/api/incident-types" : null, jsonFetcher);
 
   React.useEffect(() => {
     setNewType(incident.incidentType?.name || "");
     setNewPriority(incident.priority || "");
   }, [incident]);
 
-  // The admin's first reply on a New incident is not "Call accepted": the screen writes who called and when, and the admin completes what he understood and what he will do (lib/field-report.ts).
+  // The admin's first reply on a New incident is not "Call accepted": the screen writes who called and when, and the admin answers the steps of FirstReplyForm (what he understood, how, and the action planned); lib/field-report.ts.
   const isNew = incident.status === INCIDENT_STATUS.NEW;
+  const firstReply = kind === "admin" && isNew;
+  const call = React.useMemo(
+    () => callLine({ name: incident.requestor?.name, pax: incident.contactNo, areaPax: incident.areaPax, at: DateTime.now().setZone(SEARCH_ZONE).toFormat("ccc d LLL yyyy, h:mm a") }),
+    // the time is taken once for this incident, when the admin opens it
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [incident.id, incident.requestor?.name, incident.contactNo, incident.areaPax],
+  );
+  const setReply = React.useCallback((text: string) => setComment(text), []);
+  // When the first-reply form goes away (the incident is no longer New): if my reply was saved, the box starts empty; if somebody else answered first and mine was turned away, or I was still writing, what I wrote stays (a complete reply) or goes (an unfinished one) so it can be added as an ordinary comment.
+  const wasFirstReply = React.useRef(firstReply);
+  const commentNow = React.useRef(comment);
+  commentNow.current = comment;
+  const trailNow = React.useRef(incident.auditTrail);
+  trailNow.current = incident.auditTrail;
   React.useEffect(() => {
-    if (kind !== "admin" || !isNew || seededFor.current === incident.id) return;
-    seededFor.current = incident.id;
-    setComment((cur) => cur || firstReplyTemplate({ name: incident.requestor?.name, pax: incident.contactNo, areaPax: incident.areaPax, at: DateTime.now().setZone(SEARCH_ZONE).toFormat("ccc d LLL yyyy, h:mm a") }));
-  }, [kind, isNew, incident.id, incident.requestor?.name, incident.contactNo, incident.areaPax]);
+    if (wasFirstReply.current && !firstReply) {
+      const text = commentNow.current;
+      if (firstReplyProblem(text) || (trailNow.current ?? []).some((e) => e.comment === text)) setComment("");
+    }
+    wasFirstReply.current = firstReply;
+  }, [firstReply]);
 
   const send = async (data: UpdateInput) => {
-    setComment("");
+    if (!firstReply) setComment(""); // the first reply's form keeps its answers (and so the reply) if the sending fails
     try { await p.onUpdate(data); } catch (error) { console.error("Update failed", error); }
   };
-  const firstReplyIssue = kind === "admin" && isNew ? firstReplyProblem(comment) : null;
+  const firstReplyIssue = firstReply ? firstReplyProblem(comment) : null;
   const hasComment = Boolean(comment.trim()) && !firstReplyIssue;
   const note = formHoldNote(kind, incident, held);
   const permanentlyLocked = (incident.auditTrail ?? []).some((e) => e.action === "Password Reset" || e.action === "SAP Password Reset");
@@ -117,29 +133,24 @@ export function ActionPanel(p: ActionPanelProps) {
         )}
         {stuck && <Alert tone="warning">The referral buttons are off until the troubleshooting is on record (see the amber box above).</Alert>}
         {p.canReport && <FieldReportForm busy={busy} disabled={held} incidentType={incident.incidentType?.name} handsBack={kind === "telecom" || kind === "etl"} onSubmit={(r) => p.onReport(r)} />}
-        <Textarea
-          label={kind === "admin" && isNew ? "Your first reply to the caller" : p.canReport ? "Or add a note (progress, a question)" : "Provide a detailed update"}
-          required={!p.canReport}
-          rows={4}
-          value={comment}
-          onChange={(e) => setComment(e.target.value)}
-          disabled={held}
-          spellCheck={isSpellcheckEnabled}
-          placeholder={kind === "telecom" || kind === "etl" ? "Start typing to enable the button…" : "Provide your update here…"}
-          helperText={firstReplyIssue ?? undefined}
-        />
-        {kind === "admin" && isNew && (
-          <div className="-mt-2 flex flex-wrap items-center gap-1.5" aria-label="Action planned">
-            <span className="text-xs font-semibold text-ink-soft">Action planned:</span>
-            {ACTION_CHOICES.map((a) => (
-              <button key={a} type="button" disabled={held} onClick={() => setComment((c) => withAction(c, a))} className="press cursor-pointer rounded-full border border-line bg-white/75 px-2.5 py-0.5 text-xs font-semibold text-ink-soft transition hover:border-primary-500/45 hover:text-ink dark:bg-white/[0.04]">{a}</button>
-            ))}
-          </div>
+        {firstReply ? (
+          <FirstReplyForm line={call} disabled={held} spellCheck={isSpellcheckEnabled} onText={setReply} />
+        ) : (
+          <Textarea
+            label={p.canReport ? "Or add a note (progress, a question)" : "Provide a detailed update"}
+            required={!p.canReport}
+            rows={4}
+            value={comment}
+            onChange={(e) => setComment(e.target.value)}
+            disabled={held}
+            spellCheck={isSpellcheckEnabled}
+            placeholder={kind === "telecom" || kind === "etl" ? "Start typing to enable the button…" : "Provide your update here…"}
+          />
         )}
         {kind === "admin" && (
           <AdminButtons isNew={isNew} busy={busy} held={held} hasComment={hasComment} referral={referral} vendorReferral={vendorReferral} showReset={p.showResetButton} showSapReset={p.showSapResetButton}
             onRefer={referral?.team === "ETL" ? p.onOpenEtlReferral : p.onOpenTelecomReferral} onReferVendor={() => (vendorKind ? p.onReferVendor(vendorKind as "network_vendor" | "biometric_vendor") : Promise.resolve())} onReset={p.onOpenReset} onSapReset={p.onOpenSapReset} onResolve={p.onOpenResolve} canReferSpAdmin={p.canReferSpAdmin} onReferSpAdmin={p.onOpenSpAdminReferral}
-            onSubmit={() => send({ comment, newType: newType === incident.incidentType?.name ? null : newType, newPriority: newPriority === incident.priority ? null : newPriority })} />
+            onSubmit={() => send({ comment, firstReply: firstReply || undefined, newType: newType === incident.incidentType?.name ? null : newType, newPriority: newPriority === incident.priority ? null : newPriority })} />
         )}
         {kind === "requestor" && <RequestorButtons canClose={p.canUserClose || isNew} busy={busy} held={held} hasComment={hasComment} onSubmit={() => send({ comment })} onClose={p.onUserClose} />}
         {(kind === "telecom" || kind === "etl" || kind === "amc") && <AmcButtons busy={busy} held={held} hasComment={hasComment} onSubmit={() => send({ comment })} />}
