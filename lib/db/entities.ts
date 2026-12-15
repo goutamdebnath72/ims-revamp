@@ -1,6 +1,6 @@
 // lib/db/entities.ts
 //
-// TypeORM EntitySchema definitions for IMS, designed to be portable between Postgres and Oracle (section 6 of IMS_MODERNIZATION_PLAN.md):
+// TypeORM EntitySchema definitions for IMS, designed to be portable between Postgres and Oracle (section 6 of docs/IMS_MODERNIZATION_PLAN.md):
 // - Every table, column, and index identifier is short snake_case (at most 30 characters).
 // - No database-generated IDs (the application creates 36-char IDs via newId()).
 // - No boolean columns (stored as smallint 0/1 with transformers).

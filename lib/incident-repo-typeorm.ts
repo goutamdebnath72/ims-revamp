@@ -1,7 +1,7 @@
 // lib/incident-repo-typeorm.ts
 //
 // TypeORM implementation of the IMS incident repository.
-// Written in TypeScript and strictly Oracle-portable (section 6 of IMS_MODERNIZATION_PLAN.md):
+// Written in TypeScript and strictly Oracle-portable (section 6 of docs/IMS_MODERNIZATION_PLAN.md):
 // - Uses TypeORM repositories and QueryBuilder only (no hand-written SQL, no ILIKE, no jsonb/arrays).
 // - Case-insensitive matching uses LOWER(...) = LOWER(...) / LOWER(...) LIKE LOWER(...).
 // - All IDs created in application code via newId().

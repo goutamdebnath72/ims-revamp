@@ -1,6 +1,6 @@
 // lib/db/index.ts
 //
-// The replaceable database plug for IMS (section 10 of IMS_MODERNIZATION_PLAN.md).
+// The replaceable database plug for IMS (section 10 of docs/IMS_MODERNIZATION_PLAN.md).
 // Today wired to Postgres (lib/db/postgres/*); later an Oracle adapter plugs in here without touching repositories or routes.
 
 import {

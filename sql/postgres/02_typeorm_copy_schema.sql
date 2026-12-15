@@ -1,7 +1,7 @@
 -- sql/postgres/02_typeorm_copy_schema.sql
 --
 -- Creates a second schema `ims_v2` inside the same database using the Oracle-portable
--- snake_case schema (section 6 of IMS_MODERNIZATION_PLAN.md), copies all live rows from `ims`
+-- snake_case schema (section 6 of docs/IMS_MODERNIZATION_PLAN.md), copies all live rows from `ims`
 -- without modifying `ims`, sets up the role views/function, and grants access to `ims_app`.
 -- Safe and idempotent when `ims_v2` does not exist yet (re-creatable by dropping `ims_v2` first).
 

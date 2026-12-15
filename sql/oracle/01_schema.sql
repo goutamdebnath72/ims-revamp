@@ -1,6 +1,6 @@
 -- sql/oracle/01_schema.sql
 --
--- Oracle-compatible DDL corresponding to lib/db/entities.ts (section 6 of IMS_MODERNIZATION_PLAN.md).
+-- Oracle-compatible DDL corresponding to lib/db/entities.ts (section 6 of docs/IMS_MODERNIZATION_PLAN.md).
 -- Every identifier is short snake_case (at most 30 characters); booleans are NUMBER(1),
 -- lists are JSON text in VARCHAR2(2000), IDs are app-generated VARCHAR2(36),
 -- and Oracle reserved words (`timestamp`, `comment`) are avoided (`entry_at`, `comment_text`).

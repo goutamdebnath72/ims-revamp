@@ -1,6 +1,6 @@
 // lib/db/employeeDirectoryPort.ts
 //
-// The replaceable "employee directory" interface (section 5 & 6 of IMS_MODERNIZATION_PLAN.md).
+// The replaceable "employee directory" interface (section 5 & 6 of docs/IMS_MODERNIZATION_PLAN.md).
 // Sign-in and department/role lookups depend ONLY on this interface, so an installation on another
 // database (e.g. Oracle) or directory source only swaps the adapter behind it.
 

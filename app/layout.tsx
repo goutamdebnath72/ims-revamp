@@ -1,4 +1,5 @@
 import { CONSOLE_BRIDGE_SCRIPT } from "dsp-shared/consoleBridge";
+import { CLIENT_ERROR_SCRIPT } from "dsp-shared/errorLogClient"; // production only: uncaught errors, console.error / warn and failed API calls go to the shared error log
 import * as React from "react";
 import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
@@ -38,9 +39,7 @@ export default async function RootLayout({
     <html lang="en" data-theme={theme ?? undefined} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
-        {process.env.NODE_ENV !== "production" && (
-          <script dangerouslySetInnerHTML={{ __html: CONSOLE_BRIDGE_SCRIPT }} />
-        )}
+        <script dangerouslySetInnerHTML={{ __html: process.env.NODE_ENV !== "production" ? CONSOLE_BRIDGE_SCRIPT : CLIENT_ERROR_SCRIPT }} />
       </head>
       <body className="min-h-dvh font-sans antialiased">
         <ImageGuard />
