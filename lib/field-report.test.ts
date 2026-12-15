@@ -110,7 +110,7 @@ test("the first reply is built from the answers of the steps, in the labelled fo
   assert.equal(firstReplyProblem(yes), null);
   // no: the way it was cleared up is written, and the issue text does not swallow it
   const no = composeFirstReply({ ...base, understood: "no", clarified: "sp_admin" });
-  assert.match(no, new RegExp(`\\n${CLARIFIED_LABEL} Talk with an sp-admin\\n${ACTION_LABEL} Site visit$`));
+  assert.match(no, new RegExp(`\\n${CLARIFIED_LABEL} Talk with a sup-admin\\n${ACTION_LABEL} Site visit$`));
   assert.equal(firstReplyProblem(no), null);
   assert.match(composeFirstReply({ ...base, understood: "no", clarified: "caller" }), /Clarified by: Phone call with the caller/);
   // the issue and the action must both be said

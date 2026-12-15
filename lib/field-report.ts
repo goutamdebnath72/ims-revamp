@@ -193,7 +193,7 @@ export const CLARIFIED_LABEL = "Clarified by:";
 /** The ways to understand a problem that was not clear at first. */
 export const CLARIFY_CHOICES = [
   { value: "caller", text: "Phone call with the caller" },
-  { value: "sp_admin", text: "Talk with an sp-admin" },
+  { value: "sp_admin", text: "Talk with a sup-admin" },
 ] as const;
 export type Clarified = (typeof CLARIFY_CHOICES)[number]["value"];
 

@@ -3,7 +3,7 @@
 // components/incident/action/FirstReplyForm.tsx
 // THE ADMIN'S FIRST REPLY ON A NEW INCIDENT, asked in steps instead of one box: the call line (who called and when, facts, shown as they are), "Have you clearly understood the problem?" Yes / No, then
 //   - Yes: write what the issue is;
-//   - No: first choose how it will be understood (phone call with the caller, or talk with an sp-admin), then write what the issue is, as understood in the end;
+//   - No: first choose how it will be understood (phone call with the caller, or talk with a sup-admin), then write what the issue is, as understood in the end;
 //   - and a SEPARATE box for the action planned (with quick choices that fill it).
 // The answers are put together into the one labelled comment the audit trail and the server check know (composeFirstReply in lib/field-report.ts), and sent up through `onText`.
 import * as React from "react";
