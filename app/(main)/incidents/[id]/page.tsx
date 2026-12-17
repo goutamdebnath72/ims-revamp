@@ -88,7 +88,7 @@ export default function IncidentDetailsPage() {
             ) : (
               <ActionPanel
                 incident={incident} kind={kind} held={held}
-                showResetButton={flags.showResetButton} showSapResetButton={flags.showSapResetButton} canUserClose={flags.canUserClose}
+                showResetButton={flags.showResetButton} showSapResetButton={flags.showSapResetButton} quickReset={flags.quickReset} canUserClose={flags.canUserClose}
                 canReport={flags.canReport && !flags.isAdmin} onReport={fileReport} onRecordTroubleshooting={recordTroubleshooting} onReferVendor={referToVendor}
                 onUpdate={update}
                 onOpenResolve={() => open({ kind: "resolve", context: DIALOG_CONTEXTS.ADMIN_RESOLVE_CLOSE })}

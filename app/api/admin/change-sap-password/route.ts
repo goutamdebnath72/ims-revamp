@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { findUserBySailPNo, createAuditLog } from "@/lib/imsRepoTypeorm";
 import { verifyAdminPassword } from "@/lib/adminReauth";
+import { firstReplyBeforeReset } from "@/lib/quick-reset-server";
 
 export async function POST(request: Request) {
   // 1. Get the current admin's session
@@ -41,6 +42,10 @@ export async function POST(request: Request) {
         { status: 404 }
       );
     }
+
+    // 4b. A New incident: this reset is the admin's first reply too (lib/quick-reset.ts); a more senior admin's reply that is already there stops it. A resolved or closed incident is refused, as in the ESS reset.
+    const before = await firstReplyBeforeReset({ incidentId, kind: "sap", personName: targetUser.name, admin: adminUser });
+    if (!before.ok) return NextResponse.json({ error: before.error }, { status: before.status });
 
     // 5. MOCK ACTION: Generate a random temporary password
     const newDefaultPassword = "welcome123";

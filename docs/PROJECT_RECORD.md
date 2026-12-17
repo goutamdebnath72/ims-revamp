@@ -76,7 +76,8 @@ IMS joined the intranet (shared login and shared people table) and was rebuilt i
 | 2026-12-13 | `d880b11`, `bd80a7e` | SAP GUI Installation check and three PDF guides renewed from my real pictures and files; the check flow after the installation. |
 | 2026-12-13 | `30066f0` | Pictures in the guide window enlarge on a click; sensitive details blurred in 7 pictures; PDFs rebuilt. |
 | 2026-12-14 | `ab01e50` | Installers also work on Vercel (private GitHub Release). See `INSTALLERS_ON_VERCEL.md`. |
-| 2026-12-15 | (not yet pushed) | One error log for the Intranet, ESS and IMS, with the browser's console.error / console.warn and failed API calls. Written in detail in `ERROR_LOG_ALL_APPS.md`. The notes of the project were gathered in this `docs/` folder (index: `docs/README.md`). |
+| 2026-12-15 | 56aa3ad (dsp-shared e8a8cb7) | One error log for the Intranet, ESS and IMS, with the browser's console.error / console.warn and failed API calls. Written in detail in `docs/ERROR_LOG_ALL_APPS.md` of the dsp-shared project. The notes of the project were gathered in this `docs/` folder (index: `docs/README.md`). |
+| 2026-12-17 | (not yet pushed) | The short way for a SAP or ESS password reset: on a New incident that the person raised for themselves, the admin is not asked the first reply's steps; the Reset button is there at once and writes the first reply itself (call line, issue, action) and makes the incident Processed, with the race rule between admins kept. Full steps stay for incidents raised for another person, a changed type, any other type, or when the admin presses "Not clear? Ask the caller first". The SAP reset is only a record here (SAP is not connected); the dialog now says so. Files: `lib/quick-reset.ts`, `lib/quick-reset-server.ts`, `components/incident/action/QuickResetNote.tsx`. 471 tests pass. |
 
 ## 4. Main features and how they are built
 

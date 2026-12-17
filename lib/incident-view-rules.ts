@@ -11,6 +11,7 @@ import { AUDIT_ACTIONS, INCIDENT_STATUS, INCIDENT_TYPES, RESOLUTION_ACTIONS, TEA
 import type { AuditEntryDTO, IncidentDTO } from "@/lib/types";
 import { isAffectedPerson, isOwnerOf } from "@/lib/on-behalf";
 import { canFileReport, isReportAction } from "@/lib/field-report";
+import { quickResetOf, type QuickResetKind } from "@/lib/quick-reset";
 import { adminMayNotAct, canReferToSpAdmin, isReferredToSpAdmin } from "@/lib/sp-admin-referral";
 
 export interface Viewer { role?: string; ticketNo?: string; department?: string | null }
@@ -36,6 +37,8 @@ export interface ViewerFlags {
   isResolved: boolean;
   showResetButton: boolean;
   showSapResetButton: boolean;
+  /** the short way for a password reset is open (lib/quick-reset.ts): the first reply's steps are not asked */
+  quickReset: QuickResetKind | null;
   /** The requestor is asked to confirm a resolution. */
   canUserConfirm: boolean;
   /** The requestor may close an incident that is being worked on. */
@@ -64,13 +67,15 @@ export function viewerFlags(user: Viewer | null | undefined, incident: IncidentD
   const showActionArea = isAdmin || isRequestor || isAssignedTelecomUser || isAssignedAMC || isTelecomUser || isEtlUser;
   const isResolved = incident.status === INCIDENT_STATUS.RESOLVED || incident.status === INCIDENT_STATUS.CLOSED || optimisticallyResolved;
   const hasBeenReset = trail.some((e) => e.action === AUDIT_ACTIONS.PASSWORD_RESET || e.action === AUDIT_ACTIONS.SAP_PASSWORD_RESET);
-  const showResetButton = isAdmin && !isResolved && sameName(typeName, INCIDENT_TYPES.ESS_PASSWORD) && incident.status !== INCIDENT_STATUS.NEW && !hasBeenReset;
-  const showSapResetButton = isAdmin && !isResolved && Boolean(typeName?.toLowerCase().includes("sap password")) && incident.status !== INCIDENT_STATUS.NEW && !hasBeenReset;
+  // the Reset buttons come after the first reply, or at once on a plain password reset that the person raised for themselves (the short way, lib/quick-reset.ts)
+  const quickReset = quickResetOf({ status: incident.status, typeName, affectedTicketNo: incident.affectedTicketNo, affectedUserId: incident.affectedUserId, affectedUser: incident.affectedUser });
+  const showResetButton = isAdmin && !isResolved && sameName(typeName, INCIDENT_TYPES.ESS_PASSWORD) && (incident.status !== INCIDENT_STATUS.NEW || quickReset === "ess") && !hasBeenReset;
+  const showSapResetButton = isAdmin && !isResolved && Boolean(typeName?.toLowerCase().includes("sap password")) && (incident.status !== INCIDENT_STATUS.NEW || quickReset === "sap") && !hasBeenReset;
   const canUserConfirm = isRequestor && incident.status === INCIDENT_STATUS.RESOLVED;
   const canUserClose = isRequestor && !canUserConfirm && incident.status === INCIDENT_STATUS.PROCESSED;
   const canReport = canFileReport(role, incident);
   const referredToSpAdmin = isReferredToSpAdmin(incident);
-  return { isAdmin, isSpAdmin, referredToSpAdmin, canReferToSpAdmin: canReferToSpAdmin(role, incident), isRequestor, isAffected, isTelecomUser, isEtlUser, isAssignedAMC, showActionArea, isResolved, showResetButton, showSapResetButton, canUserConfirm, canUserClose, canReport };
+  return { isAdmin, isSpAdmin, referredToSpAdmin, canReferToSpAdmin: canReferToSpAdmin(role, incident), isRequestor, isAffected, isTelecomUser, isEtlUser, isAssignedAMC, showActionArea, isResolved, showResetButton, showSapResetButton, quickReset: isAdmin && !isResolved && !hasBeenReset ? quickReset : null, canUserConfirm, canUserClose, canReport };
 }
 
 export type ActionFormKind = "admin" | "telecom" | "etl" | "amc" | "requestor";

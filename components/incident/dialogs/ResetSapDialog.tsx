@@ -13,7 +13,7 @@ export function ResetSapDialog({ open, onClose, onSuccess, incident }: { open: b
   return (
     <AdminResetDialog
       open={open} onClose={onClose} onSuccess={onSuccess} passwordFirst
-      title="SAP password reset" description="Enter your own password to confirm. The reset is done for the person this incident is about."
+      title="SAP password reset" description="Enter your own password to confirm. SAP is not connected to this system, so this records the reset and the default password in the incident; it is done for the person this incident is about."
       endpoint="/api/admin/change-sap-password" submitLabel="Reset SAP password"
       body={() => ({ targetSailPNo: requestor?.sailPNo, incidentId: incident.id })}
       canSubmit={Boolean(requestor?.sailPNo)}
