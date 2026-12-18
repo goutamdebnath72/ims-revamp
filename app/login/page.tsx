@@ -74,8 +74,6 @@ export default function LoginPage() {
       return;
     }
 
-    // The card turns over at this very click (status "submitting"); how long ago that was decides how long the tick still has to wait for the half turn.
-    const clickedAt = performance.now();
     setIsSubmitting(true);
     setErrorMessage(null);
 
@@ -93,7 +91,7 @@ export default function LoginPage() {
         // The navigation to the dashboard starts at once, in parallel with the saved-draft check (a database read that takes about half a second): waiting for the check first put the whole page load (request, code, render) after it and made the dashboard late.
         // React keeps the old page (the card) on screen while a transition is open, and shows the new page when it closes. If the check finds a draft to resume, the navigation is pointed at that step before the transition closes, so the dashboard is never seen.
         // The action also waits for the check, so a slow check holds the card longer rather than flashing the wrong page.
-        const shownFor = new Promise<void>((resolve) => window.setTimeout(resolve, neuSuccessHoldMs(performance.now() - clickedAt)));
+        const shownFor = new Promise<void>((resolve) => window.setTimeout(resolve, neuSuccessHoldMs()));
         const draftCheck = fetch("/api/raise-draft", {
           credentials: "same-origin",
         })

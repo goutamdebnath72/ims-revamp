@@ -102,6 +102,20 @@ function getNavigationType(): string {
   return nav?.type ?? "navigate";
 }
 
+/** The moment THIS page's navigation began (epoch ms). */
+function pageStartedAt(): number {
+  return typeof performance !== "undefined" && performance.timeOrigin ? performance.timeOrigin : Date.now();
+}
+
+/**
+ * Is this page load the person's own reload (F5, Cmd+R, or the dev server's full reload after a code change)? Yes when the browser says "reload" AND the old page went away just before this navigation began.
+ * The gap is measured to the START of the navigation, never to "now": how long the new page then takes to load (a slow network, or the dev server compiling on the first request, which took 5 to 6 seconds) is not the person's doing.
+ * Measured to "now", a slow reload was taken for a browser restoring an old session and signed the person out within seconds of signing in.
+ */
+export function isInteractiveReload(navType: string, unloadAt: number, navigationStartedAt: number): boolean {
+  return navType === "reload" && navigationStartedAt - unloadAt <= RELOAD_GRACE_MS;
+}
+
 export interface TabSessionVerificationResult {
   allowed: boolean;
   redirectTo?: string;
@@ -170,12 +184,10 @@ async function runTabSessionVerification(): Promise<TabSessionVerificationResult
 
   if (hasTabAuth) {
     if (unloadAt > 0) {
-      const navType = getNavigationType();
-      const elapsed = Date.now() - unloadAt;
       // If `pagehide` ran earlier on a non-reload (e.g. reopened closed tab) or too long ago
       // (e.g. browser session restore), clear local tab auth and fall through to check
       // sibling tabs or an explicit single-use PC Restart Pass.
-      if (navType !== "reload" || elapsed > RELOAD_GRACE_MS) {
+      if (!isInteractiveReload(getNavigationType(), unloadAt, pageStartedAt())) {
         try {
           window.sessionStorage.removeItem(TAB_AUTH_KEY);
           window.sessionStorage.removeItem(TAB_UNLOAD_AT_KEY);
