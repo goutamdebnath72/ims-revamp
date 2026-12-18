@@ -21,6 +21,7 @@ import { VENDOR_GATE_FROM } from "./troubleshooting";
 import { FirstReplyRefused, firstReplyOf, firstReplyVerdict } from "./first-reply-race";
 import { isSameSubmission, type Submission } from "./duplicate-incident";
 import { AUDIT_ACTIONS, INCIDENT_STATUS, INCIDENT_TYPES, TEAMS, USER_ROLES } from "./constants";
+import { rangeColumn, shiftOfHour } from "./shift-day";
 
 export interface SessionUserLike {
   id: string;
@@ -62,11 +63,8 @@ function filterByShift<T extends { shiftDate: Date }>(items: T[], shift?: string
   if (!shift || shift.toLowerCase() === ignoreValue.toLowerCase()) return items;
   const wanted = shift.toUpperCase();
   return items.filter((item) => {
-    const hour = DateTime.fromJSDate(item.shiftDate).setZone("Asia/Kolkata").hour;
-    if (wanted === "A") return hour >= 6 && hour < 14;
-    if (wanted === "B") return hour >= 14 && hour < 22;
-    if (wanted === "C") return hour >= 22 || hour < 6;
-    return true;
+    const shiftOfIncident = shiftOfHour(DateTime.fromJSDate(item.shiftDate).setZone("Asia/Kolkata").hour);
+    return wanted === "A" || wanted === "B" || wanted === "C" ? shiftOfIncident === wanted : true;
   });
 }
 
@@ -340,7 +338,8 @@ export function createIncidentRepository(deps: RepoDeps) {
     }
 
     if (startDate && endDate) {
-      qb.andWhere("incident.reportedOn >= :startDate AND incident.reportedOn <= :endDate", {
+      const column = rangeColumn(shift, "any");
+      qb.andWhere(`${column} >= :startDate AND ${column} <= :endDate`, {
         startDate: new Date(startDate),
         endDate: new Date(endDate),
       });
@@ -731,7 +730,8 @@ export function createIncidentRepository(deps: RepoDeps) {
     await applyBase(qb);
 
     if (filters.startDate && filters.endDate) {
-      qb.andWhere("incident.reportedOn >= :startDate AND incident.reportedOn <= :endDate", {
+      const column = rangeColumn(filters.shift, "All");
+      qb.andWhere(`${column} >= :startDate AND ${column} <= :endDate`, {
         startDate: new Date(filters.startDate),
         endDate: new Date(filters.endDate),
       });

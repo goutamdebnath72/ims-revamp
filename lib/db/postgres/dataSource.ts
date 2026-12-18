@@ -6,17 +6,12 @@
 
 import "reflect-metadata";
 import pg from "pg";
-import { DateTime } from "luxon";
 import { DataSource } from "typeorm";
+import { installUtcDates } from "dsp-shared/utcDates";
 import { createEntities, type ImsEntityBundle } from "../entities";
 
-// Parse Postgres `timestamp without time zone` (OID 1114) as UTC rather than Node's local timezone,
-// matching Prisma's behavior on both IST laptops and UTC Vercel servers.
-pg.types.setTypeParser(1114, (val: string | null) => {
-  if (val === null) return null;
-  const dt = DateTime.fromSQL(val, { zone: "utc" });
-  return dt.isValid ? dt.toJSDate() : new Date(val + "Z");
-});
+// A time is stored as UTC and shown in India, on my laptop (India) and on Vercel (UTC) alike: reading AND writing of `timestamp without time zone` as UTC (dsp-shared/utcDates; the fault it ends: an incident raised at 10:11 AM from the laptop showed 3:41 PM).
+installUtcDates(pg);
 
 export interface ManagedDataSource {
   dataSource: DataSource;

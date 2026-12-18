@@ -1,4 +1,5 @@
 import { DateTime } from "luxon";
+import { shiftOfHour, shiftStamps, type ShiftStamps } from "@/lib/shift-day";
 
 const timeZone = "Asia/Kolkata";
 
@@ -7,30 +8,10 @@ const timeZone = "Asia/Kolkata";
  */
 export const getCurrentShift = (): "A" | "B" | "C" => {
   const nowInIST = DateTime.now().setZone(timeZone);
-  const currentHour = nowInIST.hour;
-
-  if (currentHour >= 6 && currentHour < 14) return "A"; // 6:00 AM to 1:59 PM IST
-  if (currentHour >= 14 && currentHour < 22) return "B"; // 2:00 PM to 9:59 PM IST
-  return "C"; // 10:00 PM to 5:59 AM IST
+  return shiftOfHour(nowInIST.hour); // A 6:00-13:59, B 14:00-21:59, C 22:00-5:59 (India time)
 };
 
-export function getShiftTimestamps(): {
-  idTimestamp: string;
-  reportedOnObject: Date;
-  shiftDateObject: Date;
-} {
-  const nowInIST = DateTime.now().setZone(timeZone);
-
-  // Determine the logical date for the shift (handles C-Shift after midnight)
-  let logicalDate = nowInIST;
-  if (nowInIST.hour < 6) {
-    // Up to 5:59 AM belongs to the previous day's shift
-    logicalDate = nowInIST.minus({ days: 1 });
-  }
-
-  // Generate the required timestamp strings and date objects
-  const idTimestamp = logicalDate.toFormat("yyyyMMddHHmmss");
-  const reportedOnObject = nowInIST.toJSDate(); // Get the ACTUAL time as a Date object
-  const shiftDateObject = logicalDate.toJSDate(); // Keep the LOGICAL time for the shiftDate field
-  return { idTimestamp, reportedOnObject, shiftDateObject };
+/** The numbers and times a new incident is stamped with (the rules are in lib/shift-day.ts). */
+export function getShiftTimestamps(now: DateTime = DateTime.now()): ShiftStamps {
+  return shiftStamps(now);
 }
