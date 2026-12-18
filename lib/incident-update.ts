@@ -74,6 +74,11 @@ export function resolutionPayload(data: ResolutionInput): IncidentPatchPayload |
     case RESOLUTION_ACTIONS.RE_OPEN: payload.status = INCIDENT_STATUS.PROCESSED; payload.rating = null; break;
     case RESOLUTION_ACTIONS.CLOSE: payload.status = INCIDENT_STATUS.CLOSED; break;
     case RESOLUTION_ACTIONS.RESOLVE: payload.status = INCIDENT_STATUS.RESOLVED; break;
+    // the person who raised it: "it is solved" (Resolved, with stars) and "it is not solved" (the incident stays as it is; the words go to the admin), lib/requestor-answer.ts
+    case RESOLUTION_ACTIONS.USER_RESOLVE: payload.status = INCIDENT_STATUS.RESOLVED; break;
+    case RESOLUTION_ACTIONS.NOT_RESOLVED: break;
+    // the admin says he has given the solution: his report is written, the status stays Processed and the caller answers (lib/solution-wait.ts)
+    case RESOLUTION_ACTIONS.SOLUTION_GIVEN: break;
     default: return null;
   }
   return payload;
@@ -87,17 +92,22 @@ export { ADMIN_CLOSING_REASONS, USER_CLOSING_REASONS } from "@/lib/closing-rules
 export const closingReasonsFor = (context: string): readonly string[] =>
   context === DIALOG_CONTEXTS.USER_CLOSE ? USER_CLOSING_REASONS : context === DIALOG_CONTEXTS.ADMIN_CLOSE_UNANSWERED ? [NO_RESPONSE_REASON] : ADMIN_CLOSING_REASONS;
 
+/** The two admin contexts of the final step: "Solution given" (the caller answers next) and, once the caller stayed silent, "Resolve". Both also offer Close. */
+export const isAdminContext = (context: string): boolean => context === DIALOG_CONTEXTS.ADMIN_RESOLVE_CLOSE || context === DIALOG_CONTEXTS.ADMIN_SOLUTION_GIVEN;
+
 export function resolutionTitle(context: string): string {
+  if (context === DIALOG_CONTEXTS.ADMIN_SOLUTION_GIVEN) return "Solution given";
   if (context === DIALOG_CONTEXTS.USER_CONFIRM_RESOLUTION) return "Resolution Feedback";
   if (context === DIALOG_CONTEXTS.USER_CLOSE || context === DIALOG_CONTEXTS.ADMIN_CLOSE_UNANSWERED) return "Close Incident";
   return "Finalize Incident";
 }
 
 /** The action the dialog starts on: a closing (by the requestor, or by the admin after the waiting period) starts on "close", everyone else on "resolve". */
-export const initialResolutionAction = (context: string): string => (context === DIALOG_CONTEXTS.USER_CLOSE || context === DIALOG_CONTEXTS.ADMIN_CLOSE_UNANSWERED ? RESOLUTION_ACTIONS.CLOSE : RESOLUTION_ACTIONS.RESOLVE);
+export const initialResolutionAction = (context: string): string => (context === DIALOG_CONTEXTS.USER_CLOSE || context === DIALOG_CONTEXTS.ADMIN_CLOSE_UNANSWERED ? RESOLUTION_ACTIONS.CLOSE : context === DIALOG_CONTEXTS.ADMIN_SOLUTION_GIVEN ? RESOLUTION_ACTIONS.SOLUTION_GIVEN : RESOLUTION_ACTIONS.RESOLVE);
 
-/** "Confirm" stays disabled until there is a comment, and a reason when closing. */
+/** "Confirm" stays disabled until there is a comment (the solution given has none: its report says it), and a reason when closing. */
 export function resolutionConfirmDisabled(p: { action: string; context: string; comment: string; closingReason: string }): boolean {
+  if (p.action === RESOLUTION_ACTIONS.SOLUTION_GIVEN) return false;
   return !p.comment.trim() || (p.action === RESOLUTION_ACTIONS.CLOSE && !p.closingReason) || (p.context === DIALOG_CONTEXTS.USER_CLOSE && !p.closingReason);
 }
 

@@ -2,8 +2,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  ACTION_LABEL, CLARIFIED_LABEL, ISSUE_LABEL, callLine, canFileReport, composeFirstReply, firstReplyProblem, isBareSolvedComment, parseReport, reportAction, reportComment, reportProblem, resolveProblem, solvedReportOf, statusAfterReport,
+  ACTION_LABEL, CLARIFIED_LABEL, CLEAR_WORDS, ISSUE_LABEL, callLine, canFileReport, composeFirstReply, firstReplyProblem, isBareSolvedComment, parseReport, reportAction, reportComment, reportProblem, resolveProblem, solvedReportOf, statusAfterReport,
 } from "./field-report";
+import { isFirstReplyEntry } from "./first-reply-race";
 
 const good = { issueFound: "LAN cable cut near the switch", outcome: "solved" as const, details: "Replaced the cable and tested the port" };
 
@@ -104,16 +105,19 @@ test("the first reply is built from the answers of the steps, in the labelled fo
   assert.equal(composeFirstReply({ ...base, understood: "no", clarified: null }), line);
   assert.ok(firstReplyProblem(line));
   assert.ok(firstReplyProblem("Call accepted"));
-  // yes: no "Clarified by" line, and no "Action planned" label in the call line
+  // clear: the admin's judgment alone; nothing else is asked or written, and the reply is complete
   const yes = composeFirstReply({ ...base, understood: "yes", clarified: null });
-  assert.equal(yes, `${line}\n${ISSUE_LABEL} no network in office\n${ACTION_LABEL} Site visit`);
+  assert.equal(yes, `${line}\n${ISSUE_LABEL} ${CLEAR_WORDS}`);
   assert.equal(firstReplyProblem(yes), null);
+  assert.ok(isFirstReplyEntry({ action: "Action Taken", comment: yes }), "a clear reply is still a first reply for the race rule");
+  // the clear words do not excuse a reply that claims a doubt was cleared
+  assert.ok(firstReplyProblem(`${line}\n${ISSUE_LABEL} ${CLEAR_WORDS}\n${CLARIFIED_LABEL} Phone call with the caller`));
   // no: the way it was cleared up is written, and the issue text does not swallow it
   const no = composeFirstReply({ ...base, understood: "no", clarified: "sp_admin" });
   assert.match(no, new RegExp(`\\n${CLARIFIED_LABEL} Talk with a sup-admin\\n${ACTION_LABEL} Site visit$`));
   assert.equal(firstReplyProblem(no), null);
   assert.match(composeFirstReply({ ...base, understood: "no", clarified: "caller" }), /Clarified by: Phone call with the caller/);
-  // the issue and the action must both be said
-  assert.ok(firstReplyProblem(composeFirstReply({ ...base, issue: "", understood: "yes", clarified: null })));
-  assert.ok(firstReplyProblem(composeFirstReply({ ...base, action: "", understood: "yes", clarified: null })));
+  // after a doubt the issue and the action must both be said
+  assert.ok(firstReplyProblem(composeFirstReply({ ...base, issue: "", understood: "no", clarified: "caller" })));
+  assert.ok(firstReplyProblem(composeFirstReply({ ...base, action: "", understood: "no", clarified: "caller" })));
 });

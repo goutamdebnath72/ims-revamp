@@ -5,7 +5,7 @@ import { FIRST_REPLY_WINDOW_MS, firstReplyOf, firstReplyVerdict, isFirstReplyEnt
 import { composeFirstReply } from "./field-report";
 
 const NOW = new Date("2026-12-14T10:00:00Z");
-const reply = composeFirstReply({ line: "Call received from A B, at now.", understood: "yes", clarified: null, issue: "password locked", action: "reset it" });
+const reply = composeFirstReply({ line: "Call received from A B, at now.", understood: "no", clarified: "caller", issue: "password locked", action: "reset it" });
 const entry = (author: string, minutesAgo: number, comment = reply, action = "Action Taken") => ({ id: `e-${author}`, author, action, comment, timestamp: new Date(+NOW - minutesAgo * 60_000) });
 const me = (name: string, designation: string | null) => ({ name, designation });
 

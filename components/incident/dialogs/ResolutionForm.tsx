@@ -6,7 +6,7 @@ import * as React from "react";
 import { SettingsContext } from "@/context/SettingsContext";
 import { Button, Rating, SegmentedControl, Select, Textarea } from "@/components/ui";
 import { DIALOG_CONTEXTS, RESOLUTION_ACTIONS } from "@/lib/constants";
-import { asksForRating, closingReasonsFor, initialResolutionAction, resolutionConfirmDisabled, type ResolutionInput } from "@/lib/incident-update";
+import { asksForRating, closingReasonsFor, initialResolutionAction, isAdminContext, resolutionConfirmDisabled, type ResolutionInput } from "@/lib/incident-update";
 import { reportProblem, solvedReportOf } from "@/lib/field-report";
 import type { AuditEntryDTO } from "@/lib/types";
 
@@ -20,8 +20,9 @@ export function ResolutionForm({ context, trail, onConfirm, onCancel, autoFocus 
   const [issueFound, setIssueFound] = React.useState("");
   const [solution, setSolution] = React.useState("");
   const confirming = context === DIALOG_CONTEXTS.USER_CONFIRM_RESOLUTION;
-  // Resolving needs the issue found and the solution provided: from a report already in the incident (anybody's), else the admin writes them here.
-  const resolving = context === DIALOG_CONTEXTS.ADMIN_RESOLVE_CLOSE && action === RESOLUTION_ACTIONS.RESOLVE;
+  // Resolving, or saying the solution is given, needs the issue found and the solution provided: from a report already in the incident (anybody's), else the admin writes them here.
+  const giving = context === DIALOG_CONTEXTS.ADMIN_SOLUTION_GIVEN && action === RESOLUTION_ACTIONS.SOLUTION_GIVEN;
+  const resolving = (isAdminContext(context) && action === RESOLUTION_ACTIONS.RESOLVE) || giving;
   const existing = resolving ? solvedReportOf(trail ?? []) : null;
   const ownReport = { issueFound, outcome: "solved" as const, details: solution };
   const reportMissing = resolving && !existing && reportProblem(ownReport) !== null;
@@ -29,9 +30,10 @@ export function ResolutionForm({ context, trail, onConfirm, onCancel, autoFocus 
 
   return (
     <div className="space-y-4">
-      {context === DIALOG_CONTEXTS.ADMIN_RESOLVE_CLOSE && (
-        <SegmentedControl label="What to do" value={action} onChange={setAction} className="w-full [&>button]:flex-1" options={[{ value: RESOLUTION_ACTIONS.RESOLVE, label: "Resolve incident" }, { value: RESOLUTION_ACTIONS.CLOSE, label: "Close incident" }]} />
+      {isAdminContext(context) && (
+        <SegmentedControl label="What to do" value={action} onChange={setAction} className="w-full [&>button]:flex-1" options={[context === DIALOG_CONTEXTS.ADMIN_SOLUTION_GIVEN ? { value: RESOLUTION_ACTIONS.SOLUTION_GIVEN, label: "Solution given" } : { value: RESOLUTION_ACTIONS.RESOLVE, label: "Resolve incident" }, { value: RESOLUTION_ACTIONS.CLOSE, label: "Close incident" }]} />
       )}
+      {giving && <p className="text-sm leading-relaxed text-ink-soft">You tell the caller that the solution is given. The caller then answers: Resolved, Not resolved or Close. Your form stays off until the caller answers, for 3 days at most.</p>}
       {action === RESOLUTION_ACTIONS.CLOSE && (
         <Select label="Reason for closing" required value={closingReason} onValueChange={setClosingReason} placeholder="Choose a reason" options={closingReasonsFor(context).map((r) => ({ value: r, label: r }))} />
       )}
@@ -48,7 +50,7 @@ export function ResolutionForm({ context, trail, onConfirm, onCancel, autoFocus 
           <Textarea label="Solution provided" required rows={2} value={solution} onChange={(e) => setSolution(e.target.value)} />
         </div>
       )}
-      <Textarea label={confirming ? "Provide feedback (comment)" : "Final comment"} required rows={4} value={comment} onChange={(e) => setComment(e.target.value)} spellCheck={isSpellcheckEnabled} autoFocus={autoFocus && !(resolving && !existing)} />
+      {!giving && <Textarea label={confirming ? "Provide feedback (comment)" : "Final comment"} required rows={4} value={comment} onChange={(e) => setComment(e.target.value)} spellCheck={isSpellcheckEnabled} autoFocus={autoFocus && !(resolving && !existing)} />}
       {asksForRating(action, context) && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <span id="rating-label" className="text-sm font-semibold text-ink">Satisfaction rating</span>
@@ -64,7 +66,7 @@ export function ResolutionForm({ context, trail, onConfirm, onCancel, autoFocus 
           </>
         ) : (
           <Button once disabled={disabled} onClick={() => onConfirm({ action, comment, rating: null, closingReason: action === RESOLUTION_ACTIONS.CLOSE ? closingReason : null, ...(resolving && !existing ? { report: ownReport } : {}) })}>
-            {action === RESOLUTION_ACTIONS.RESOLVE ? "Confirm resolution" : "Confirm closure"}
+            {action === RESOLUTION_ACTIONS.SOLUTION_GIVEN ? "Confirm solution given" : action === RESOLUTION_ACTIONS.RESOLVE ? "Confirm resolution" : "Confirm closure"}
           </Button>
         )}
       </div>

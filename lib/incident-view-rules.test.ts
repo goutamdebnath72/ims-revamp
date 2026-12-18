@@ -32,17 +32,11 @@ test("who gets the action area: admins, the requestor, telecom/etl users, and an
   assert.equal(viewerFlags(as("standard"), inc()).showActionArea, false);
 });
 
-test("the password reset buttons: admin only, when New only by the short way, not when resolved, not twice", () => {
+test("the password reset buttons: admin only, only after the first reply, not when resolved, not twice", () => {
   const ess = { incidentType: { id: "1", name: "ESS PASSWORD" } };
   assert.equal(viewerFlags(as("admin"), inc(ess)).showResetButton, true);
-  // New: the short way (lib/quick-reset.ts) opens the button at once when the person raised it for themselves; raised for another person, the first reply comes first
-  assert.equal(viewerFlags(as("admin"), inc({ ...ess, status: "New" })).showResetButton, true);
-  assert.equal(viewerFlags(as("admin"), inc({ ...ess, status: "New" })).quickReset, "ess");
-  assert.equal(viewerFlags(as("admin"), inc({ ...ess, status: "New", affectedTicketNo: "441179" })).showResetButton, false);
-  assert.equal(viewerFlags(as("admin"), inc({ ...ess, status: "New", affectedTicketNo: "441179" })).quickReset, null);
-  assert.equal(viewerFlags(as("admin"), inc({ incidentType: { id: "2", name: "NETWORK" }, status: "New" })).quickReset, null);
-  assert.equal(viewerFlags(as("standard", "111111"), inc({ ...ess, status: "New" })).quickReset, null);
-  assert.equal(viewerFlags(as("admin"), inc(ess)).quickReset, null, "not New: the ordinary buttons");
+  // New: no Reset button yet, even for a plain reset; the first reply comes first
+  assert.equal(viewerFlags(as("admin"), inc({ ...ess, status: "New" })).showResetButton, false);
   assert.equal(viewerFlags(as("admin"), inc({ ...ess, status: "Resolved" })).showResetButton, false);
   assert.equal(viewerFlags(as("admin"), inc(ess), true).showResetButton, false, "being resolved right now counts as resolved");
   assert.equal(viewerFlags(as("admin"), inc(ess, ["Password Reset"])).showResetButton, false);

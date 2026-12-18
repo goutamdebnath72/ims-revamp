@@ -14,6 +14,7 @@ import { AUDIT_ACTIONS, INCIDENT_STATUS, RESOLUTION_ACTIONS, TEAMS, USER_ROLES }
 import { referralProblem as spAdminProblem, systemTypeProblem } from "./sp-admin-referral";
 import { allowedClosingReasons } from "./closing-rules";
 import { adminRecordProblem, checklistOf, referralProblem, type AdminRecord, type ReferralKind, type TroubleshootTarget } from "./troubleshooting";
+import { requestorAnswerProblem } from "./requestor-answer";
 import { BARE_SOLVED_MESSAGE, firstReplyProblem, isBareSolvedComment, reportProblem, resolveProblem, type ReportInput, type TrailEntryLike } from "./field-report";
 
 export function updateProblem(p: { role?: string; status: string; trail?: readonly TrailEntryLike[] | null; body: Record<string, unknown>; /** the person is the one who raised the incident (or it was raised for them) */ asRequestor?: boolean; /** the incident itself: its type, description and trail (for the troubleshooting rules) */ incident?: (TroubleshootTarget & { assignedTeam?: string | null }) | null }): string | null {
@@ -22,6 +23,12 @@ export function updateProblem(p: { role?: string; status: string; trail?: readon
   const action = typeof body.action === "string" ? body.action.trim() : "";
   const comment = typeof body.comment === "string" ? body.comment : "";
   const report = body.report as Partial<ReportInput> | undefined;
+
+  // the person who raised it sends only the actions of lib/requestor-answer.ts, each with what it needs (the stars, the words)
+  if (!isAdmin && p.asRequestor) {
+    const bad = requestorAnswerProblem(status, body, trail);
+    if (bad) return bad;
+  }
 
   if (/^report/i.test(action)) return "That action can only be written through the report form.";
   if (action === AUDIT_ACTIONS.ADMIN_TROUBLESHOOTING || action === AUDIT_ACTIONS.REFERRED_TO_VENDOR || action === AUDIT_ACTIONS.REFERRED_TO_SP_ADMIN) return "That action can only be written through its own form.";
@@ -72,6 +79,13 @@ export function updateProblem(p: { role?: string; status: string; trail?: readon
     const bad = firstReplyProblem(comment);
     if (bad) return bad;
   }
+  // the admin's own "Solution given" (lib/solution-wait.ts): his report of the issue found and the solution provided, nothing else; the incident stays Processed and the caller answers
+  if (action === RESOLUTION_ACTIONS.SOLUTION_GIVEN) {
+    if (!isAdmin) return "Only the admin gives the solution.";
+    if (status !== INCIDENT_STATUS.PROCESSED) return "The solution is given on an incident that has been accepted and is still open.";
+    if (body.status !== undefined && body.status !== null) return "Giving the solution does not change the status: the caller answers it.";
+    if (!report || report.outcome !== "solved") return "Write the issue found and the solution provided.";
+  }
   // closing: a reason from the list for this person and this state. An admin who raised the incident closes a Resolved one as its requestor does (accepting it, no reason).
   if (body.status === INCIDENT_STATUS.CLOSED) {
     const who = isAdmin && !(p.asRequestor && status === INCIDENT_STATUS.RESOLVED) ? "admin" : "requestor";
@@ -85,6 +99,8 @@ export function updateProblem(p: { role?: string; status: string; trail?: readon
     return comment.trim().split(/\s+/).filter(Boolean).length >= 2 ? null : "Tell us in a few words why you are re-opening the incident.";
   }
   if (body.status === INCIDENT_STATUS.RESOLVED) {
+    // the person who raised it says it is solved: stars and words, no report needed (checked above)
+    if (!isAdmin && p.asRequestor) return null;
     if (status !== INCIDENT_STATUS.PROCESSED) return "Only an incident that has been accepted and is with C&IT can be resolved.";
     return resolveProblem(trail, report ?? null);
   }

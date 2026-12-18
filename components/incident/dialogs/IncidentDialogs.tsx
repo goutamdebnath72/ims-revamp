@@ -12,8 +12,10 @@ import { SpAdminReferralDialog } from "./SpAdminReferralDialog";
 import { ResetEssDialog } from "./ResetEssDialog";
 import { ResetSapDialog } from "./ResetSapDialog";
 import { ResolutionDialog } from "./ResolutionDialog";
+import { RequestorAnswerDialog } from "./RequestorAnswerDialog";
+import { supportHasActed, type AnswerMode } from "@/lib/requestor-answer";
 
-export type OpenDialog = { kind: "resolve"; context: string } | { kind: "ess" | "sap" | "description" | "telecom" | "etl" | "spadmin" } | null;
+export type OpenDialog = { kind: "resolve"; context: string } | { kind: "answer"; mode: AnswerMode } | { kind: "ess" | "sap" | "description" | "telecom" | "etl" | "spadmin" } | null;
 
 export function IncidentDialogs({ open, onClose, incident, onResolve, onReferral, onReferSpAdmin, onPasswordReset }: {
   open: OpenDialog; onClose: () => void; incident: IncidentDTO;
@@ -22,6 +24,7 @@ export function IncidentDialogs({ open, onClose, incident, onResolve, onReferral
   const done = () => { onClose(); onPasswordReset(); };
   return (
     <>
+      <RequestorAnswerDialog mode={open?.kind === "answer" ? open.mode : null} supportActed={supportHasActed(incident.auditTrail)} onClose={onClose} onConfirm={onResolve} />
       <ResolutionDialog open={open?.kind === "resolve"} onClose={onClose} onConfirm={onResolve} trail={incident.auditTrail} context={open?.kind === "resolve" ? open.context : ""} />
       <ResetEssDialog open={open?.kind === "ess"} onClose={onClose} onSuccess={done} incident={incident} />
       <ResetSapDialog open={open?.kind === "sap"} onClose={onClose} onSuccess={done} incident={incident} />

@@ -5,7 +5,18 @@
 import * as React from "react";
 import { cn } from "dsp-shared/cn";
 
-export interface SegmentOption<T extends string | number> { value: T; label?: React.ReactNode }
+/** An option may carry a colour (a "tone") so that the choice reads at a glance: its text is tinted, and chosen it fills with that colour (Clear / Doubtful on the first reply). No tone: the usual blue. */
+export type SegmentTone = "success" | "warning";
+export interface SegmentOption<T extends string | number> { value: T; label?: React.ReactNode; tone?: SegmentTone }
+
+const ON: Record<SegmentTone, string> = {
+  success: "bg-gradient-to-br from-emerald-500 to-emerald-700 text-white shadow-[0_0.4rem_0.9rem_-0.4rem_rgb(5_150_105/0.8)]",
+  warning: "bg-gradient-to-br from-amber-400 to-amber-600 text-white shadow-[0_0.4rem_0.9rem_-0.4rem_rgb(217_119_6/0.8)]",
+};
+const OFF: Record<SegmentTone, string> = {
+  success: "text-emerald-700 hover:bg-emerald-500/15 dark:text-emerald-300",
+  warning: "text-amber-700 hover:bg-amber-500/15 dark:text-amber-300",
+};
 
 export function SegmentedControl<T extends string | number>({ value, options, onChange, label, disabled, className }: { value: T; options: SegmentOption<T>[]; onChange: (value: T) => void; label: string; disabled?: boolean; className?: string }) {
   const refs = React.useRef<Array<HTMLButtonElement | null>>([]);
@@ -33,7 +44,7 @@ export function SegmentedControl<T extends string | number>({ value, options, on
               else if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); move(i, -1); }
             }}
             className={cn("min-w-9 cursor-pointer rounded-xl px-2.5 py-1.5 text-sm font-bold tabular-nums transition focus-visible:outline-2 focus-visible:outline-primary-500 disabled:cursor-not-allowed disabled:opacity-50",
-              on ? "bg-gradient-to-br from-primary-500 to-primary-700 text-white shadow-[0_0.4rem_0.9rem_-0.4rem_rgb(2_132_199/0.8)]" : "text-ink-soft hover:bg-primary-500/10 hover:text-ink")}
+              on ? (o.tone ? ON[o.tone] : "bg-gradient-to-br from-primary-500 to-primary-700 text-white shadow-[0_0.4rem_0.9rem_-0.4rem_rgb(2_132_199/0.8)]") : (o.tone ? OFF[o.tone] : "text-ink-soft hover:bg-primary-500/10 hover:text-ink"))}
           >
             {o.label ?? o.value}
           </button>

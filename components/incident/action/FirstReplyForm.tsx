@@ -1,16 +1,15 @@
 "use client";
 
 // components/incident/action/FirstReplyForm.tsx
-// THE ADMIN'S FIRST REPLY ON A NEW INCIDENT, asked in steps instead of one box: the call line (who called and when, facts, shown as they are), "Have you clearly understood the problem?" Yes / No, then
-//   - Yes: write what the issue is;
-//   - No: first choose how it will be understood (phone call with the caller, or talk with a sup-admin), then write what the issue is, as understood in the end;
-//   - and a SEPARATE box for the action planned (with quick choices that fill it).
+// THE ADMIN'S FIRST REPLY ON A NEW INCIDENT, for every incident type. The admin alone judges whether the caller's problem is clear (owner, 2026-12-17: no program and no AI decides it): the call line (who called and when, facts, shown as they are), then "Is the caller's problem clear to you?" Clear / Doubtful.
+//   - Clear: nothing more is written; Submit Update sends the first reply, and the next steps (resolve, refer, reset a password) open after it;
+//   - Doubtful: first choose how the doubt will be cleared (phone call with the caller, or talk with a sup-admin), then write what the issue is, as understood in the end, and, in a SEPARATE box, the action planned (with quick choices that fill it).
 // The answers are put together into the one labelled comment the audit trail and the server check know (composeFirstReply in lib/field-report.ts), and sent up through `onText`.
 import * as React from "react";
 import { ACTION_CHOICES, CLARIFY_CHOICES, composeFirstReply, type Clarified } from "@/lib/field-report";
 import { ChoiceChips, SegmentedControl, Textarea } from "@/components/ui";
 
-const ASK = "Have you clearly understood the caller's problem?";
+const ASK = "Is the caller's problem clear to you?";
 
 export function FirstReplyForm({ line, disabled, spellCheck, onText }: { line: string; disabled: boolean; spellCheck: boolean; onText: (comment: string) => void }) {
   const [understood, setUnderstood] = React.useState<"yes" | "no" | null>(null);
@@ -20,7 +19,7 @@ export function FirstReplyForm({ line, disabled, spellCheck, onText }: { line: s
 
   React.useEffect(() => { onText(composeFirstReply({ line, understood, clarified, issue, action })); }, [line, understood, clarified, issue, action, onText]);
 
-  const showIssue = understood === "yes" || (understood === "no" && clarified !== null);
+  const showIssue = understood === "no" && clarified !== null;
   return (
     <div className="space-y-4">
       <div>
@@ -30,19 +29,23 @@ export function FirstReplyForm({ line, disabled, spellCheck, onText }: { line: s
 
       <div className="space-y-2">
         <p className="text-sm font-semibold text-ink">{ASK}</p>
-        <SegmentedControl label={ASK} value={understood ?? ""} disabled={disabled} onChange={(v) => setUnderstood(v === "yes" ? "yes" : "no")} options={[{ value: "yes", label: "Yes" }, { value: "no", label: "No" }]} />
+        <SegmentedControl className="[&_button]:px-4 [&_button]:py-2" label={ASK} value={understood ?? ""} disabled={disabled} onChange={(v) => setUnderstood(v === "yes" ? "yes" : "no")} options={[{ value: "yes", label: "Clear", tone: "success" }, { value: "no", label: "Doubtful", tone: "warning" }]} />
       </div>
+
+      {understood === "yes" && (
+        <p className="text-sm text-ink-soft">Your reply will say that the problem is clear. Press <strong className="text-ink">Submit Update</strong>; the next steps open after it.</p>
+      )}
 
       {understood === "no" && (
         <div className="space-y-2">
-          <p className="text-sm font-semibold text-ink">How will you understand it?</p>
-          <ChoiceChips label="How will you understand it?" value={clarified ?? ""} options={CLARIFY_CHOICES.map((c) => ({ value: c.value, label: c.text }))} onChange={(v) => setClarified(v as Clarified)} />
+          <p className="text-sm font-semibold text-ink">How will you clear the doubt?</p>
+          <ChoiceChips label="How will you clear the doubt?" value={clarified ?? ""} options={CLARIFY_CHOICES.map((c) => ({ value: c.value, label: c.text }))} onChange={(v) => setClarified(v as Clarified)} />
         </div>
       )}
 
       {showIssue && (
         <Textarea
-          label={understood === "yes" ? "What is the issue?" : "After understanding it, what is the issue?"}
+          label="After clearing the doubt, what is the issue?"
           required rows={3} value={issue} onChange={(e) => setIssue(e.target.value)} disabled={disabled} spellCheck={spellCheck}
           placeholder="Write the issue in your own words (what the caller needs)…"
         />

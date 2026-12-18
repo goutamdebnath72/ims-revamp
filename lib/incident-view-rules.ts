@@ -11,7 +11,9 @@ import { AUDIT_ACTIONS, INCIDENT_STATUS, INCIDENT_TYPES, RESOLUTION_ACTIONS, TEA
 import type { AuditEntryDTO, IncidentDTO } from "@/lib/types";
 import { isAffectedPerson, isOwnerOf } from "@/lib/on-behalf";
 import { canFileReport, isReportAction } from "@/lib/field-report";
-import { quickResetOf, type QuickResetKind } from "@/lib/quick-reset";
+import { resolvedByRequestor } from "@/lib/closing-rules";
+import { lastAnswerIsNotResolved, resetStands, waitingForSupport } from "@/lib/requestor-answer";
+import { callerAnswerDue, callerSilent, dueDay, solutionStands, waitingForCaller } from "@/lib/solution-wait";
 import { adminMayNotAct, canReferToSpAdmin, isReferredToSpAdmin } from "@/lib/sp-admin-referral";
 
 export interface Viewer { role?: string; ticketNo?: string; department?: string | null }
@@ -37,19 +39,23 @@ export interface ViewerFlags {
   isResolved: boolean;
   showResetButton: boolean;
   showSapResetButton: boolean;
-  /** the short way for a password reset is open (lib/quick-reset.ts): the first reply's steps are not asked */
-  quickReset: QuickResetKind | null;
   /** The requestor is asked to confirm a resolution. */
   canUserConfirm: boolean;
+  /** The requestor resolved this incident themselves (stars and words): a thank-you card, with a way to re-open if it comes back. */
+  resolvedByYou: boolean;
   /** The requestor may close an incident that is being worked on. */
   canUserClose: boolean;
+  /** The admin has given the solution and the caller has not answered: the caller sees the three answers (Resolved, Not resolved, Close) (lib/solution-wait.ts). */
+  canUserAnswer: boolean;
+  /** A solution was given and the caller stayed silent for the waiting days: the admin's own "Resolve" is on again (it was "Solution given" before). */
+  callerSilent: boolean;
   /** The person attends jobs and the incident is in their hands: the report form is shown (lib/field-report.ts). */
   canReport: boolean;
 }
 
 const sameName = (a: string | null | undefined, b: string) => (a ?? "").toLowerCase() === b.toLowerCase();
 
-export function viewerFlags(user: Viewer | null | undefined, incident: IncidentDTO, optimisticallyResolved = false): ViewerFlags {
+export function viewerFlags(user: Viewer | null | undefined, incident: IncidentDTO, optimisticallyResolved = false, now: Date = new Date()): ViewerFlags {
   const role = user?.role;
   const trail = incident.auditTrail ?? [];
   const typeName = incident.incidentType?.name;
@@ -66,16 +72,19 @@ export function viewerFlags(user: Viewer | null | undefined, incident: IncidentD
   const isAssignedAMC = (isNetworkAMC || isBiometricAMC) && incident.status.toLowerCase() !== INCIDENT_STATUS.NEW.toLowerCase();
   const showActionArea = isAdmin || isRequestor || isAssignedTelecomUser || isAssignedAMC || isTelecomUser || isEtlUser;
   const isResolved = incident.status === INCIDENT_STATUS.RESOLVED || incident.status === INCIDENT_STATUS.CLOSED || optimisticallyResolved;
-  const hasBeenReset = trail.some((e) => e.action === AUDIT_ACTIONS.PASSWORD_RESET || e.action === AUDIT_ACTIONS.SAP_PASSWORD_RESET);
-  // the Reset buttons come after the first reply, or at once on a plain password reset that the person raised for themselves (the short way, lib/quick-reset.ts)
-  const quickReset = quickResetOf({ status: incident.status, typeName, affectedTicketNo: incident.affectedTicketNo, affectedUserId: incident.affectedUserId, affectedUser: incident.affectedUser });
-  const showResetButton = isAdmin && !isResolved && sameName(typeName, INCIDENT_TYPES.ESS_PASSWORD) && (incident.status !== INCIDENT_STATUS.NEW || quickReset === "ess") && !hasBeenReset;
-  const showSapResetButton = isAdmin && !isResolved && Boolean(typeName?.toLowerCase().includes("sap password")) && (incident.status !== INCIDENT_STATUS.NEW || quickReset === "sap") && !hasBeenReset;
-  const canUserConfirm = isRequestor && incident.status === INCIDENT_STATUS.RESOLVED;
+  // a reset stands until the person says it did not work (lib/requestor-answer.ts): then the Reset button comes back
+  const hasBeenReset = resetStands(trail);
+  const showResetButton = isAdmin && !isResolved && sameName(typeName, INCIDENT_TYPES.ESS_PASSWORD) && incident.status !== INCIDENT_STATUS.NEW && !hasBeenReset;
+  const showSapResetButton = isAdmin && !isResolved && Boolean(typeName?.toLowerCase().includes("sap password")) && incident.status !== INCIDENT_STATUS.NEW && !hasBeenReset;
+  // an incident the person resolved themselves (with stars) needs no confirmation
+  const resolvedByYou = isRequestor && incident.status === INCIDENT_STATUS.RESOLVED && resolvedByRequestor(trail);
+  const canUserConfirm = isRequestor && incident.status === INCIDENT_STATUS.RESOLVED && !resolvedByYou;
   const canUserClose = isRequestor && !canUserConfirm && incident.status === INCIDENT_STATUS.PROCESSED;
+  const canUserAnswer = isRequestor && incident.status === INCIDENT_STATUS.PROCESSED && solutionStands(trail);
+  const silent = callerSilent(incident, now);
   const canReport = canFileReport(role, incident);
   const referredToSpAdmin = isReferredToSpAdmin(incident);
-  return { isAdmin, isSpAdmin, referredToSpAdmin, canReferToSpAdmin: canReferToSpAdmin(role, incident), isRequestor, isAffected, isTelecomUser, isEtlUser, isAssignedAMC, showActionArea, isResolved, showResetButton, showSapResetButton, quickReset: isAdmin && !isResolved && !hasBeenReset ? quickReset : null, canUserConfirm, canUserClose, canReport };
+  return { isAdmin, isSpAdmin, referredToSpAdmin, canReferToSpAdmin: canReferToSpAdmin(role, incident), isRequestor, isAffected, isTelecomUser, isEtlUser, isAssignedAMC, showActionArea, isResolved, showResetButton, showSapResetButton, canUserConfirm, resolvedByYou, canUserClose, canUserAnswer, callerSilent: silent, canReport };
 }
 
 export type ActionFormKind = "admin" | "telecom" | "etl" | "amc" | "requestor";
@@ -90,11 +99,14 @@ export function actionFormKind(f: Pick<ViewerFlags, "isAdmin" | "isTelecomUser" 
   return null;
 }
 
-export const wasReopened = (incident: IncidentDTO): boolean => (incident.auditTrail ?? []).some((e) => e.action === RESOLUTION_ACTIONS.RE_OPEN);
+/** The requestor re-opened it or said it is not solved, and the support team has not answered yet. */
+export const wasReopened = (incident: IncidentDTO): boolean => waitingForSupport(incident.auditTrail);
 
 /** Is the form greyed out and unusable right now? */
-export function formDisabled(f: Pick<ViewerFlags, "isAdmin" | "isRequestor" | "isAssignedAMC" | "isTelecomUser" | "isEtlUser"> & { isSpAdmin?: boolean }, incident: IncidentDTO): boolean {
+export function formDisabled(f: Pick<ViewerFlags, "isAdmin" | "isRequestor" | "isAssignedAMC" | "isTelecomUser" | "isEtlUser"> & { isSpAdmin?: boolean }, incident: IncidentDTO, now: Date = new Date()): boolean {
   const s = incident.status;
+  // the admin gave the solution: the caller answers first (lib/solution-wait.ts)
+  if (f.isAdmin && !f.isRequestor && waitingForCaller(incident, now)) return true;
   // handed to the SP Admin: the admin who handed it over waits; the SP Admin's own form is open
   if (f.isAdmin && !f.isSpAdmin && adminMayNotAct(USER_ROLES.ADMIN, incident, f.isRequestor)) return true;
   const finished = s === INCIDENT_STATUS.RESOLVED || s === INCIDENT_STATUS.CLOSED;
@@ -119,7 +131,7 @@ export function lifecycle(status: string): LifecycleStep[] {
 
 // ---------------------------------------------------------------- the audit trail
 
-const isFinalAction = (action: string) => { const a = action.toLowerCase(); return a.includes("resolved") || a.includes("closed"); };
+const isFinalAction = (action: string) => { const a = action.toLowerCase(); return action !== RESOLUTION_ACTIONS.NOT_RESOLVED && (a.includes("resolved") || a.includes("closed")); };
 export const isFinalEntry = (entry: Pick<AuditEntryDTO, "action">) => isFinalAction(entry.action);
 
 /** Index of the last entry that resolves or closes the incident; -1 when there is none. */
@@ -137,8 +149,13 @@ export function formHoldNote(kind: ActionFormKind | null, incident: Pick<Inciden
   if (s === INCIDENT_STATUS.PENDING_TELECOM_ACTION) return "With the Telecom team. This form opens again when they have answered.";
   if (s === INCIDENT_STATUS.PENDING_ETL) return "With the ETL team. This form opens again when they have answered.";
   if (s === INCIDENT_STATUS.RESOLVED || s === INCIDENT_STATUS.CLOSED) return `This incident is ${s.toLowerCase()}. Nothing more can be added.`;
+  if (kind === "admin" && waitingForCaller(incident)) {
+    const due = callerAnswerDue(incident.auditTrail);
+    return `You have given the solution. The caller answers first.${due === null ? "" : ` This form opens again if the caller says it is not solved, or on ${dueDay(due)} if there is no answer.`}`;
+  }
   if (kind === "admin" && isReferredToSpAdmin(incident)) return "This incident is with the SP Admin now. The SP Admin will look after it from here.";
   if (kind === "requestor" && s === INCIDENT_STATUS.NEW) return "This form opens once the support team has processed your incident.";
+  if (kind === "requestor" && lastAnswerIsNotResolved(incident.auditTrail)) return "You told the support team it is not solved. They will answer it here.";
   if (kind === "requestor") return "You have re-opened this incident. The support team will answer it here.";
   return null;
 }

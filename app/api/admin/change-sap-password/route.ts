@@ -1,9 +1,8 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
-import { findUserBySailPNo, createAuditLog } from "@/lib/imsRepoTypeorm";
+import { findUserBySailPNo, createAuditLog, findIncidentSummaryById } from "@/lib/imsRepoTypeorm";
 import { verifyAdminPassword } from "@/lib/adminReauth";
-import { firstReplyBeforeReset } from "@/lib/quick-reset-server";
 
 export async function POST(request: Request) {
   // 1. Get the current admin's session
@@ -34,6 +33,13 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Admin authentication failed." }, { status: 403 });
     }
 
+    // 3a. A resolved or closed incident takes no more work: when the person has closed it first, the admin's job is dropped
+    const incident = await findIncidentSummaryById(incidentId);
+    if (!incident) return NextResponse.json({ error: "Incident not found." }, { status: 404 });
+    if (incident.status === "Resolved" || incident.status === "Closed") {
+      return NextResponse.json({ error: "Action failed: This incident has already been resolved or closed." }, { status: 409 });
+    }
+
     // 4. Find the target user by SAIL P/No
     const targetUser = await findUserBySailPNo(targetSailPNo);
     if (!targetUser) {
@@ -42,10 +48,6 @@ export async function POST(request: Request) {
         { status: 404 }
       );
     }
-
-    // 4b. A New incident: this reset is the admin's first reply too (lib/quick-reset.ts); a more senior admin's reply that is already there stops it. A resolved or closed incident is refused, as in the ESS reset.
-    const before = await firstReplyBeforeReset({ incidentId, kind: "sap", personName: targetUser.name, admin: adminUser });
-    if (!before.ok) return NextResponse.json({ error: before.error }, { status: before.status });
 
     // 5. MOCK ACTION: Generate a random temporary password
     const newDefaultPassword = "welcome123";

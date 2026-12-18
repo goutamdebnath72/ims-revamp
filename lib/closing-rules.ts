@@ -21,7 +21,7 @@ export const NO_RESPONSE_REASON = "No response from the user after resolution";
 /** The reasons the requestor may give when closing an incident that is still being worked on. */
 export const USER_CLOSING_REASONS = ["Problem solved on its own", "I was able to fix the issue myself", "This is no longer a priority", "The issue is related to Hardware/OS", "Other"] as const;
 
-export interface DatedEntry { action: string; timestamp?: string | Date }
+export interface DatedEntry { action: string; /** the words of the entry (a report is read from them: lib/solution-wait.ts) */ comment?: string; timestamp?: string | Date; /** the stars on the entry: only the person who raised the incident rates */ rating?: number | null }
 
 const at = (t: string | Date | undefined): number => (t ? new Date(t).getTime() : NaN);
 const lastWhere = (trail: readonly DatedEntry[] | null | undefined, match: (e: DatedEntry) => boolean): number | null => {
@@ -41,6 +41,13 @@ export function resolvedAt(trail: readonly DatedEntry[] | null | undefined): num
 /** When the incident was last closed. */
 export function closedAt(trail: readonly DatedEntry[] | null | undefined): number | null {
   return lastWhere(trail, (e) => e.action === "Closed") ?? lastWhere(trail, () => true);
+}
+
+/** The person who raised the incident said it is solved (stars and words), as opposed to the admin resolving it: the last "Resolved" entry carries stars, and only that person rates (lib/requestor-answer.ts). Such an incident needs nobody's confirmation. */
+export function resolvedByRequestor(trail: readonly DatedEntry[] | null | undefined): boolean {
+  let last: DatedEntry | undefined;
+  for (const e of trail ?? []) if (e.action === "Resolved") last = e;
+  return Boolean(last && last.rating !== null && last.rating !== undefined);
 }
 
 /** The moment from which the admin may close a Resolved incident, or null when it is not known. */
@@ -95,6 +102,7 @@ export function allowedClosingReasons(who: "admin" | "requestor", status: string
 /** The heading an audit entry is shown under: the stored action, in words (the re-open entry is stored as "re_open"). */
 export function actionLabel(action: string): string {
   if (action === RESOLUTION_ACTIONS.RE_OPEN) return "Re-opened";
+  if (action === RESOLUTION_ACTIONS.NOT_RESOLVED) return "Not resolved";
   if (action === AUDIT_ACTIONS.EDIT_COMMENT) return "Comment edited";
   return action;
 }

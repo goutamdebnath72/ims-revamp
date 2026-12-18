@@ -10,7 +10,6 @@ import {
 } from "@/lib/imsRepoTypeorm";
 import bcrypt from "bcryptjs";
 import { verifyAdminPassword } from "@/lib/adminReauth";
-import { firstReplyBeforeReset } from "@/lib/quick-reset-server";
 import { Resend } from "resend";
 import PasswordResetNotification from "@/emails/PasswordResetNotification";
 
@@ -73,10 +72,6 @@ export async function POST(request: Request) {
       );
     }
     // --- END: NEW VALIDATION STEP ---
-
-    // 4c. A New incident: this reset is the admin's first reply too (lib/quick-reset.ts); a more senior admin's reply that is already there stops it
-    const before = await firstReplyBeforeReset({ incidentId, kind: "ess", personName: targetUser.name, admin: adminUser });
-    if (!before.ok) return NextResponse.json({ error: before.error }, { status: before.status });
 
     // 5. Hash the new default password and update the target user
     const newDefaultPassword = "dsp123";

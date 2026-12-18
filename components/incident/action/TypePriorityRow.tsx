@@ -29,6 +29,7 @@ export function TypePriorityRow({ incident, types, typesLoading, newType, onType
         </Tooltip>
       </div>
       <Select label="Change priority" value={newPriority} onValueChange={onPriority} options={PRIORITIES.map((p) => ({ value: p, label: p }))} disabled={isNew || permanentlyLocked || Boolean(incident.isPriorityLocked) || held} />
+      {isNew && <p className="text-xs text-ink-soft @xl:col-span-2">The type and the priority can be changed after your first reply.</p>}
     </div>
   );
 }

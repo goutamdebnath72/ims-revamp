@@ -15,14 +15,13 @@ import { callLine, firstReplyProblem, type ReportInput } from "@/lib/field-repor
 import { setAsideBy, setAsideNotice } from "@/lib/first-reply-race";
 import { SEARCH_ZONE } from "@/lib/search-rules";
 import { DateTime } from "luxon";
-import type { UpdateInput } from "@/lib/incident-update";
+import { splitComment, type UpdateInput } from "@/lib/incident-update";
 import type { IncidentDTO, IncidentTypeDTO } from "@/lib/types";
 import { Alert, Textarea } from "@/components/ui";
 import { TypePriorityRow } from "./TypePriorityRow";
-import { AdminButtons, AmcButtons, RequestorButtons } from "./ActionButtons";
+import { AdminButtons, AmcButtons, RequestorAnswerButtons, RequestorButtons } from "./ActionButtons";
+import { lastAnswerIsNotResolved, lastAnswerIsReopen, type AnswerMode } from "@/lib/requestor-answer";
 import { FirstReplyForm } from "./FirstReplyForm";
-import { QuickResetNote } from "./QuickResetNote";
-import type { QuickResetKind } from "@/lib/quick-reset";
 import { FieldReportForm } from "./FieldReportForm";
 import { AdminTroubleshootForm } from "./AdminTroubleshootForm";
 import { isSystemType, referredBy, referredByDesignation } from "@/lib/sp-admin-referral";
@@ -35,9 +34,11 @@ export interface ActionPanelProps {
   held: boolean;
   showResetButton: boolean;
   showSapResetButton: boolean;
-  /** The short way for a password reset is open (lib/quick-reset.ts): the first reply's steps give way to the Reset button, which writes the first reply itself. */
-  quickReset: QuickResetKind | null;
   canUserClose: boolean;
+  /** The admin has given the solution: the caller sees the three answers (lib/solution-wait.ts). */
+  canUserAnswer: boolean;
+  /** The caller stayed silent for the waiting days: the admin's button says Resolve again. */
+  callerSilent: boolean;
   /** The person attends jobs and the incident is in their hands: the report form is shown. */
   canReport: boolean;
   onReport: (report: ReportInput) => Promise<void> | void;
@@ -57,7 +58,8 @@ export interface ActionPanelProps {
   isSpAdmin: boolean;
   /** The incident was handed to the SP Admin. */
   referredToSpAdmin: boolean;
-  onUserClose: () => void;
+  /** The person who raised it opens one of the three answers (lib/requestor-answer.ts). */
+  onAnswer: (mode: AnswerMode) => void;
 }
 
 export function ActionPanel(p: ActionPanelProps) {
@@ -67,8 +69,6 @@ export function ActionPanel(p: ActionPanelProps) {
   const [comment, setComment] = React.useState("");
   const [newType, setNewType] = React.useState("");
   const [newPriority, setNewPriority] = React.useState("");
-  // the admin chose to ask the caller first: the full steps are shown
-  const [askFirst, setAskFirst] = React.useState(false);
     const { data: types, isLoading: typesLoading } = useSWR<IncidentTypeDTO[]>(kind === "admin" ? "/api/incident-types" : null, jsonFetcher);
 
   React.useEffect(() => {
@@ -125,8 +125,6 @@ export function ActionPanel(p: ActionPanelProps) {
   const note = formHoldNote(kind, incident, held);
   const permanentlyLocked = (incident.auditTrail ?? []).some((e) => e.action === "Password Reset" || e.action === "SAP Password Reset");
   const typeChanged = newType.toLowerCase() !== (incident.incidentType?.name ?? "").toLowerCase();
-  // the short way for a password reset: while the type is as raised and the admin has not asked to ask the caller first
-  const quick = firstReply && p.quickReset && !askFirst && !typeChanged ? p.quickReset : null;
   // No referral without concrete troubleshooting (lib/troubleshooting.ts): the buttons stay off, and the reason is said, until the person's self-check is complete or the admin has recorded his own by phone.
   const referral = (() => {
     if (incident.status !== INCIDENT_STATUS.PROCESSED) return null;
@@ -160,9 +158,13 @@ export function ActionPanel(p: ActionPanelProps) {
         )}
         {stuck && <Alert tone="warning">The referral buttons are off until the troubleshooting is on record (see the amber box above).</Alert>}
         {p.canReport && <FieldReportForm busy={busy} disabled={held} incidentType={incident.incidentType?.name} handsBack={kind === "telecom" || kind === "etl"} onSubmit={(r) => p.onReport(r)} />}
-        {quick ? (
-          <QuickResetNote line={call} kind={quick} disabled={held} onAskFirst={() => setAskFirst(true)} />
-        ) : firstReply ? (
+        {kind === "admin" && lastAnswerIsNotResolved(incident.auditTrail) && (
+          <Alert tone="warning">The caller says it is not solved: &ldquo;{splitComment(incident.auditTrail![incident.auditTrail!.length - 1].comment).user}&rdquo; Check it and act again{p.showResetButton || p.showSapResetButton ? " (the Reset button is back if the password did not work)" : ""}.</Alert>
+        )}
+        {kind === "admin" && lastAnswerIsReopen(incident.auditTrail) && (
+          <Alert tone="warning">The caller re-opened this incident: &ldquo;{splitComment(incident.auditTrail![incident.auditTrail!.length - 1].comment).user}&rdquo; It is a new round of work: reply, give the solution again{p.showResetButton || p.showSapResetButton ? " (the Reset button is back)" : ""}, or refer it.</Alert>
+        )}
+        {kind === "requestor" && p.canUserAnswer ? null : firstReply ? (
           <FirstReplyForm line={call} disabled={held} spellCheck={isSpellcheckEnabled} onText={setReply} />
         ) : (
           <Textarea
@@ -177,11 +179,12 @@ export function ActionPanel(p: ActionPanelProps) {
           />
         )}
         {kind === "admin" && (
-          <AdminButtons isNew={isNew} busy={busy} held={held} hasComment={hasComment} referral={referral} vendorReferral={vendorReferral} showReset={p.showResetButton && (!firstReply || quick !== null)} showSapReset={p.showSapResetButton && (!firstReply || quick !== null)}
+          <AdminButtons isNew={isNew} busy={busy} resolveLabel={p.callerSilent ? "Resolve Incident" : "Solution given"} held={held} hasComment={hasComment} referral={referral} vendorReferral={vendorReferral} showReset={p.showResetButton} showSapReset={p.showSapResetButton}
             onRefer={referral?.team === "ETL" ? p.onOpenEtlReferral : p.onOpenTelecomReferral} onReferVendor={() => (vendorKind ? p.onReferVendor(vendorKind as "network_vendor" | "biometric_vendor") : Promise.resolve())} onReset={p.onOpenReset} onSapReset={p.onOpenSapReset} onResolve={p.onOpenResolve} canReferSpAdmin={p.canReferSpAdmin} onReferSpAdmin={p.onOpenSpAdminReferral}
             onSubmit={() => send({ comment, firstReply: firstReply || undefined, newType: newType === incident.incidentType?.name ? null : newType, newPriority: newPriority === incident.priority ? null : newPriority })} />
         )}
-        {kind === "requestor" && <RequestorButtons canClose={p.canUserClose || isNew} busy={busy} held={held} hasComment={hasComment} onSubmit={() => send({ comment })} onClose={p.onUserClose} />}
+        {kind === "requestor" && p.canUserAnswer && <RequestorAnswerButtons held={held} onAnswer={p.onAnswer} />}
+        {kind === "requestor" && !p.canUserAnswer && <RequestorButtons canClose={p.canUserClose || isNew} busy={busy} held={held} hasComment={hasComment} onSubmit={() => send({ comment })} onClose={() => p.onAnswer("close")} />}
         {(kind === "telecom" || kind === "etl" || kind === "amc") && <AmcButtons busy={busy} held={held} hasComment={hasComment} onSubmit={() => send({ comment })} />}
       </div>
     </section>

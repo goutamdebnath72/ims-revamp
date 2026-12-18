@@ -23,6 +23,7 @@ import { ActionPanel } from "@/components/incident/action/ActionPanel";
 import { ConfirmResolutionCard } from "@/components/incident/action/ConfirmResolutionCard";
 import { AdminCloseCard } from "@/components/incident/action/AdminCloseCard";
 import { ReopenClosedCard } from "@/components/incident/action/ReopenClosedCard";
+import { ResolvedByYouCard } from "@/components/incident/action/ResolvedByYouCard";
 import { IncidentDialogs, type OpenDialog } from "@/components/incident/dialogs/IncidentDialogs";
 import { useIncidentPage } from "@/components/incident/useIncidentPage";
 import useBack from "@/hooks/useBack";
@@ -80,6 +81,9 @@ export default function IncidentDetailsPage() {
             incident.status === INCIDENT_STATUS.CLOSED ? (
               // a closed incident: only the person who raised it can re-open it, for a limited time (lib/closing-rules.ts)
               flags.isRequestor ? <ReopenClosedCard incident={incident} onReopen={resolve} /> : null
+            ) : flags.resolvedByYou ? (
+              // the person resolved it themselves (stars and words): thank them, and let them re-open it if it comes back
+              <ResolvedByYouCard incident={incident} onReopen={resolve} />
             ) : flags.canUserConfirm ? (
               <ConfirmResolutionCard onConfirm={resolve} />
             ) : incident.status === INCIDENT_STATUS.RESOLVED && flags.isAdmin ? (
@@ -88,11 +92,11 @@ export default function IncidentDetailsPage() {
             ) : (
               <ActionPanel
                 incident={incident} kind={kind} held={held}
-                showResetButton={flags.showResetButton} showSapResetButton={flags.showSapResetButton} quickReset={flags.quickReset} canUserClose={flags.canUserClose}
+                showResetButton={flags.showResetButton} showSapResetButton={flags.showSapResetButton} canUserClose={flags.canUserClose} canUserAnswer={flags.canUserAnswer} callerSilent={flags.callerSilent}
                 canReport={flags.canReport && !flags.isAdmin} onReport={fileReport} onRecordTroubleshooting={recordTroubleshooting} onReferVendor={referToVendor}
                 onUpdate={update}
-                onOpenResolve={() => open({ kind: "resolve", context: DIALOG_CONTEXTS.ADMIN_RESOLVE_CLOSE })}
-                onUserClose={() => open({ kind: "resolve", context: DIALOG_CONTEXTS.USER_CLOSE })}
+                onOpenResolve={() => open({ kind: "resolve", context: flags.callerSilent ? DIALOG_CONTEXTS.ADMIN_RESOLVE_CLOSE : DIALOG_CONTEXTS.ADMIN_SOLUTION_GIVEN })}
+                onAnswer={(mode) => open({ kind: "answer", mode })}
                 onOpenReset={() => open({ kind: "ess" })} onOpenSapReset={() => open({ kind: "sap" })}
                 onOpenTelecomReferral={() => open({ kind: "telecom" })} onOpenEtlReferral={() => open({ kind: "etl" })}
                 canReferSpAdmin={flags.canReferToSpAdmin} onOpenSpAdminReferral={() => open({ kind: "spadmin" })} isSpAdmin={flags.isSpAdmin} referredToSpAdmin={flags.referredToSpAdmin}

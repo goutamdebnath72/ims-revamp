@@ -53,6 +53,8 @@ export const DIALOG_CONTEXTS = {
   ADMIN_CLOSE_UNANSWERED: "admin_close_unanswered",
   /** The requestor re-opens an incident that has been closed. */
   USER_REOPEN_CLOSED: "user_reopen_closed",
+  /** The admin says the solution is given (or closes the incident); the incident stays with the caller's answer to come. */
+  ADMIN_SOLUTION_GIVEN: "admin_solution_given",
 } as const;
 
 export const RESOLUTION_ACTIONS = {
@@ -60,6 +62,12 @@ export const RESOLUTION_ACTIONS = {
   CLOSE: "close",
   RE_OPEN: "re_open",
   ACCEPT_CLOSE: "accept_close",
+  /** The person who raised the incident says the support team's work solved it (stars and words): the incident becomes Resolved (lib/requestor-answer.ts). */
+  USER_RESOLVE: "user_resolve",
+  /** The person who raised the incident says it is NOT solved (for example the new password does not work): the incident stays open, and the admin sees the words. */
+  NOT_RESOLVED: "not_resolved",
+  /** The admin says HE has given the solution (he files the issue found and the solution provided): the incident stays Processed and waits for the caller to answer (lib/solution-wait.ts). */
+  SOLUTION_GIVEN: "solution_given",
 } as const;
 
 // New object for team names

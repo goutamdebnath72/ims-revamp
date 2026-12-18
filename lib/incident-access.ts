@@ -5,12 +5,13 @@
 // Each check answers { ok: true } or { ok: false, status, message } so that a route can answer with it directly.
 
 import { vendorMayView } from "./troubleshooting";
-import { INCIDENT_STATUS, USER_ROLES, TEAMS, INCIDENT_TYPES, AUDIT_ACTIONS } from "./constants";
+import { INCIDENT_STATUS, USER_ROLES, TEAMS, INCIDENT_TYPES, AUDIT_ACTIONS, RESOLUTION_ACTIONS } from "./constants";
 import type { SessionUserLike } from "./types";
 import { isOwnerOf, isRaiserOf, type OnBehalfTarget } from "./on-behalf";
 import { canFileReport, isReportAction } from "./field-report";
 import { adminMayNotAct, adminMayNotSee } from "./sp-admin-referral";
 import { adminCloseProblem, reopenClosedProblem, type DatedEntry } from "./closing-rules";
+import { callerAnswerDue, dueDay, waitingForCaller } from "./solution-wait";
 
 export type AccessResult = { ok: true } | { ok: false; status: number; message: string };
 
@@ -131,16 +132,23 @@ export function canUpdateIncident(
   }
   // Handed to the SP Admin: the admin who referred it can read it, but the SP Admin looks after it now.
   if (adminMayNotAct(user?.role, incident ?? {}, isRequestorOf(user, incident))) return no(403, "This incident is with the SP Admin now. Only the SP Admin can change it.");
+  // The admin has given the solution: the caller has the first word for SOLUTION_WAIT_DAYS days (lib/solution-wait.ts). Until the caller says it is not solved, or re-opens it, or the days pass, the admin changes nothing (the screen has the form off; the server holds it too). An admin who is the caller himself answers as the requestor does.
+  if (isAdmin(user) && incident && !isRequestorOf(user, incident) && waitingForCaller(incident, now)) {
+    const due = callerAnswerDue(incident.auditTrail);
+    return no(403, `You gave the solution; the caller answers first.${due === null ? "" : ` This opens again on ${dueDay(due)}, or when the caller says it is not solved.`}`);
+  }
   if (isAdmin(user)) return ok;
   const keys = keysOf(body);
   const isUnlock = body?.action === "UNLOCK_TYPE";
   const refuse = (): AccessResult => no(403, "You are not allowed to make this change.");
 
-  // The person who raised it: add a comment, close it, accept a resolution or re-open it. Never the type, priority, team or a referral.
+  // The person who raised it: add a comment, say it is solved or not solved, close it, accept a resolution or re-open it. Never the type, priority, team or a referral.
   if (isRequestorOf(user, incident) && incident) {
     if (isUnlock || keys.some((k) => !ONLY_COMMENT_AND_STATUS.has(k))) return refuse();
     const to = typeof body?.status === "string" ? body.status : undefined;
-    if (to && !([INCIDENT_STATUS.CLOSED, INCIDENT_STATUS.PROCESSED] as string[]).includes(to)) return refuse();
+    if (to && !([INCIDENT_STATUS.CLOSED, INCIDENT_STATUS.PROCESSED, INCIDENT_STATUS.RESOLVED] as string[]).includes(to)) return refuse();
+    // "it is solved" (Resolved, with stars) only while the incident is Processed; the words and stars are checked by lib/requestor-answer.ts
+    if (to === INCIDENT_STATUS.RESOLVED && (incident.status !== INCIDENT_STATUS.PROCESSED || body?.action !== RESOLUTION_ACTIONS.USER_RESOLVE)) return refuse();
     // closing needs the incident to be Processed or Resolved; re-opening (to Processed) only from Resolved.
     if (
       to === INCIDENT_STATUS.CLOSED &&

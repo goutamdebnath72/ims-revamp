@@ -190,7 +190,9 @@ export function callLine(call: CallDetails): string {
 }
 
 export const CLARIFIED_LABEL = "Clarified by:";
-/** The ways to understand a problem that was not clear at first. */
+/** What a first reply says when the admin judged the problem CLEAR (owner, 2026-12-17: the admin alone is the judge, for every incident type): nothing more is written, the caller's own words are the issue. */
+export const CLEAR_WORDS = "Clear, as the caller described it.";
+/** The ways to clear a doubt about a problem that was not clear at first. */
 export const CLARIFY_CHOICES = [
   { value: "caller", text: "Phone call with the caller" },
   { value: "sp_admin", text: "Talk with a sup-admin" },
@@ -199,11 +201,12 @@ export type Clarified = (typeof CLARIFY_CHOICES)[number]["value"];
 
 export interface FirstReplyAnswers { line: string; understood: "yes" | "no" | null; clarified: Clarified | null; issue: string; action: string }
 
-/** The first reply as one comment, in the labelled form the audit trail and the server's check know: the call line, "Issue understood:", "Clarified by:" (only when the problem was not clear at first), "Action planned:". Until the question is answered (and, for "no", the way chosen) only the call line is returned, so the reply is not complete. */
+/** The first reply as one comment, in the labelled form the audit trail and the server's check know. The admin judges the problem CLEAR ("yes"): the call line and "Issue understood: Clear, as the caller described it." (CLEAR_WORDS), nothing else is asked. DOUBTFUL ("no"): the call line, "Issue understood:" (after the doubt was cleared), "Clarified by:" and "Action planned:". Until the question is answered (and, for "no", the way chosen) only the call line is returned, so the reply is not complete. */
 export function composeFirstReply(a: FirstReplyAnswers): string {
   const way = CLARIFY_CHOICES.find((c) => c.value === a.clarified)?.text;
-  if (a.understood === null || (a.understood === "no" && !way)) return a.line;
-  return [a.line, `${ISSUE_LABEL} ${a.issue.trim()}`, ...(a.understood === "no" ? [`${CLARIFIED_LABEL} ${way}`] : []), `${ACTION_LABEL} ${a.action.trim()}`].join("\n");
+  if (a.understood === "yes") return `${a.line}\n${ISSUE_LABEL} ${CLEAR_WORDS}`;
+  if (a.understood === null || !way) return a.line;
+  return [a.line, `${ISSUE_LABEL} ${a.issue.trim()}`, `${CLARIFIED_LABEL} ${way}`, `${ACTION_LABEL} ${a.action.trim()}`].join("\n");
 }
 
 function labelled(text: string, label: string): string {
@@ -214,11 +217,12 @@ function labelled(text: string, label: string): string {
   return (next < 0 ? rest : rest.slice(0, next)).trim();
 }
 
-/** Why a first reply cannot be sent, or null. It must say what was understood and what will be done. */
+/** Why a first reply cannot be sent, or null. A CLEAR reply (CLEAR_WORDS alone) is complete; one made after a doubt must say what was understood and what will be done. */
 export function firstReplyProblem(comment: string | null | undefined): string | null {
   const text = String(comment ?? "");
   const issue = labelled(text, ISSUE_LABEL);
   const action = labelled(text, ACTION_LABEL);
+  if (issue === CLEAR_WORDS && !action && !text.includes(`\n${CLARIFIED_LABEL}`)) return null;
   if (words(issue).length < 2 || issue.length < 6) return "Write what the issue is, in your own words (what the caller needs).";
   if (words(action).length < 2 || action.length < 6) return "Write the action planned (what will be done next).";
   return null;
