@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  ACTION_LABEL, CLARIFIED_LABEL, CLEAR_WORDS, ISSUE_LABEL, callLine, canFileReport, composeFirstReply, firstReplyProblem, isBareSolvedComment, parseReport, reportAction, reportComment, reportProblem, resolveProblem, solvedReportOf, statusAfterReport,
+  REPORT_MIN_WORDS, reportTextStatus, canCorrectReport, filedReportOf, visibleTrail,   ACTION_LABEL, CLARIFIED_LABEL, CLEAR_WORDS, ISSUE_LABEL, callLine, canFileReport, composeFirstReply, firstReplyProblem, isBareSolvedComment, parseReport, reportAction, reportComment, reportProblem, resolveProblem, solvedReportOf, statusAfterReport,
 } from "./field-report";
 import { isFirstReplyEntry } from "./first-reply-race";
 
@@ -120,4 +120,33 @@ test("the first reply is built from the answers of the steps, in the labelled fo
   // after a doubt the issue and the action must both be said
   assert.ok(firstReplyProblem(composeFirstReply({ ...base, issue: "", understood: "no", clarified: "caller" })));
   assert.ok(firstReplyProblem(composeFirstReply({ ...base, action: "", understood: "no", clarified: "caller" })));
+});
+
+test("the word counter agrees with the report rules", () => {
+  assert.deepEqual(reportTextStatus(""), { words: 0, enough: false, ok: false });
+  assert.equal(reportTextStatus("utp loose").ok, false);
+  assert.equal(reportTextStatus("utp loose").words, 2);
+  assert.equal(reportTextStatus("solved and done now").ok, false);
+  assert.equal(reportTextStatus("UTP cable was loose").ok, true);
+  assert.equal(REPORT_MIN_WORDS, 3);
+});
+
+// My rule, 2026-12-18: one report per round, locked once filed; one correction, which deletes the old report's words (an empty marker stays, not listed).
+const ent = (action: string, author: string, id = action + author) => ({ id, action, author });
+test("a filed report locks the form and allows one correction", () => {
+  const trail = [ent("Referred to Vendor", "admin"), ent("Report: Solved", "net", "r1")];
+  assert.equal(filedReportOf(trail, "net")?.id, "r1");
+  assert.equal(filedReportOf(trail, "other"), null);
+  assert.equal(canCorrectReport("network_amc", "Processed", trail, "net"), true);
+  assert.equal(canCorrectReport("admin", "Processed", trail, "net"), false);
+  assert.equal(canCorrectReport("network_amc", "Resolved", trail, "net"), false);
+});
+
+test("after the correction is used, the report is final; a withdrawn report is not listed; a new round starts fresh", () => {
+  const used = [ent("Referred to Vendor", "admin"), ent("Report: Withdrawn", "net"), ent("Report: Solved", "net", "r2")];
+  assert.equal(canCorrectReport("network_amc", "Processed", used, "net"), false);
+  assert.deepEqual(visibleTrail(used).map((e) => e.action), ["Referred to Vendor", "Report: Solved"]);
+  const again = [...used, ent("Referred to Vendor", "admin")];
+  assert.equal(filedReportOf(again, "net"), null);
+  assert.equal(canCorrectReport("network_amc", "Processed", [...again, ent("Report: Solved", "net")], "net"), true);
 });

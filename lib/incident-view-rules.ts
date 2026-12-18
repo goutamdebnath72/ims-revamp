@@ -14,6 +14,7 @@ import { canFileReport, isReportAction } from "@/lib/field-report";
 import { resolvedByRequestor } from "@/lib/closing-rules";
 import { lastAnswerIsNotResolved, resetStands, waitingForSupport } from "@/lib/requestor-answer";
 import { callerAnswerDue, callerSilent, dueDay, solutionStands, waitingForCaller } from "@/lib/solution-wait";
+import { waitingForVendor, VENDOR_HOLD_NOTE } from "@/lib/vendor-wait";
 import { adminMayNotAct, canReferToSpAdmin, isReferredToSpAdmin } from "@/lib/sp-admin-referral";
 
 export interface Viewer { role?: string; ticketNo?: string; department?: string | null }
@@ -107,6 +108,8 @@ export function formDisabled(f: Pick<ViewerFlags, "isAdmin" | "isRequestor" | "i
   const s = incident.status;
   // the admin gave the solution: the caller answers first (lib/solution-wait.ts)
   if (f.isAdmin && !f.isRequestor && waitingForCaller(incident, now)) return true;
+  // referred to the Network or Biometric team: I make the admin wait until the team writes (lib/vendor-wait.ts)
+  if (f.isAdmin && waitingForVendor(incident)) return true;
   // handed to the SP Admin: the admin who handed it over waits; the SP Admin's own form is open
   if (f.isAdmin && !f.isSpAdmin && adminMayNotAct(USER_ROLES.ADMIN, incident, f.isRequestor)) return true;
   const finished = s === INCIDENT_STATUS.RESOLVED || s === INCIDENT_STATUS.CLOSED;
@@ -163,6 +166,7 @@ export function formHoldNote(kind: ActionFormKind | null, incident: Pick<Inciden
     const due = callerAnswerDue(incident.auditTrail);
     return `You have given the solution. The caller answers first.${due === null ? "" : ` This form opens again if the caller says it is not solved, or on ${dueDay(due)} if there is no answer.`}`;
   }
+  if (kind === "admin" && waitingForVendor(incident)) return VENDOR_HOLD_NOTE;
   if (kind === "admin" && isReferredToSpAdmin(incident)) return "This incident is with the SP Admin now. The SP Admin will look after it from here.";
   if (kind === "requestor" && s === INCIDENT_STATUS.NEW) return "This form opens once the support team has processed your incident.";
   if (kind === "requestor" && lastAnswerIsNotResolved(incident.auditTrail)) return "You told the support team it is not solved. They will answer it here.";

@@ -2,7 +2,7 @@
 //
 // POST /api/remark-check   { kind, text, incidentType? }  ->  { enabled, clear, reason, hint }
 // The live check of a remark while it is typed (the cause of an issue, the solution, why none could be provided, what the admin found on the phone): lib/remark-review.ts says what is asked of the model and why it is only a second opinion.
-//   Not set up (no ANTHROPIC_API_KEY), or the model is unreachable: { enabled: false } and the screen goes by its plain rules alone.
+//   Not set up (no AI key in the environment), or the model is unreachable: I answer { enabled: false } and the screen goes by its plain rules alone.
 // Only the people who write such remarks (admins, super-admins, Telecom, ETL and the two vendors), from this site's own pages, at most 60 times a minute each. Nothing is kept or logged here.
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";

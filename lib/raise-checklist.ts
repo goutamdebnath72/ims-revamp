@@ -32,13 +32,17 @@ export interface ChecklistInput {
   /** An administrator raising for another person, and whether that person has been found. */
   forOtherByAdmin: boolean;
   affectedFound: boolean;
+  /** The "Another User" is a caller who is not a DSP employee: I make the first line say Caller (name and organisation given), not Affected Employee. */
+  outsideCaller?: boolean;
 }
 
 export function buildChecklist(i: ChecklistInput): ChecklistItem[] {
   const { formData, ctx } = i;
   const items: ChecklistItem[] = [
     { label: "Incident Type", done: Boolean(formData.incidentType) && !validateRaiseField("incidentType", formData.incidentType, ctx) },
-    { label: "Department & Location", done: Boolean(formData.department && formData.location.trim()) },
+    i.outsideCaller
+      ? { label: "Location", done: Boolean(formData.location.trim()) }
+      : { label: "Department & Location", done: Boolean(formData.department && formData.location.trim()) },
     {
       label: ctx.isExecutive ? "Contact Number (CUG)" : "Contact Number (PAX / CUG)",
       done: Boolean(formData.contactNumber.trim()) && !validateRaiseField("contactNumber", formData.contactNumber.trim(), ctx),
@@ -73,6 +77,6 @@ export function buildChecklist(i: ChecklistInput): ChecklistItem[] {
   if (i.isBiometricType) items.splice(1, 0, { label: "Biometric Self-Check", done: i.biometricReady });
   if (i.isCctvType) items.splice(1, 0, { label: "CCTV Self-Check", done: i.cctvReady });
   if (i.isNeedCheckType) items.splice(1, 0, { label: i.needCheckLabel || "Check", done: Boolean(i.needCheckReady) });
-  if (i.forOtherByAdmin) items.unshift({ label: "Affected Employee", done: i.affectedFound });
+  if (i.forOtherByAdmin) items.unshift({ label: i.outsideCaller ? "Caller (not DSP)" : "Affected Employee", done: i.affectedFound });
   return items;
 }

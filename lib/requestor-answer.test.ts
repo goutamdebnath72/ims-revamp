@@ -16,7 +16,7 @@ test("each answer needs words; Resolved needs 1 to 5 stars; Close needs a reason
   assert.notEqual(answerProblem("resolved", { comment: "it works now", rating: 2.5 }), null);
   assert.equal(answerProblem("not_resolved", { comment: "password does not work" }), null);
   assert.notEqual(answerProblem("close", { comment: "not needed now" }), null, "a reason is chosen too");
-  assert.notEqual(answerProblem("close", { comment: "not needed now", closingReason: "Out of Scope" }), null, "an admin's reason is not the person's");
+  assert.notEqual(answerProblem("close", { comment: "not needed now", closingReason: "Beyond the Scope of C&IT" }), null, "an admin's reason is not the person's");
   assert.equal(answerProblem("close", { comment: "not needed now", closingReason: "This is no longer a priority" }), null);
 });
 

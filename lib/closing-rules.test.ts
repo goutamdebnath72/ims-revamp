@@ -39,12 +39,17 @@ test("who resolved it: the last Resolved entry carries stars only when the perso
 });
 
 test("the reasons for closing, by role and state: only a Processed incident is closed", () => {
-  assert.ok(allowedClosingReasons("admin", "Processed").includes("Out of Scope"));
+  assert.ok(allowedClosingReasons("admin", "Processed").includes("Beyond the Scope of C&IT"));
   assert.ok(allowedClosingReasons("requestor", "Processed").includes("Other"));
+  assert.ok(!allowedClosingReasons("requestor", "Processed").includes("Beyond the Scope of C&IT"), "the person who raised the incident never gets the admin's reasons");
+  assert.equal(allowedClosingReasons("admin", "Processed")[0], "Beyond the Scope of C&IT", "the most used reason comes first");
   for (const status of ["Resolved", "Closed", "New"]) assert.deepEqual([allowedClosingReasons("admin", status), allowedClosingReasons("requestor", status)], [[], []], status);
 });
 
 test("the stored re-open action is shown in words", () => {
   assert.equal(actionLabel("re_open"), "Re-opened");
   assert.equal(actionLabel("Resolved"), "Resolved");
+  assert.equal(actionLabel("Referred to Vendor", "Referred to the Network vendor."), "Referred to Network AMC");
+  assert.equal(actionLabel("Referred to Vendor", "Referred to the Network Team.\n\n---\nnote about the biometric room"), "Referred to Network AMC");
+  assert.equal(actionLabel("Referred to Vendor", "Referred to the Biometric Team."), "Referred to Biometric AMC");
 });

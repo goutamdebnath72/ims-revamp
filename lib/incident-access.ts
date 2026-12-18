@@ -12,6 +12,7 @@ import { canFileReport, isReportAction } from "./field-report";
 import { adminMayNotAct, adminMayNotSee } from "./sp-admin-referral";
 import { adminCloseProblem, reopenProblem, type DatedEntry } from "./closing-rules";
 import { callerAnswerDue, dueDay, waitingForCaller } from "./solution-wait";
+import { waitingForVendor, VENDOR_HOLD_NOTE } from "./vendor-wait";
 
 export type AccessResult = { ok: true } | { ok: false; status: number; message: string };
 
@@ -134,6 +135,8 @@ export function canUpdateIncident(
     const due = callerAnswerDue(incident.auditTrail);
     return no(403, `You gave the solution; the caller answers first.${due === null ? "" : ` This opens again on ${dueDay(due)}, or when the caller says it is not solved.`}`);
   }
+  // Referred to the Network or Biometric team: I let the admin change nothing until the team has written (lib/vendor-wait.ts).
+  if (isAdmin(user) && incident && waitingForVendor(incident)) return no(403, VENDOR_HOLD_NOTE);
   if (isAdmin(user)) return ok;
   const keys = keysOf(body);
   const isUnlock = body?.action === "UNLOCK_TYPE";

@@ -64,6 +64,8 @@ export async function POST(request: Request) {
       paxListed?: boolean | null;
       jobFrom?: string | null;
       affectedUserId?: string | null;
+      callerName?: string | null;
+      callerOrg?: string | null;
       sapUserMode?: string | null;
       sapMultiUserId?: string | null;
       sapMultiLockStatus?: string | null;
@@ -138,7 +140,7 @@ export async function POST(request: Request) {
     if (ip.includes(",")) ip = ip.split(",")[0].trim();
     if (ip === "::1") ip = "127.0.0.1";
 
-    const { sapUserMode: _sapMode, sapMultiUserId: _sapId, contactNumber, areaPax: _areaTyped, areaPaxConfirmed: _areaTicked, paxListed, ...incidentFields } = formData;
+    const { sapUserMode: _sapMode, sapMultiUserId: _sapId, callerName: _callerName, callerOrg: _callerOrg, contactNumber, areaPax: _areaTyped, areaPaxConfirmed: _areaTicked, paxListed, ...incidentFields } = formData;
     // The Location box shows capitals only; the incident stores exactly that (lib/raise-location.ts), even when called directly.
     incidentFields.location = cleanPlace(incidentFields.location);
 
@@ -153,7 +155,9 @@ export async function POST(request: Request) {
       ipAddress: ip,
       // Raised on somebody's behalf: the affected person is recorded HERE, from the server's own lookup (never from what the browser claims), so the incident shows in their login too (lib/on-behalf.ts).
       affectedUserId: subject.other ? subject.userId : null,
-      affectedTicketNo: subject.other ? subject.ticketNo : null,
+      affectedTicketNo: subject.other && subject.ticketNo ? subject.ticketNo : null,
+      // A caller who is not a DSP employee (CISF, a contractor) has no ticket, so I keep "NAME (ORGANISATION)" as the incident's "Job from" (lib/outside-caller.ts). I always build it here from the two parts and never take it from the browser.
+      jobFrom: subject.callerLabel || null,
     };
 
     // The same person sending the very same incident again within 2 minutes gets the FIRST one back (the second lock after the Submit button; lib/duplicate-incident.ts). Nothing new is created, remembered or locked.
@@ -165,6 +169,7 @@ export async function POST(request: Request) {
       contactNo: newIncidentData.contactNo,
       priority: formData.priority,
       affectedTicketNo: newIncidentData.affectedTicketNo,
+      jobFrom: newIncidentData.jobFrom,
     };
     const flightKey = `${user.id}\u241F${submissionKey(submission)}`;
     const running = inFlight.get(flightKey);

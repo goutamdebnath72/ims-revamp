@@ -31,6 +31,8 @@ export const AUDIT_ACTIONS = {
   /** The structured report of a job (lib/field-report.ts): what the issue was, and the solution provided or why none could be. Only the server writes these two. */
   REPORT_SOLVED: "Report: Solved",
   REPORT_NOT_SOLVED: "Report: Not Solved",
+  /** A report its author corrected: its words are erased; an empty line with this action stays only so the one correction of a round cannot be used twice, and the screen does not list it (lib/field-report.ts visibleTrail). Only the server writes it. */
+  REPORT_WITHDRAWN: "Report: Withdrawn",
   /** The admin's troubleshooting by phone with the caller or a person on site (lib/troubleshooting.ts). Only the server writes it. */
   ADMIN_TROUBLESHOOTING: "Admin Troubleshooting",
   /** The admin hands the job to the Network or Biometric vendor: from this entry the vendor sees the incident (lib/troubleshooting.ts). Only the server writes it. */
@@ -96,3 +98,13 @@ export const SYSTEM_INCIDENT_TYPES = [
   "SBI PAYMENT GATEWAY",
   "WEB APPLICATION DEVELOPMENT",
 ] as const;
+
+/**
+ * The golden ratio, the one shape I give every wide rectangle on screen (today: the top number cards of a dashboard with fewer than 5 cards, lib/stat-card-shape.ts).
+ * Where it comes from: take a line and cut it in two parts, a longer one (a) and a shorter one (b), so that the whole line is to the longer part
+ * as the longer part is to the shorter one: (a + b) / a = a / b. Call that number x. Then 1 + 1/x = x, which is x * x - x - 1 = 0,
+ * and its positive answer is x = (1 + sqrt(5)) / 2 = 1.6180339887... It never ends and never repeats, so I compute it and do not type it in.
+ * A card with this shape is about 1.618 times as wide as it is tall. People find it calm to look at; I use it because it is a familiar, balanced shape
+ * and because it is close to the shape of the standard user's own cards on a normal window (1.5 to 1.9 wide for one tall).
+ */
+export const GOLDEN_RATIO = (1 + Math.sqrt(5)) / 2;

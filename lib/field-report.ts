@@ -26,7 +26,9 @@ export interface ReportInput {
 }
 
 export const REPORT_MAX_CHARS = 2000;
-const MIN_WORDS = 3;
+/** Every part of a report needs at least this many words; the screen shows it in the rule box and in the word counters, so the number lives here once. */
+export const REPORT_MIN_WORDS = 3;
+const MIN_WORDS = REPORT_MIN_WORDS;
 const MIN_CHARS = 12;
 
 /** Words that carry no information on their own: a text made only of these is "solved" in other words. */
@@ -42,6 +44,15 @@ const substantive = (text: string): number => words(text).filter((w) => !FILLER.
 export const tidy = (text: string): string => String(text ?? "").replace(/\r/g, "").replace(/\n{2,}/g, "\n").trim();
 
 export const outcomeLabel = (o: ReportOutcome): string => (o === "solved" ? "Solution provided" : "Why a solution could not be provided");
+
+export interface TextStatus { words: number; /** at least REPORT_MIN_WORDS words */ enough: boolean; /** enough, and not only filler words like "solved" or "done" */ ok: boolean }
+
+/** How one box of the report stands, for its live word counter (same words the rules above count). */
+export function reportTextStatus(text: string | null | undefined): TextStatus {
+  const t = tidy(text ?? "");
+  const n = words(t).length;
+  return { words: n, enough: n >= MIN_WORDS && t.length >= MIN_CHARS, ok: n >= MIN_WORDS && t.length >= MIN_CHARS && substantive(t) >= 2 };
+}
 
 /** Why this report cannot be filed yet, or null when it is complete. */
 export function reportProblem(input: Partial<ReportInput> | null | undefined): string | null {
@@ -114,6 +125,42 @@ export function canFileReport(role: string | undefined, incident: ReportTarget |
 /** The status a report leaves the incident in: Telecom and ETL hand it back to C&IT; for everybody else it does not change. */
 export function statusAfterReport(role: string | undefined): string | undefined {
   return role === USER_ROLES.TELECOM_USER || role === USER_ROLES.ETL ? INCIDENT_STATUS.PROCESSED : undefined;
+}
+
+// ---------------------------------------------------------------- one report per round, one correction
+
+interface RoundEntry { id?: string; action: string; author?: string | null }
+
+/** The entries of the present round of work: after the last referral to a vendor, re-open or "Not resolved" (a new round gives the team a fresh report). */
+function presentRound<T extends RoundEntry>(trail: readonly T[] | null | undefined): T[] {
+  const all = trail ?? [];
+  let from = 0;
+  all.forEach((e, i) => { if (e.action === AUDIT_ACTIONS.REFERRED_TO_VENDOR || e.action === RESOLUTION_ACTIONS.RE_OPEN || e.action === RESOLUTION_ACTIONS.NOT_RESOLVED) from = i + 1; });
+  return all.slice(from);
+}
+
+const sameAuthor = (a?: string | null, b?: string | null): boolean => Boolean(a && b) && String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
+
+/** The report this person has filed in the present round and not withdrawn, or null. Once it exists the form is locked (my rule, 2026-12-18). */
+export function filedReportOf<T extends RoundEntry>(trail: readonly T[] | null | undefined, author: string | null | undefined): T | null {
+  const mine = presentRound(trail).filter((e) => sameAuthor(e.author, author));
+  return [...mine].reverse().find((e) => isReportAction(e.action)) ?? null;
+}
+
+/**
+ * May this person correct the report they filed? Once only per round, only the Network or Biometric team, only while the incident is still Processed (the admin has not resolved it), and only their own report.
+ * The correction deletes the old report's words at once and opens the form again.
+ */
+export function canCorrectReport(role: string | undefined, status: string, trail: readonly RoundEntry[] | null | undefined, author: string | null | undefined): boolean {
+  if (role !== USER_ROLES.NETWORK_AMC && role !== USER_ROLES.BIOMETRIC_AMC) return false;
+  if (status !== INCIDENT_STATUS.PROCESSED) return false;
+  if (!filedReportOf(trail, author)) return false;
+  return !presentRound(trail).some((e) => e.action === AUDIT_ACTIONS.REPORT_WITHDRAWN && sameAuthor(e.author, author));
+}
+
+/** The trail as the screen lists it: the empty line of a taken-back report is not shown. */
+export function visibleTrail<T extends { action: string }>(trail: readonly T[] | null | undefined): T[] {
+  return (trail ?? []).filter((e) => e.action !== AUDIT_ACTIONS.REPORT_WITHDRAWN);
 }
 
 // ---------------------------------------------------------------- may the admin resolve?

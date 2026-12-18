@@ -21,6 +21,9 @@ export interface RaiseIncidentPayload extends Omit<RaiseIncidentFormData, "areaP
   /** The Contact Number is a department PAX that is listed for the place (picked from the offers, or ticked): only then is it recorded as a sighting (lib/raise-pax-listed.ts). */
   paxListed?: boolean;
   affectedUserId?: string;
+  /** A caller who is not a DSP employee (lib/outside-caller.ts): the name and organisation the admin typed; the server builds the incident's "Job from" line from them. */
+  callerName?: string;
+  callerOrg?: string;
   sapUserMode?: string;
   sapMultiUserId?: string;
   sapMultiLockStatus?: string;
@@ -154,6 +157,10 @@ export type CheckDraftSnapshot = NeedDraftSnapshot | SapGuiDraftSnapshot;
 export interface RaiseDraftSnapshot {
   raiseFor: "self" | "other";
   affectedTicketNoInput: string;
+  /** "Another User" is a caller who is not a DSP employee (drafts saved before I added this have none of these three). */
+  callerKind?: "dsp" | "outside";
+  callerName?: string;
+  callerOrg?: string;
   formData: RaiseIncidentFormData;
   sapUserMode: SapUserMode;
   sapMultiUserId: string;

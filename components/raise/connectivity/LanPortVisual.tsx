@@ -1,13 +1,29 @@
 "use client";
 
 import * as React from "react";
+import { BookOpen } from "lucide-react";
 import { cn } from "dsp-shared/cn";
+import { LanLightsKnowledgeModal } from "@/components/raise/connectivity/LanLightsKnowledgeModal";
 
-export function LanPortVisual() {
-  const [previewMode, setPreviewMode] = React.useState<"healthy" | "dead">(
-    "healthy"
-  );
-  const isHealthy = previewMode === "healthy";
+export type LanLightsAnswer = "" | "off" | "blinking_ok";
+
+/**
+ * `isAdmin` (admin or sup-admin) adds the knowledge button; nobody else sees it.
+ * The picture's two buttons and the two answer boxes under it are ONE answer:
+ * `outcome` is that answer (the picture follows it) and `onOutcome` records a click on either pair.
+ * With no answer yet neither button is lit and the picture shows the healthy lights as the reference.
+ */
+export function LanPortVisual({
+  isAdmin = false,
+  outcome,
+  onOutcome,
+}: {
+  isAdmin?: boolean;
+  outcome: LanLightsAnswer;
+  onOutcome: (next: "off" | "blinking_ok") => void;
+}) {
+  const [knowledgeOpen, setKnowledgeOpen] = React.useState(false);
+  const isHealthy = outcome !== "off";
 
   return (
     <div className="rounded-2xl border border-sky-500/25 bg-white/80 p-4 dark:border-sky-400/25 dark:bg-[#071525]/85">
@@ -23,15 +39,15 @@ export function LanPortVisual() {
 
         <div
           role="group"
-          aria-label="LAN light comparison toggle"
-          className="inline-grid grid-cols-2 rounded-full border border-sky-500/20 bg-sky-500/5 p-0.5 dark:border-sky-400/20 dark:bg-white/[0.04]"
+          aria-label="What the LAN lights show (the same answer as the two boxes below)"
+          className="inline-grid grid-cols-2 rounded-full border border-sky-500/20 bg-sky-500/5 p-0.5 dark:border-sky-400/20 dark:bg-white/4"
         >
           <button
             type="button"
-            onClick={() => setPreviewMode("healthy")}
+            onClick={() => onOutcome("blinking_ok")}
             className={cn(
               "cursor-pointer rounded-full px-3 py-1 text-[0.6875rem] font-bold transition",
-              isHealthy
+              outcome === "blinking_ok"
                 ? "bg-emerald-600 text-white shadow-sm"
                 : "text-ink-soft hover:text-ink"
             )}
@@ -40,10 +56,10 @@ export function LanPortVisual() {
           </button>
           <button
             type="button"
-            onClick={() => setPreviewMode("dead")}
+            onClick={() => onOutcome("off")}
             className={cn(
               "cursor-pointer rounded-full px-3 py-1 text-[0.6875rem] font-bold transition",
-              !isHealthy
+              outcome === "off"
                 ? "bg-rose-600 text-white shadow-sm"
                 : "text-ink-soft hover:text-ink"
             )}
@@ -56,7 +72,7 @@ export function LanPortVisual() {
       <div className="mt-4 grid grid-cols-1 items-center gap-4 md:grid-cols-12">
         {/* Left: Rear of PC System Unit */}
         <div className="md:col-span-6">
-          <div className="relative mx-auto max-w-[19.5rem] rounded-xl border border-slate-400/50 bg-gradient-to-b from-slate-200 to-slate-300 p-3 shadow-inner dark:border-slate-600/70 dark:from-slate-800 dark:to-slate-900">
+          <div className="relative mx-auto max-w-78 rounded-xl border border-slate-400/50 bg-linear-to-b from-slate-200 to-slate-300 p-3 shadow-inner dark:border-slate-600/70 dark:from-slate-800 dark:to-slate-900">
             <div className="flex items-center justify-between text-[0.625rem] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
               <span>Rear of PC CPU</span>
               <span>I/O Panel</span>
@@ -158,6 +174,24 @@ export function LanPortVisual() {
               <span>2nd LAN Card (very few PCs)</span>
               <span className="font-semibold">Exclusive Net (No 10.141)</span>
             </div>
+
+            {/* Only for admin and sup-admin: I explain what the lights really mean here (knowledge, not a step) */}
+            {isAdmin && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setKnowledgeOpen(true)}
+                  className="mt-2.5 flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-linear-to-r from-sky-500 via-indigo-500 to-violet-600 px-3 py-2 text-[0.75rem] font-extrabold text-white shadow-[0_0.375rem_1rem_-0.25rem_rgb(99_102_241/0.65)] transition hover:brightness-110 active:scale-[0.99]"
+                >
+                  <BookOpen className="size-4" />
+                  What do the lights mean? (Knowledge)
+                </button>
+                <LanLightsKnowledgeModal
+                  open={knowledgeOpen}
+                  onOpenChange={setKnowledgeOpen}
+                />
+              </>
+            )}
           </div>
         </div>
 
@@ -183,7 +217,7 @@ export function LanPortVisual() {
             {/* Large detailed Vertical RJ-45 receptacle + plug rotated left (LEDs UP & DOWN) */}
             <div className="mt-3 flex items-center justify-center py-1">
               <div className="flex items-center">
-                <div className="relative flex h-36 w-32 items-center justify-between rounded-lg border-2 border-slate-500 bg-gradient-to-r from-slate-700 to-slate-800 py-2.5 pr-2 pl-2.5 shadow-inner">
+                <div className="relative flex h-36 w-32 items-center justify-between rounded-lg border-2 border-slate-500 bg-linear-to-r from-slate-700 to-slate-800 py-2.5 pr-2 pl-2.5 shadow-inner">
                   {/* Left vertical column: Amber LED (blinks) on TOP, Green LED (fixed) at the BOTTOM */}
                   <div className="flex h-full flex-col items-center justify-between py-2">
                     <div className="flex flex-col items-center gap-1">
@@ -237,7 +271,7 @@ export function LanPortVisual() {
                       ))}
                     </div>
                     {/* Translucent RJ-45 connector head rotated left */}
-                    <div className="relative flex h-16 w-10 items-center justify-center rounded-l border border-sky-200/75 bg-gradient-to-r from-sky-200/85 to-sky-400/75 shadow">
+                    <div className="relative flex h-16 w-10 items-center justify-center rounded-l border border-sky-200/75 bg-linear-to-r from-sky-200/85 to-sky-400/75 shadow">
                       {/* Locking latch tab on left side */}
                       <div className="absolute left-1 h-6 w-1.5 rounded-sm bg-slate-700/70" />
                       <span className="-rotate-90 font-mono text-[0.5rem] font-extrabold tracking-tight text-slate-900">
@@ -250,7 +284,7 @@ export function LanPortVisual() {
                 {/* Flush attached cable strain boot + LAN cable exiting right */}
                 <div className="flex items-center">
                   <div className="h-7 w-3 rounded-r-md bg-sky-600 shadow" />
-                  <div className="h-3.5 w-10 rounded-r-full bg-gradient-to-r from-sky-500 to-sky-400 shadow-sm" />
+                  <div className="h-3.5 w-10 rounded-r-full bg-linear-to-r from-sky-500 to-sky-400 shadow-sm" />
                 </div>
               </div>
             </div>

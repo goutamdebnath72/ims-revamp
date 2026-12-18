@@ -6,7 +6,7 @@
 // the people who may see an incident, and the changes each of them may make. A person who may not see an incident gets "not found", as if it did not exist. Guarded by lib/incident-access.test.mjs and lib/api-guard.test.mjs.
 
 import { NextResponse } from "next/server";
-import { getIncidentById, updateIncident, editAuditComment, withDesignations } from "@/lib/incident-repo";
+import { getIncidentById, updateIncident, editAuditComment, withdrawReport, withDesignations } from "@/lib/incident-repo";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { AUDIT_ACTIONS, TEAMS } from "@/lib/constants";
@@ -17,7 +17,7 @@ import { keptFor, withoutPrivateFields } from "@/lib/public-people";
 import { updateProblem } from "@/lib/incident-update-rules";
 import { remarkProblem } from "@/lib/remark-review";
 import { adminRecordComment, tidyFound, type AdminRecord } from "@/lib/troubleshooting";
-import { firstReplyProblem, reportAction, reportComment, statusAfterReport, tidy, type ReportInput } from "@/lib/field-report";
+import { canCorrectReport, filedReportOf, firstReplyProblem, reportAction, reportComment, statusAfterReport, tidy, type ReportInput } from "@/lib/field-report";
 import { FirstReplyRefused } from "@/lib/first-reply-race";
 
 export const dynamic = "force-dynamic";
@@ -85,8 +85,25 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       return NextResponse.json(withoutPrivateFields(await withDesignations(await getIncidentById(id)), keptFor(session.user)));
     }
 
+    // The Network / Biometric team takes back the report it filed, once (lib/field-report.ts canCorrectReport): the old report is deleted at once (its words are erased) and the form opens for the new one.
+    if (body.correctReport === true) {
+      const seen = canViewIncident(user, existing);
+      if (!seen.ok) return refuse(seen);
+      const filed = filedReportOf(existing.auditTrail, user.name);
+      if (!filed || !canCorrectReport(user.role, existing.status, existing.auditTrail, user.name)) {
+        return NextResponse.json({ message: "This report cannot be corrected: it can be corrected once, before the incident is resolved." }, { status: 403 });
+      }
+      await withdrawReport(String(filed.id));
+      return NextResponse.json(withoutPrivateFields(await withDesignations(await getIncidentById(id)), keptFor(session.user)));
+    }
+
     const allowed = canUpdateIncident(user, existing, body);
     if (!allowed.ok) return refuse(allowed);
+
+    // One report per round from the Network / Biometric team: once it is filed the form is locked, and only the one correction above opens it again.
+    if (body.report && (user.role === "network_amc" || user.role === "biometric_amc") && filedReportOf(existing.auditTrail, user.name)) {
+      return NextResponse.json({ message: "You have already filed your report. You can correct it once, with the Correct my report button." }, { status: 409 });
+    }
 
     // What may be written (lib/incident-update-rules.ts): the report, the admin's first reply, "Resolved" only after a report, no bare "solved".
     // Only the person who raised the incident rates it (the stars): an admin's step carries none.
@@ -121,7 +138,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       return NextResponse.json(withoutPrivateFields(await withDesignations(saved), keptFor(session.user)));
     }
     if (body.referToVendor) {
-      const to = body.referToVendor === "biometric_vendor" ? "Biometric vendor" : "Network vendor";
+      const to = body.referToVendor === "biometric_vendor" ? "Biometric Team" : "Network Team";
       const note = typeof body.comment === "string" && body.comment.trim() ? `\n\n---\n${body.comment.trim()}` : "";
       const saved = await updateIncident(id, { action: AUDIT_ACTIONS.REFERRED_TO_VENDOR, comment: `Referred to the ${to}.${note}` }, user);
       return NextResponse.json(withoutPrivateFields(await withDesignations(saved), keptFor(session.user)));

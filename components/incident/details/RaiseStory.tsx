@@ -136,7 +136,7 @@ export function RaiseStory({ incident, onOpenDescription, showImages, defaultOpe
         <p className="leading-relaxed">
           <strong>{r?.name ?? "The requestor"}</strong>
           {r?.ticketNo ? ` (#${r.ticketNo})` : ""} raised this incident on {when(incident.reportedOn).toFormat("dd MMM yyyy, h:mm a")}
-          {affected ? <> on behalf of <strong>{incident.affectedUser?.name ?? `#${affected}`}</strong> (#{affected})</> : null}.
+          {affected ? <> on behalf of <strong>{incident.affectedUser?.name ?? `#${affected}`}</strong> (#{affected})</> : !affected && incident.jobFrom ? <> on the phone for <strong>{incident.jobFrom}</strong>, who is not a DSP employee</> : null}.
         </p>
         <div className="flex flex-wrap gap-1.5">
           {chosenType && <span className={chip}>Type chosen: {chosenType}</span>}

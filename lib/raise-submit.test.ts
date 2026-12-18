@@ -157,3 +157,26 @@ test("every text field is trimmed", () => {
   assert.equal(t.location, "X");
   assert.equal(t.jobTitle, "y");
 });
+
+test("an administrator raising for a caller who is not a DSP employee needs a name and an organisation, not a ticket", () => {
+  const forCaller = { ...base, forOtherByAdmin: true, affectedTicketNoInput: "" };
+  assert.ok(submitProblems({ ...forCaller, outsideCaller: { name: "", org: "CISF" } }).errors.callerName);
+  assert.ok(submitProblems({ ...forCaller, outsideCaller: { name: "Milan Mandal", org: "" } }).errors.callerName);
+  const ok = submitProblems({ ...forCaller, outsideCaller: { name: "Milan Mandal", org: "CISF" } });
+  assert.equal(ok.errors.affectedTicketNoInput, undefined, "no ticket is asked");
+  assert.equal(ok.ready, true);
+});
+
+test("the payload carries the caller's two parts only when there is one (the server builds the line)", () => {
+  assert.equal("callerName" in buildPayload(pay), false);
+  const p = buildPayload({ ...pay, outsideCaller: { name: " Milan Mandal ", org: " CISF " } });
+  assert.equal(p.callerName, "Milan Mandal");
+  assert.equal(p.callerOrg, "CISF");
+  assert.equal("jobFrom" in p, false, "a ready-made Job from is never sent");
+});
+
+test("a caller who is not a DSP employee is not asked for a department; a DSP employee still is", () => {
+  const noDept = { ...base, formData: { ...form, department: "" }, forOtherByAdmin: true };
+  assert.equal(submitProblems({ ...noDept, outsideCaller: { name: "Milan Mandal", org: "CISF" } }).errors.department, undefined);
+  assert.ok(submitProblems({ ...noDept, affectedTicketNoInput: "222222" }).errors.department);
+});

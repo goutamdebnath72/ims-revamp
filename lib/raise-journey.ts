@@ -14,6 +14,8 @@
 // This file splits that text back into: the person's words, the SAP account line, and each self-check with its numbered steps, its notes and its RESULT. Nothing is stored twice and nothing in the database changes, so every incident, old or new, reads the same way.
 // Only the four headers above are recognised (so a line of the person's own that merely looks like a header is not taken for a log unless it is one of these). An incident without a self-check gives just the words.
 
+import { readOldNotApplicable } from "./connectivity-services";
+
 export type CheckKind = "connectivity" | "biometric" | "cctv" | "srm" | "epms" | "sapgui";
 
 export interface JourneyStep {
@@ -66,7 +68,7 @@ function parseStep(n: number, body: string): JourneyStep {
   const cut = body.indexOf(": ");
   const label = cut > 0 && cut <= 70 ? body.slice(0, cut) : "";
   const detail = cut > 0 && cut <= 70 ? body.slice(cut + 2) : body;
-  return { n, label, detail, parts: detail.split(" | ").map((p) => p.trim()).filter(Boolean) };
+  return { n, label, detail, parts: detail.split(" | ").map((p) => p.trim()).filter(Boolean).flatMap(readOldNotApplicable) };
 }
 
 /** Splits an incident's description into the person's words, the SAP line and the self-checks. Never throws; text it does not understand stays in `text` or in a check's notes. */
@@ -101,7 +103,7 @@ export function parseDescription(description: string | null | undefined): Parsed
       else if (result) current.result = result[1].trim();
       else current.notes.push(line);
     }
-    for (const c of checks) c.direct = c.notes.some((n) => /request visit directly|direct(ly)? .*visit|declined/i.test(n));
+    for (const c of checks) c.direct = c.notes.some((n) => /^Selection:\s*Request (Visit|Support) Directly/i.test(n)); // I count only the line the check itself writes; a word in the admin's own note (e.g. "declined") must not count
   }
   return { text: words.join("\n").trim(), sapAccount, checks };
 }

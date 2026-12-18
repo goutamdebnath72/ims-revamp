@@ -1,5 +1,6 @@
 "use client";
 
+import { isPhoneCall, noWayOut } from "@/lib/phone-call";
 import * as React from "react";
 import { signOut } from "next-auth/react";
 import {
@@ -65,6 +66,10 @@ export interface BiometricTroubleshooterProps {
     snapshot: BiometricDraftSnapshot,
     lastAnchor: string
   ) => void;
+  /** An admin raising for another person, over the phone: the caller's name ("" until known); `undefined` otherwise. I use it only to word the questions. */
+  onBehalfOf?: string;
+  /** The person raising is an admin or sup-admin: I do not offer "Skip & Raise Directly" (lib/phone-call.ts). */
+  isAdmin?: boolean;
 }
 
 // Heading of one choice inside a list of alternatives: a soft coloured "Option n" tag plus a semibold title (visible, but lighter than the extra-bold step badges).
@@ -155,8 +160,15 @@ export function BiometricTroubleshooter({
   initialDraft,
   draftVersion = 0,
   onDraftChange,
+  onBehalfOf,
+  isAdmin = false,
 }: BiometricTroubleshooterProps) {
   const [mode, setMode] = React.useState<"guided" | "skip_visit">("guided");
+  const forCaller = isPhoneCall(onBehalfOf);
+  const bound = noWayOut(isAdmin);
+  React.useEffect(() => {
+    if (bound && mode === "skip_visit") setMode("guided");
+  }, [bound, mode]);
   const [skipConfirmed, setSkipConfirmed] = React.useState(false);
   const [skipNote, setSkipNote] = React.useState("");
 
@@ -518,6 +530,7 @@ export function BiometricTroubleshooter({
           </p>
         </div>
 
+        {!bound && (
         <div
           role="group"
           aria-label="Biometric check preference"
@@ -550,6 +563,7 @@ export function BiometricTroubleshooter({
             Skip &amp; Raise Directly
           </button>
         </div>
+        )}
       </div>
 
       {mode === "skip_visit" ? (
@@ -1323,8 +1337,9 @@ export function BiometricTroubleshooter({
         <div className="flex items-center gap-2 rounded-xl border border-sky-500/20 bg-white/60 px-3 py-2 text-[0.75rem] text-ink-soft dark:border-sky-400/15 dark:bg-white/[0.03]">
           <ShieldAlert className="size-4 shrink-0 text-sky-600 dark:text-sky-300" />
           <span>
-            Complete the quick Biometric check above to unlock Step 2 — or
-            choose <strong>Skip &amp; Raise Directly</strong> above if needed.
+            Complete the quick Biometric check above to unlock Step 2
+            {bound ? (forCaller ? " (it is done with the caller on the phone)." : ".") : <> — or
+            choose <strong>Skip &amp; Raise Directly</strong> above if needed.</>}
           </span>
         </div>
       )}

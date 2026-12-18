@@ -4,10 +4,12 @@
 //   A SOLUTION IS GIVEN when the trail holds, in the current round of work, one of: a password reset (ESS or SAP), a complete "Report: Solved" (Telecom, ETL, a vendor, or the admin's own "Solution given" report). The admin is the judge: the only extra step is his own "Solution given" button for work that leaves no such entry.
 //   A round of work starts again at a re-opening and at the caller's "Not resolved": a solution before that no longer counts.
 //   WHILE IT STANDS the caller sees the three answers (Resolved, Not resolved, Close) and the admin's form is OFF (the box, Submit, Resolve, the referrals): for SOLUTION_WAIT_DAYS days. It opens again when the caller says "Not resolved", or re-opens a Resolved or Closed incident (a new round, like a new incident), or when the days have passed without an answer (then the admin may Resolve it, or close it as "User Unresponsive").
+//   EXCEPT a caller who is not a DSP employee (CISF, a contractor; lib/outside-caller.ts): they have no IMS login to answer with, so I make nobody wait for them; the support team confirms by phone and may Resolve at once.
 //   If the caller Closes the incident first, it is Closed and the admin's work is dropped (nothing more can be added to a Closed incident).
 // Used by lib/incident-view-rules.ts (what to show), lib/incident-access.ts (the server holds the admin's form too), lib/requestor-answer.ts. Tested by lib/solution-wait.test.ts.
 import { INCIDENT_STATUS, RESOLUTION_ACTIONS } from "./constants";
 import { solvedReportOf, type TrailEntryLike } from "./field-report";
+import { isOutsideCall, type OnBehalfTarget } from "./on-behalf";
 
 export const SOLUTION_WAIT_DAYS = 3;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -34,10 +36,12 @@ export function callerAnswerDue(trail: readonly WaitEntry[] | null | undefined):
   return Number.isNaN(at) ? null : at + SOLUTION_WAIT_DAYS * DAY_MS;
 }
 
-export interface WaitTarget { status: string; auditTrail?: readonly WaitEntry[] | null }
+export interface WaitTarget extends OnBehalfTarget { status: string; auditTrail?: readonly WaitEntry[] | null }
 
 /** The admin's form is off: a solution stands, the incident is still Processed, and the caller still has the first word. */
 export function waitingForCaller(incident: WaitTarget, now: Date = new Date()): boolean {
+  // a caller who is not a DSP employee has no IMS login to answer with, so the support team confirms by phone and I make them wait for nothing (lib/on-behalf.ts isOutsideCall)
+  if (isOutsideCall(incident)) return false;
   if (incident.status !== INCIDENT_STATUS.PROCESSED || !solutionStands(incident.auditTrail)) return false;
   const due = callerAnswerDue(incident.auditTrail);
   return due === null || now.getTime() < due;

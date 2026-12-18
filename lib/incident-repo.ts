@@ -11,6 +11,7 @@ export {
   withDesignations,
   updateIncident,
   editAuditComment,
+  withdrawReport,
   getAllIncidentTypes,
   getAllDepartments,
   getTelecomIncidents,

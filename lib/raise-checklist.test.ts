@@ -75,3 +75,14 @@ test("the SAP line is named after the mode and done by its own rules", () => {
   assert.equal(buildChecklist({ ...multi, sapMultiLockStatus: "not_locked" })[1].done, false);
   assert.equal(buildChecklist({ ...multi, sapMultiAction: "" })[1].done, false);
 });
+
+test("for a caller who is not a DSP employee the first line says Caller and is done once name and organisation are given", () => {
+  const items = buildChecklist({ ...base, forOtherByAdmin: true, outsideCaller: true, affectedFound: true });
+  assert.equal(items[0].label, "Caller (not DSP)");
+  assert.equal(items[0].done, true);
+});
+
+test("a caller who is not a DSP employee has a Location line instead of Department & Location", () => {
+  const labels2 = buildChecklist({ ...base, forOtherByAdmin: true, outsideCaller: true, affectedFound: true }).map((i) => i.label);
+  assert.ok(labels2.includes("Location") && !labels2.includes("Department & Location"));
+});

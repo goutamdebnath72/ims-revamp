@@ -28,7 +28,7 @@ const PROXY_STEPS: GuideStep[] = [
     step: 1,
     title: "Run Box",
     badgeClass:
-      "bg-gradient-to-br from-cyan-500 to-teal-600 text-white ring-2 ring-cyan-300/70 dark:ring-cyan-400/50",
+      "bg-linear-to-br from-cyan-500 to-teal-600 text-white ring-2 ring-cyan-300/70 dark:ring-cyan-400/50",
     imageSrc: "/images/proxy-guide/step-1-run.jpg",
     imageAlt: "Step 1: Windows Run dialog with inetcpl.cpl typed in Open box",
     imageWidth: 564,
@@ -52,7 +52,7 @@ const PROXY_STEPS: GuideStep[] = [
     step: 2,
     title: "Open Connections",
     badgeClass:
-      "bg-gradient-to-br from-amber-500 to-orange-500 text-white ring-2 ring-amber-300/70 dark:ring-amber-400/50",
+      "bg-linear-to-br from-amber-500 to-orange-500 text-white ring-2 ring-amber-300/70 dark:ring-amber-400/50",
     imageSrc: "/images/proxy-guide/step-2-general.jpg",
     imageAlt: "Step 2: Internet Properties window showing Connections tab at top",
     imageWidth: 607,
@@ -74,7 +74,7 @@ const PROXY_STEPS: GuideStep[] = [
     step: 3,
     title: "Open LAN Settings",
     badgeClass:
-      "bg-gradient-to-br from-emerald-500 to-green-600 text-white ring-2 ring-emerald-300/70 dark:ring-emerald-400/50",
+      "bg-linear-to-br from-emerald-500 to-green-600 text-white ring-2 ring-emerald-300/70 dark:ring-emerald-400/50",
     imageSrc: "/images/proxy-guide/step-3-connections.jpg",
     imageAlt: "Step 3: Connections tab highlighting LAN settings button at bottom right",
     imageWidth: 603,
@@ -96,7 +96,7 @@ const PROXY_STEPS: GuideStep[] = [
     step: 4,
     title: "Proxy & Port",
     badgeClass:
-      "bg-gradient-to-br from-violet-500 to-purple-600 text-white ring-2 ring-violet-300/70 dark:ring-violet-400/50",
+      "bg-linear-to-br from-violet-500 to-purple-600 text-white ring-2 ring-violet-300/70 dark:ring-violet-400/50",
     imageSrc: "/images/proxy-guide/step-4-lan-settings.jpg",
     imageAlt: "Step 4: LAN Settings dialog with proxy server, port 3128, and Advanced button",
     imageWidth: 567,
@@ -123,7 +123,7 @@ const PROXY_STEPS: GuideStep[] = [
     step: 5,
     title: "Exceptions & OK",
     badgeClass:
-      "bg-gradient-to-br from-rose-500 to-pink-600 text-white ring-2 ring-rose-300/70 dark:ring-rose-400/50",
+      "bg-linear-to-br from-rose-500 to-pink-600 text-white ring-2 ring-rose-300/70 dark:ring-rose-400/50",
     imageSrc: "/images/proxy-guide/step-5-exceptions.jpg",
     imageAlt: "Step 5: Proxy Settings dialog showing Exceptions field",
     imageWidth: 595,
@@ -168,7 +168,7 @@ const FIREFOX_STEPS: GuideStep[] = [
     step: 1,
     title: "Open Firefox Settings",
     badgeClass:
-      "bg-gradient-to-br from-violet-500 to-purple-600 text-white ring-2 ring-violet-300/70 dark:ring-violet-400/50",
+      "bg-linear-to-br from-violet-500 to-purple-600 text-white ring-2 ring-violet-300/70 dark:ring-violet-400/50",
     imageSrc: "/images/proxy-guide/firefox-1-menu.jpg",
     imageAlt:
       "Firefox menu opened from the three-line button at the top right, with Settings highlighted at the bottom",
@@ -196,7 +196,7 @@ const FIREFOX_STEPS: GuideStep[] = [
     step: 2,
     title: "Find the Proxy Setting",
     badgeClass:
-      "bg-gradient-to-br from-cyan-500 to-teal-600 text-white ring-2 ring-cyan-300/70 dark:ring-cyan-400/50",
+      "bg-linear-to-br from-cyan-500 to-teal-600 text-white ring-2 ring-cyan-300/70 dark:ring-cyan-400/50",
     imageSrc: "/images/proxy-guide/firefox-2-search.jpg",
     imageAlt:
       "Firefox Settings with proxy typed in the search box and Advanced settings shown in the results",
@@ -228,7 +228,7 @@ const FIREFOX_STEPS: GuideStep[] = [
     step: 3,
     title: "Open Configure Proxy",
     badgeClass:
-      "bg-gradient-to-br from-amber-500 to-orange-500 text-white ring-2 ring-amber-300/70 dark:ring-amber-400/50",
+      "bg-linear-to-br from-amber-500 to-orange-500 text-white ring-2 ring-amber-300/70 dark:ring-amber-400/50",
     imageSrc: "/images/proxy-guide/firefox-3-configure-proxy.jpg",
     imageAlt: "Firefox Proxy settings card with the Configure proxy button",
     imageWidth: 1401,
@@ -251,7 +251,7 @@ const FIREFOX_STEPS: GuideStep[] = [
     step: 4,
     title: "Proxy, Port & No proxy for",
     badgeClass:
-      "bg-gradient-to-br from-rose-500 to-pink-600 text-white ring-2 ring-rose-300/70 dark:ring-rose-400/50",
+      "bg-linear-to-br from-rose-500 to-pink-600 text-white ring-2 ring-rose-300/70 dark:ring-rose-400/50",
     imageSrc: "/images/proxy-guide/firefox-4-connection-settings.jpg",
     imageAlt:
       "Firefox Connection Settings dialog: Manual proxy configuration, proxydc.saildsp.co.in port 3128, the No proxy for box filled with the exceptions text, and the OK button",
@@ -337,10 +337,10 @@ export function WindowsProxyGuideModal({
           {/* ───────────── Windows / Chrome ───────────── */}
           <TabsContent value="windows" className="mt-0 flex min-h-0 flex-1 flex-col">
             {/* Unmissable HOW TO START Callout + Key Shortcut & 1-Click Copy Values */}
-            <div className="mb-3.5 shrink-0 space-y-2.5 rounded-2xl border-2 border-amber-500/65 bg-gradient-to-r from-amber-500/16 via-amber-400/10 to-cyan-500/10 p-3.5 shadow-[0_6px_22px_-6px_rgb(245_158_11/0.4)] dark:border-amber-400/60 dark:from-amber-500/18 dark:via-amber-950/35 dark:to-cyan-950/30">
+            <div className="mb-3.5 shrink-0 space-y-2.5 rounded-2xl border-2 border-amber-500/65 bg-linear-to-r from-amber-500/16 via-amber-400/10 to-cyan-500/10 p-3.5 shadow-[0_6px_22px_-6px_rgb(245_158_11/0.4)] dark:border-amber-400/60 dark:from-amber-500/18 dark:via-amber-950/35 dark:to-cyan-950/30">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-3">
-                  <span className="inline-flex items-center rounded-full bg-gradient-to-r from-amber-500 to-orange-500 px-3 py-1 text-[0.75rem] font-extrabold uppercase tracking-wider text-white shadow-sm">
+                  <span className="inline-flex items-center rounded-full bg-linear-to-r from-amber-500 to-orange-500 px-3 py-1 text-[0.75rem] font-extrabold uppercase tracking-wider text-white shadow-sm">
                     Start Here
                   </span>
 
@@ -390,7 +390,7 @@ export function WindowsProxyGuideModal({
 
           {/* ───────────── Mozilla Firefox ───────────── */}
           <TabsContent value="firefox" className="mt-0 flex min-h-0 flex-1 flex-col">
-            <div className="mb-3.5 shrink-0 space-y-2.5 rounded-2xl border-2 border-orange-500/60 bg-gradient-to-r from-orange-500/14 via-amber-400/10 to-rose-500/10 p-3.5 dark:border-orange-400/55 dark:from-orange-500/16 dark:via-amber-950/30 dark:to-rose-950/25">
+            <div className="mb-3.5 shrink-0 space-y-2.5 rounded-2xl border-2 border-orange-500/60 bg-linear-to-r from-orange-500/14 via-amber-400/10 to-rose-500/10 p-3.5 dark:border-orange-400/55 dark:from-orange-500/16 dark:via-amber-950/30 dark:to-rose-950/25">
               <p className="text-[0.875rem] font-bold text-ink">
                 Do <span className="text-rose-700 dark:text-rose-300">not</span>{" "}
                 paste the Windows exceptions text into Firefox. Firefox reads a

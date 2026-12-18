@@ -8,6 +8,7 @@
 // It knows nothing of React or of the screen.
 import { areaPaxProblem, areaPaxToKeep } from "./raise-area-pax";
 import { paxIsListed } from "./raise-pax-listed";
+import { callerProblem } from "./outside-caller";
 import { validateRaiseField } from "@/components/raise/constants";
 import type {
   FieldValidationContext,
@@ -25,6 +26,8 @@ export interface SubmitInput {
   /** An administrator raising for another person: that person's ticket must be valid. */
   forOtherByAdmin: boolean;
   affectedTicketNoInput: string;
+  /** The admin raises for a caller who is not a DSP employee (lib/outside-caller.ts): I take the name and organisation in place of the ticket. */
+  outsideCaller?: { name: string; org: string } | null;
   isSapIncidentType: boolean;
   sapUserMode: SapUserMode;
   sapSingleConfirmed: boolean;
@@ -69,6 +72,8 @@ export interface PayloadInput {
   needCheckSummaryLines?: readonly string[];
   /** The person an administrator raises for (the one found by ticket), when there is one. */
   affectedUserId?: string;
+  /** The caller who is not a DSP employee, when the admin raises for one: I let the server build the "Job from" line from the two parts. */
+  outsideCaller?: { name: string; org: string } | null;
 }
 
 /** Every text field trimmed, as it is checked and sent. */
@@ -95,6 +100,8 @@ export function submitProblems(input: SubmitInput): { errors: Record<string, str
   // ---- the first card
   const card1Keys: Array<Exclude<keyof RaiseIncidentFormData, "areaPax" | "areaPaxConfirmed">> = ["incidentType", "priority", "department", "location"];
   if (trimmed.incidentType?.toLowerCase() === "ess password") card1Keys.push("affectedTicketNo");
+  // a caller who is not a DSP employee has no department to give, so I send none (lib/raise-department.ts "none")
+  if (input.forOtherByAdmin && input.outsideCaller) card1Keys.splice(card1Keys.indexOf("department"), 1);
   for (const key of card1Keys) {
     const error = validateRaiseField(key, trimmed[key], ctx);
     if (error) errors[key] = error;
@@ -122,7 +129,10 @@ export function submitProblems(input: SubmitInput): { errors: Record<string, str
       errors.sapMultiAction = "Please select whether the admin should only unlock the ID or reset password and unlock.";
     }
   }
-  if (input.forOtherByAdmin) {
+  if (input.forOtherByAdmin && input.outsideCaller) {
+    const callerErr = callerProblem(input.outsideCaller.name, input.outsideCaller.org);
+    if (callerErr) errors.callerName = callerErr;
+  } else if (input.forOtherByAdmin) {
     const affectedErr = validateRaiseField("affectedTicketNoInput", input.affectedTicketNoInput.trim(), ctx);
     if (affectedErr) errors.affectedTicketNoInput = affectedErr;
   }
@@ -195,5 +205,9 @@ export function buildPayload(input: PayloadInput): RaiseIncidentPayload {
     payload.description = `${payload.description}\n\n${input.needCheckSummaryLines.join("\n")}`;
   }
   if (input.affectedUserId) payload.affectedUserId = input.affectedUserId;
+  if (input.outsideCaller) {
+    payload.callerName = input.outsideCaller.name.trim();
+    payload.callerOrg = input.outsideCaller.org.trim();
+  }
   return payload;
 }

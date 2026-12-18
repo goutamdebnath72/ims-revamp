@@ -14,3 +14,15 @@ test("a page that began long after the old one left is a restored session, not a
   assert.equal(isInteractiveReload("navigate", 1000, 1100), false);
   assert.equal(isInteractiveReload("back_forward", 1000, 1100), false);
 });
+
+test("a full-page jump from another IMS page (the browser's fall-back when a soft page change fails on a slow server) keeps the person signed in, however long the new page took", () => {
+  // the old page left at t=40000 (when the slow answer arrived); I began the jump at t=15000, 25 seconds earlier
+  assert.equal(isInteractiveReload("navigate", 40000, 15000, true), true);
+  assert.equal(isInteractiveReload("navigate", 1000, 1100, true), true);
+});
+
+test("a reopened closed tab or a restored session (no IMS page before it, or a long gap) is still signed out", () => {
+  assert.equal(isInteractiveReload("navigate", 1000, 1100, false), false, "no IMS page came before");
+  assert.equal(isInteractiveReload("navigate", 1000, 5001, true), false, "long gap");
+  assert.equal(isInteractiveReload("back_forward", 1000, 1100, true), false);
+});

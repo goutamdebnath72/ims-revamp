@@ -22,6 +22,7 @@ import { TypePriorityRow } from "./TypePriorityRow";
 import { AdminButtons, AmcButtons, RequestorAnswerButtons, RequestorButtons } from "./ActionButtons";
 import { lastAnswerIsNotResolved, lastAnswerIsReopen, type AnswerMode } from "@/lib/requestor-answer";
 import { FirstReplyForm } from "./FirstReplyForm";
+import { canCorrectReport, filedReportOf, parseReport } from "@/lib/field-report";
 import { FieldReportForm } from "./FieldReportForm";
 import { AdminTroubleshootForm } from "./AdminTroubleshootForm";
 import { isSystemType, referredBy, referredByDesignation } from "@/lib/sp-admin-referral";
@@ -42,6 +43,8 @@ export interface ActionPanelProps {
   /** The person attends jobs and the incident is in their hands: the report form is shown. */
   canReport: boolean;
   onReport: (report: ReportInput) => Promise<void> | void;
+  /** The team takes back the report it filed (once); the form then opens for a new one. */
+  onCorrectReport: () => Promise<void> | void;
   /** the admin's troubleshooting by phone, and the referral to a vendor (lib/troubleshooting.ts) */
   onRecordTroubleshooting: (record: AdminRecord) => Promise<void> | void;
   onReferVendor: (to: "network_vendor" | "biometric_vendor") => Promise<void> | void;
@@ -102,6 +105,9 @@ export function ActionPanel(p: ActionPanelProps) {
 
   // The first reply this person sent, kept until it is known to stand. If a senior's first reply replaces it (or came first and turned it away) they are told here, not left to find it gone, and their text comes back to change and send as a comment (lib/first-reply-race.ts).
   const { data: session } = useSession();
+  // the report this person has already filed in this round (lib/field-report.ts): the form shows it locked
+  const filedEntry = filedReportOf(incident.auditTrail, session?.user?.name);
+  const filedReport = filedEntry ? parseReport(filedEntry) : null;
   const sentFirst = React.useRef<string | null>(null);
   const [setAside, setSetAside] = React.useState<string | null>(null);
   React.useEffect(() => {
@@ -134,7 +140,7 @@ export function ActionPanel(p: ActionPanelProps) {
   })() as { team: "ETL" | "Telecom"; blocked: boolean } | null;
   const vendorKind = incident.status === INCIDENT_STATUS.PROCESSED ? referralsOf(incident.incidentType?.name).find((r) => r === "network_vendor" || r === "biometric_vendor") : undefined;
   const vendorReferral = vendorKind
-    ? { label: vendorKind === "network_vendor" ? "Network vendor" : "Biometric vendor", blocked: typeChanged || referralProblem(incident, vendorKind) !== null, done: (incident.auditTrail ?? []).some((e) => isVendorReferralAction(e.action)) }
+    ? { label: vendorKind === "network_vendor" ? "Network Team" : "Biometric Team", blocked: typeChanged || referralProblem(incident, vendorKind) !== null, done: (incident.auditTrail ?? []).some((e) => isVendorReferralAction(e.action)) }
     : null;
   // an admin is not offered the System types in the type list (they would take the incident out of his list): he refers it to the SP Admin instead
   const offeredTypes = p.isSpAdmin ? types : types?.filter((t) => !isSystemType(t.name) || t.name.toLowerCase() === (incident.incidentType?.name ?? "").toLowerCase());
@@ -157,7 +163,7 @@ export function ActionPanel(p: ActionPanelProps) {
           <AdminTroubleshootForm incident={incident} busy={busy} disabled={held} onSubmit={(r) => p.onRecordTroubleshooting(r)} />
         )}
         {stuck && <Alert tone="warning">The referral buttons are off until the troubleshooting is on record (see the amber box above).</Alert>}
-        {p.canReport && <FieldReportForm busy={busy} disabled={held} incidentType={incident.incidentType?.name} handsBack={kind === "telecom" || kind === "etl"} onSubmit={(r) => p.onReport(r)} />}
+        {p.canReport && <FieldReportForm busy={busy} disabled={held} incidentType={incident.incidentType?.name} handsBack={kind === "telecom" || kind === "etl"} filed={filedReport} canCorrect={canCorrectReport(session?.user?.role, incident.status, incident.auditTrail, session?.user?.name)} onCorrect={() => p.onCorrectReport()} onSubmit={(r) => p.onReport(r)} />}
         {kind === "admin" && lastAnswerIsNotResolved(incident.auditTrail) && (
           <Alert tone="warning">The caller says it is not solved: &ldquo;{splitComment(incident.auditTrail![incident.auditTrail!.length - 1].comment).user}&rdquo; Check it and act again{p.showResetButton || p.showSapResetButton ? " (the Reset button is back if the password did not work)" : ""}.</Alert>
         )}

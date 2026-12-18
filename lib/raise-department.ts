@@ -13,13 +13,14 @@ export interface DepartmentRef {
 }
 
 /** The person the incident is about, as far as the department box needs (lib/raise-subject.ts decides who that is): nobody yet, or somebody with whatever their record says about the department. */
-export type RaisePerson = { known: false } | { known: true; department: DepartmentRef | null };
+export type RaisePerson = { known: false } | { known: true; department: DepartmentRef | null; /** a caller who is not a DSP employee (lib/outside-caller.ts): I have no department to ask */ caller?: boolean };
 
 export type DepartmentPlan =
   | { kind: "known"; id: string; name: string } // fill it in and lock it
   | { kind: "waiting" } // the person is not known yet: empty and locked until they are
   | { kind: "loading" } // the list of departments has not arrived yet
-  | { kind: "choose" }; // the person is known but their department cannot be matched: choose by hand
+  | { kind: "choose" } // the person is known but their department cannot be matched: choose by hand
+  | { kind: "none" }; // a caller who is not a DSP employee: I ask no department (my rule, 2026-12-18); the name and organisation given say who they are instead
 
 /** The department in the list that the person's department code points to. Only the code is used (the mapping of ticket number to department code in the employee table), never the name or the id, so a renamed department cannot break it. */
 export function matchDepartment(list: readonly DepartmentDTO[], ref: DepartmentRef | null | undefined): DepartmentDTO | null {
@@ -31,6 +32,7 @@ export function matchDepartment(list: readonly DepartmentDTO[], ref: DepartmentR
 /** What the department box should do. */
 export function planDepartment(departments: readonly DepartmentDTO[] | undefined, person: RaisePerson): DepartmentPlan {
   if (!person.known) return { kind: "waiting" };
+  if (person.caller) return { kind: "none" };
   if (!departments) return { kind: "loading" };
   const hit = matchDepartment(departments, person.department);
   return hit ? { kind: "known", id: hit.id, name: hit.name } : { kind: "choose" };

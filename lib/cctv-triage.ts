@@ -27,7 +27,7 @@
 //        yes -> the switch has no power: the person rings MRS; the network returns by itself when the power does;  no, or "could not find out" -> the C&IT network team.
 // The result is a verdict line and a short log, added to the incident's description (like the other self-checks), so the administrator sees at once where to send it. Nothing here moves the incident by itself: the administrator refers it to Telecom with the usual button.
 
-import { INITIAL_SERVICE_STATUS, SERVICES, serviceLabel, tallyServices, type ServiceStatuses } from "./connectivity-services";
+import { INITIAL_SERVICE_STATUS, SERVICES, notApplicableParts, serviceLabel, tallyServices, type ServiceStatuses } from "./connectivity-services";
 import { PC_NOT_STARTING_HEADLINE, PC_START_TEAM, pcNotStartingAdvice, pcNotStartingResult, pcStartLine, type PcStartAnswer } from "./pc-start";
 import { modemLine, paxText, switchPowerCutAdvice, switchPowerCutResult, switchPowerLine, type ModemAnswer, type PowerAnswer } from "./connectivity-power";
 
@@ -174,7 +174,7 @@ export function cctvTriage(a: CctvAnswers, ctx: CctvContext = {}): CctvTriage {
   const parts: string[] = [];
   if (t.failing.length) parts.push(`Does Not Open: ${names(t.failing)}`);
   if (t.open.length) parts.push(`Opens: ${names(t.open)}`);
-  if (t.notApplicable.length) parts.push(`Not Installed / Proxy N/A: ${names(t.notApplicable)}`);
+  parts.push(...notApplicableParts(t.notApplicable));
   base.push(`PC Services Checked (the PC that shows the cameras): ${parts.join(" | ")}`);
 
   const failing = t.failing.length > 0;

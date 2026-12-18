@@ -98,6 +98,20 @@ export function useIncidentPage(id: string | undefined) {
     }
   };
 
+  // The team takes back its filed report, once: the old report is withdrawn at once and the form opens for the new one (lib/field-report.ts canCorrectReport).
+  const correctReport = async () => {
+    if (!incident || !id) return;
+    setIsLoading(true);
+    try {
+      const saved = await patch(id, { correctReport: true }, "Failed to take back the report");
+      mutate(saved, false);
+    } catch (err) {
+      failed("Report not taken back", err, "The report could not be taken back");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   // The admin's troubleshooting by phone, and the referral to a vendor (lib/troubleshooting.ts): each is its own entry of the trail.
   const recordTroubleshooting = async (troubleshooting: AdminRecord) => {
     if (!incident || !id) return;
@@ -156,5 +170,5 @@ export function useIncidentPage(id: string | undefined) {
 
   const afterPasswordReset = () => { mutate(); showNotification({ title: "Success", message: "Password has been reset successfully." }, "success"); };
 
-  return { user, incident, error, isLoading, resolvingNow, trailRef, update, resolve, fileReport, recordTroubleshooting, referToVendor, referToSpAdmin, editComment, afterPasswordReset };
+  return { user, incident, error, isLoading, resolvingNow, trailRef, update, resolve, fileReport, correctReport, recordTroubleshooting, referToVendor, referToSpAdmin, editComment, afterPasswordReset };
 }

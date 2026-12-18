@@ -15,7 +15,12 @@ export function OnBehalfTag({ incident, className }: { incident: OnBehalfTarget;
   const view = onBehalfView(session?.user, incident);
   if (!view) return null;
   const mine = view.kind === "for-you";
-  const text = view.kind === "for-you" ? `Raised for you by ${view.by.name}` : view.kind === "by-you" ? `On behalf of ${affectedLabel(view.forWhom)}` : `${view.by.name} for ${affectedLabel(view.forWhom)}`;
+  const text =
+    view.kind === "for-you" ? `Raised for you by ${view.by.name}`
+    : view.kind === "by-you" ? `On behalf of ${affectedLabel(view.forWhom)}`
+    : view.kind === "caller-by-you" ? `Caller: ${view.caller}`
+    : view.kind === "caller" ? `${view.by.name} for ${view.caller}`
+    : `${view.by.name} for ${affectedLabel(view.forWhom)}`;
   return (
     <span title={text} className={cn("inline-flex max-w-full items-center gap-1 rounded-full border px-2 py-0.5 text-[0.7rem] font-bold leading-tight", mine ? "border-amber-500/50 bg-amber-500/20 text-amber-900 dark:text-amber-200" : "border-primary-500/30 bg-primary-500/10 text-primary-800 dark:text-primary-300", className)}>
       <UsersRound className="size-3 shrink-0" aria-hidden />

@@ -22,6 +22,8 @@ import StatusChart, { type StatusDatum } from "./StatusChart";
 import PriorityChart, { type PriorityDatum } from "./PriorityChart";
 import RecentIncidentsCard from "./RecentIncidentsCard";
 import TeamAvailabilityCard from "./TeamAvailabilityCard";
+import { statCardShape, type StatCardShape } from "@/lib/stat-card-shape";
+import { GOLDEN_RATIO } from "@/lib/constants";
 
 
 export interface StatCardConfig {
@@ -204,6 +206,7 @@ function StatCard({
   totalCount,
   onClick,
   fit,
+  shape,
 }: {
   title: string;
   value: number;
@@ -211,6 +214,8 @@ function StatCard({
   totalCount: number;
   onClick: () => void;
   fit?: boolean;
+  /** I make the cards square from 5 up and wide below (lib/stat-card-shape.ts); a one-screen page (fit) shapes its own */
+  shape: StatCardShape;
 }) {
   const theme = cardThemes[color] || cardThemes.primary;
   const Icon = getCardIcon(title);
@@ -221,10 +226,16 @@ function StatCard({
     <button
       type="button"
       onClick={onClick}
+      style={{ "--golden-ratio": GOLDEN_RATIO } as React.CSSProperties}
       className={cn(
         "press group @container relative block cursor-pointer overflow-hidden rounded-[1.5rem] border text-left backdrop-blur-xl transition-all duration-200 hover:-translate-y-1",
         "shadow-[0_1px_0_rgb(255_255_255/0.85)_inset,0_1.1rem_2.5rem_-1rem_rgb(3_105_161/0.22)]",
-        fit ? "fit-stat-card" : "aspect-square w-full self-start [--card-u:1cqw]",
+        fit
+          ? "fit-stat-card"
+          : shape === "square"
+            ? "aspect-square w-full self-start [--card-u:1cqw]"
+            : // wide: I give it the golden ratio (GOLDEN_RATIO in lib/constants.ts, handed to the card as --golden-ratio below) from a small screen up. I size the content by the card's height, which is its width divided by that ratio. On a phone the two-column grid keeps squares.
+              "w-full self-start max-sm:aspect-square max-sm:[--card-u:1cqw] sm:aspect-(--golden-ratio) sm:[--card-u:calc(1cqw/var(--golden-ratio))]",
         DARK_CARD,
         DARK_CARD_HOVER,
         theme.surface,
@@ -524,6 +535,7 @@ export default function GenericDashboard({
               totalCount={effectiveTotal}
               onClick={() => router.push(constructCardUrl(card.filterStatus))}
               fit={fit}
+              shape={statCardShape(statCards.length)}
             />
           ))}
         </div>

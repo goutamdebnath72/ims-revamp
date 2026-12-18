@@ -24,7 +24,7 @@ test("a referral names the team, sets the pending status and puts the tasks befo
 
 test("resolution steps set the status; re-open also clears the rating; an unknown action sends nothing", () => {
   assert.equal(resolutionPayload({ action: "resolve", comment: "c", rating: 4 })?.status, "Resolved");
-  assert.equal(resolutionPayload({ action: "close", comment: "c", closingReason: "Out of Scope" })?.status, "Closed");
+  assert.equal(resolutionPayload({ action: "close", comment: "c", closingReason: "Beyond the Scope of C&IT" })?.status, "Closed");
   assert.equal(resolutionPayload({ action: "accept_close", comment: "c", rating: 5 }), null, "nobody accepts-and-closes any more");
   const r = resolutionPayload({ action: "re_open", comment: "c", rating: 3 })!;
   assert.deepEqual([r.status, r.rating], ["Processed", null]);

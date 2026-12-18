@@ -21,7 +21,7 @@ test("a connectivity log is split into steps, parts and the result, below the pe
     "",
     "=== Guided Connectivity Self-Check (Sequential Log) ===",
     "1. PC Start (that PC): Windows starts properly and the desktop appears.",
-    "2. PC Services Checked: Does Not Open: www.dsp.com, SAP | Opens: iLink | Not Installed / Proxy N/A: Internet",
+    "2. PC Services Checked: Does Not Open: www.dsp.com, SAP | Opens: iLink | Proxy Not Set: Internet",
     "3. Modem: The PC's connection does not go through a modem.",
     "RESULT: Physical link issue — forward to Network Team.",
   ].join("\n");
@@ -77,4 +77,10 @@ test("the summary line says how many steps and the conclusion", () => {
   const p = parseDescription("a\n\n=== CCTV Self-Check (Sequential Log) ===\n1. A: b\n2. C: d\nRESULT: Telecom.");
   assert.equal(journeySummary(p), "2 self-check steps done before raising. Telecom.");
   assert.equal(journeySummary(parseDescription("a")), "The person raised it directly, without a self-check.");
+});
+
+test("an old 'Not Installed / Proxy N/A' piece is read back as the two true parts", () => {
+  const d = "=== Guided Connectivity Self-Check (Sequential Log) ===\n1. PC Start (that PC): ok\n2. PC Services Checked: Does Not Open: www.dsp.com (Intranet), Internet (Google / sail.in) | Not Installed / Proxy N/A: SAP, iLink";
+  const step = parseDescription(d).checks[0].steps[1];
+  assert.deepEqual(step.parts, ["Does Not Open: www.dsp.com (Intranet), Internet (Google / sail.in)", "Not Installed: SAP, iLink"]);
 });

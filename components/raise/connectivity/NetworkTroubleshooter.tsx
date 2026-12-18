@@ -19,9 +19,10 @@ import { OutcomeGroup, ResolvedExitCard } from "@/components/raise/outcome";
 import { LanPortVisual } from "@/components/raise/connectivity/LanPortVisual";
 import { WindowsProxyGuideModal } from "@/components/raise/connectivity/WindowsProxyGuideModal";
 import { PROXY_TRIGGER_CLASS, ServiceChecks } from "@/components/raise/connectivity/ServiceChecks";
-import { INITIAL_SERVICE_STATUS, SERVICES, type ServiceId, type ServiceStatus } from "@/lib/connectivity-services";
+import { INITIAL_SERVICE_STATUS, SERVICES, notApplicableParts, type ServiceId, type ServiceStatus } from "@/lib/connectivity-services";
 import { SapIlinkClientChecks } from "@/components/raise/connectivity/SapIlinkClientChecks";
 import { PcStartQuestion, PcStartResult } from "@/components/raise/connectivity/PcStartQuestion";
+import { isPhoneCall, noWayOut } from "@/lib/phone-call";
 import { pcNotStartingResult, pcStartLine, type PcStartAnswer } from "@/lib/pc-start";
 import { ModemQuestion, MrsPaxChips, SwitchPowerQuestion } from "@/components/raise/connectivity/PowerQuestions";
 import { useEtlPax, useMrsPax } from "@/components/raise/connectivity/useMrsPax";
@@ -61,6 +62,10 @@ export interface NetworkTroubleshooterProps {
     snapshot: ConnectivityDraftSnapshot,
     lastAnchor: string
   ) => void;
+  /** An admin raising for somebody else, on their phone call: who the caller is ("MILAN MANDAL (CISF)", or the employee's name; "" until known). `undefined` = not raised for another person. I use it to word the questions for the admin to ask. */
+  onBehalfOf?: string;
+  /** The person raising is an admin or sup-admin: I do not offer "Request Visit Directly" (lib/phone-call.ts). */
+  isAdmin?: boolean;
 }
 
 export function NetworkTroubleshooter({
@@ -72,7 +77,11 @@ export function NetworkTroubleshooter({
   initialDraft,
   draftVersion = 0,
   onDraftChange,
+  onBehalfOf,
+  isAdmin = false,
 }: NetworkTroubleshooterProps) {
+  const forCaller = isPhoneCall(onBehalfOf);
+  const bound = noWayOut(isAdmin);
   const [mode, setMode] = React.useState<"guided" | "skip_visit">("guided");
   const [skipConfirmed, setSkipConfirmed] = React.useState(false);
   const [skipNote, setSkipNote] = React.useState("");
@@ -117,6 +126,12 @@ export function NetworkTroubleshooter({
   const [lanLightsOutcome, setLanLightsOutcome] = React.useState<
     "" | "off" | "blinking_ok"
   >("");
+  // My one way to answer "what do the two lights show?": the picture's two buttons and the two answer boxes below it both call this, so they always agree.
+  const chooseLanLights = (next: "off" | "blinking_ok") => {
+    setLanLightsOutcome(next);
+    if (next === "off") setTenMinWaitOutcome("");
+    setSwitchPower("");
+  };
   const [tenMinWaitOutcome, setTenMinWaitOutcome] = React.useState<
     "" | "resolved" | "still_down"
   >("");
@@ -383,14 +398,14 @@ export function NetworkTroubleshooter({
       partialSubChecksReady
     ) {
       const openLabels = openServices.map((s) => s.label);
-      const naLabels = notApplicableServices.map((s) => s.label);
+      const naParts = notApplicableParts(notApplicableServices.map((s) => s.id));
       const sequentialSteps: string[] = [
         "=== Guided Connectivity Self-Check (Sequential Log) ===",
       ];
       let stepNum = 1;
       sequentialSteps.push(`${stepNum++}. ${pcStartLine("that PC", "ok")}`);
       sequentialSteps.push(
-        `${stepNum++}. PC Services Checked: Does Not Open: ${failingLabels.join(", ")}${openLabels.length > 0 ? ` | Opens: ${openLabels.join(", ")}` : ""}${naLabels.length > 0 ? ` | Not Installed / Proxy N/A: ${naLabels.join(", ")}` : ""}`
+        `${stepNum++}. PC Services Checked: Does Not Open: ${failingLabels.join(", ")}${openLabels.length > 0 ? ` | Opens: ${openLabels.join(", ")}` : ""}${naParts.map((part) => ` | ${part}`).join("")}`
       );
       if (restartedBeforePartial) {
         sequentialSteps.push(
@@ -460,10 +475,10 @@ export function NetworkTroubleshooter({
         summaryLines: sequentialSteps,
       };
     } else if (outageScope === "total" && afterRestartOutcome === "still_down" && modemDone) {
-      const naLabels = notApplicableServices.map((s) => s.label);
+      const naParts = notApplicableParts(notApplicableServices.map((s) => s.id));
       const steps: string[] = [
         pcStartLine("that PC", "ok"),
-        `PC Services Checked: Does Not Open: ${failingLabels.join(", ")}${naLabels.length > 0 ? ` | Not Installed / Proxy N/A: ${naLabels.join(", ")}` : ""}`,
+        `PC Services Checked: Does Not Open: ${failingLabels.join(", ")}${naParts.map((part) => ` | ${part}`).join("")}`,
         "PC Restart & 30s Wait: Performed — no service restored after reboot.",
         modemLine(modemOutcome as Exclude<ModemAnswer, "">, "network"),
       ];
@@ -586,6 +601,11 @@ export function NetworkTroubleshooter({
     setPcStart(restoredSnapshot.pcStart ?? "");
   }, [initialDraft, draftVersion]);
 
+  // An admin raising for a caller has no way out of the check, so I put a saved "Request Visit Directly" back to the check.
+  React.useEffect(() => {
+    if (bound && mode === "skip_visit") setMode("guided");
+  }, [bound, mode]);
+
   const activeAnchor = React.useMemo(() => {
     if (pcStart !== "ok") return "raise-anchor-pc-start";
     if (outageScope === "total") {
@@ -679,7 +699,7 @@ export function NetworkTroubleshooter({
       tenMinWaitOutcome === "resolved");
 
   return (
-    <div className="space-y-4 rounded-2xl border border-sky-500/25 bg-sky-500/[0.06] p-4 dark:border-sky-400/25 dark:bg-sky-950/35">
+    <div className="space-y-4 rounded-2xl border border-sky-500/25 bg-sky-500/6 p-4 dark:border-sky-400/25 dark:bg-sky-950/35">
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-sky-500/15 pb-3.5 dark:border-sky-400/15">
         <div className="max-w-xl">
           <div className="flex items-center gap-2">
@@ -687,20 +707,27 @@ export function NetworkTroubleshooter({
             <p className="text-[0.875rem] font-bold text-ink">
               Guided Network &amp; Application Check
             </p>
-            <Badge tone="info">Co-operation Solicited</Badge>
+            <Badge tone="info">{forCaller ? "Raising for a caller" : "Co-operation Solicited"}</Badge>
           </div>
-          <p className="mt-1 text-[0.75rem] leading-relaxed text-ink-soft">
-            Your kind co-operation is solicited. Over{" "}
-            <strong>50% of connectivity issues</strong> get resolved within
-            minutes through these quick checks—saving you from waiting for a
-            site visit.
-          </p>
+          {forCaller ? (
+            <p className="mt-1 text-[0.75rem] leading-relaxed text-ink-soft">
+              You are raising this for{onBehalfOf ? <> <strong>{onBehalfOf}</strong></> : " the caller"}, who is on the line. Ask the caller to do each check below on the PC that has the problem, and answer for them. The checks tell us the right type of incident, and they are written into it.
+            </p>
+          ) : (
+            <p className="mt-1 text-[0.75rem] leading-relaxed text-ink-soft">
+              Your kind co-operation is solicited. Over{" "}
+              <strong>50% of connectivity issues</strong> get resolved within
+              minutes through these quick checks—saving you from waiting for a
+              site visit.
+            </p>
+          )}
         </div>
 
+        {!bound && (
         <div
           role="group"
           aria-label="Troubleshooting preference"
-          className="inline-grid grid-cols-2 rounded-full border border-sky-500/20 bg-white/75 p-1 dark:border-sky-400/20 dark:bg-white/[0.04]"
+          className={cn("inline-grid rounded-full border border-sky-500/20 bg-white/75 p-1 dark:border-sky-400/20 dark:bg-white/4", "grid-cols-2")}
         >
           <button
             type="button"
@@ -708,7 +735,7 @@ export function NetworkTroubleshooter({
             className={cn(
               "inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-[0.75rem] font-bold transition",
               mode === "guided"
-                ? "bg-gradient-to-r from-primary-500 to-primary-700 text-white shadow-sm"
+                ? "bg-linear-to-r from-primary-500 to-primary-700 text-white shadow-sm"
                 : "text-ink-soft hover:text-ink"
             )}
           >
@@ -721,7 +748,7 @@ export function NetworkTroubleshooter({
             className={cn(
               "inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-[0.75rem] font-bold transition",
               mode === "skip_visit"
-                ? "bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-sm"
+                ? "bg-linear-to-r from-amber-500 to-orange-600 text-white shadow-sm"
                 : "text-ink-soft hover:text-ink"
             )}
           >
@@ -729,10 +756,11 @@ export function NetworkTroubleshooter({
             Request Visit Directly
           </button>
         </div>
+        )}
       </div>
 
       {mode === "skip_visit" ? (
-        <div className="space-y-3 rounded-xl border border-amber-500/30 bg-amber-500/[0.07] p-4 dark:border-amber-400/25 dark:bg-amber-950/30">
+        <div className="space-y-3 rounded-xl border border-amber-500/30 bg-amber-500/7 p-4 dark:border-amber-400/25 dark:bg-amber-950/30">
           <div className="flex items-start gap-2.5 text-[0.8125rem] leading-relaxed text-ink">
             <Info className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-300" />
             <div>
@@ -758,7 +786,7 @@ export function NetworkTroubleshooter({
               "flex cursor-pointer items-start gap-3 rounded-xl border px-3.5 py-2.5 transition",
               skipConfirmed
                 ? "border-emerald-500/45 bg-emerald-500/10 text-ink dark:border-emerald-400/45"
-                : "border-line bg-white/75 text-ink/90 hover:border-amber-500/45 dark:bg-white/[0.04]"
+                : "border-line bg-white/75 text-ink/90 hover:border-amber-500/45 dark:bg-white/4"
             )}
           >
             <input
@@ -779,7 +807,7 @@ export function NetworkTroubleshooter({
           <PcStartQuestion
             id="raise-anchor-pc-start"
             number={1}
-            lead="Go to the Windows PC that has the problem (it may be a different PC from the one you are using for this form)."
+            lead={forCaller ? "Ask the caller to go to the Windows PC that has the problem and to answer from that PC." : "Go to the Windows PC that has the problem (it may be a different PC from the one you are using for this form)."}
             value={pcStart}
             onChange={(next) => setPcStart((cur) => (cur === next ? "" : next))}
           />
@@ -811,7 +839,7 @@ export function NetworkTroubleshooter({
 
           {/* Partial Branch: Application-Level Checks */}
           {outageScope === "partial" && !isResolvedByUser && (
-            <div className="space-y-3 rounded-xl border border-violet-500/30 bg-violet-500/[0.07] p-4 dark:border-violet-400/30 dark:bg-violet-950/30">
+            <div className="space-y-3 rounded-xl border border-violet-500/30 bg-violet-500/7 p-4 dark:border-violet-400/30 dark:bg-violet-950/30">
               <div className="flex items-start gap-2.5">
                 <Wrench className="mt-0.5 size-4.5 shrink-0 text-violet-600 dark:text-violet-300" />
                 <div className="text-[0.8125rem] leading-relaxed text-ink">
@@ -974,7 +1002,7 @@ export function NetworkTroubleshooter({
                         "press cursor-pointer rounded-xl border px-3 py-2 text-left text-[0.75rem] font-bold transition",
                         partialOutcome === "resolved"
                           ? "border-emerald-500/55 bg-emerald-500/15 text-ink"
-                          : "border-line bg-white/80 text-ink-soft hover:text-ink dark:bg-white/[0.04]"
+                          : "border-line bg-white/80 text-ink-soft hover:text-ink dark:bg-white/4"
                       )}
                     >
                       Yes — Issue Fixed!
@@ -987,7 +1015,7 @@ export function NetworkTroubleshooter({
                         "press cursor-pointer rounded-xl border px-3 py-2 text-left text-[0.75rem] font-bold transition disabled:cursor-not-allowed disabled:opacity-45",
                         partialOutcome === "proceed"
                           ? "border-primary-500/55 bg-primary-500/15 text-ink ring-1 ring-primary-500/25"
-                          : "border-line bg-white/80 text-ink-soft hover:text-ink dark:bg-white/[0.04]"
+                          : "border-line bg-white/80 text-ink-soft hover:text-ink dark:bg-white/4"
                       )}
                     >
                       No, still failing — Proceed to raise incident
@@ -1034,7 +1062,7 @@ export function NetworkTroubleshooter({
             <div className="space-y-4">
               <div
                 id="raise-anchor-total-outage-restart"
-                className="space-y-3 rounded-xl border border-amber-500/30 bg-amber-500/[0.06] p-4 dark:border-amber-400/25 dark:bg-amber-950/25"
+                className="space-y-3 rounded-xl border border-amber-500/30 bg-amber-500/6 p-4 dark:border-amber-400/25 dark:bg-amber-950/25"
               >
                 <div className="flex items-start gap-2.5">
                   <RefreshCw className="mt-0.5 size-4.5 shrink-0 text-amber-600 dark:text-amber-300" />
@@ -1072,7 +1100,7 @@ export function NetworkTroubleshooter({
                       "press cursor-pointer rounded-xl border px-3 py-2 text-left text-[0.75rem] font-bold transition",
                       afterRestartOutcome === "resolved"
                         ? "border-emerald-500/55 bg-emerald-500/15 text-ink"
-                        : "border-line bg-white/80 text-ink-soft hover:text-ink dark:bg-white/[0.04]"
+                        : "border-line bg-white/80 text-ink-soft hover:text-ink dark:bg-white/4"
                     )}
                   >
                     Fixed — All Open Now
@@ -1088,7 +1116,7 @@ export function NetworkTroubleshooter({
                       setModemOutcome("");
                       setSwitchPower("");
                     }}
-                    className="press cursor-pointer rounded-xl border border-line bg-white/80 px-3 py-2 text-left text-[0.75rem] font-bold text-ink-soft transition hover:text-ink dark:bg-white/[0.04]"
+                    className="press cursor-pointer rounded-xl border border-line bg-white/80 px-3 py-2 text-left text-[0.75rem] font-bold text-ink-soft transition hover:text-ink dark:bg-white/4"
                   >
                     Some Open — Only 1 App Fails
                   </button>
@@ -1104,7 +1132,7 @@ export function NetworkTroubleshooter({
                       "press cursor-pointer rounded-xl border px-3 py-2 text-left text-[0.75rem] font-bold transition",
                       afterRestartOutcome === "still_down"
                         ? "border-rose-500/55 bg-rose-500/12 text-ink ring-1 ring-rose-500/25"
-                        : "border-line bg-white/80 text-ink-soft hover:text-ink dark:bg-white/[0.04]"
+                        : "border-line bg-white/80 text-ink-soft hover:text-ink dark:bg-white/4"
                     )}
                   >
                     Still Down — Nothing Opens
@@ -1113,7 +1141,7 @@ export function NetworkTroubleshooter({
               </div>
 
               {afterRestartOutcome === "still_down" && (
-                <div className="rounded-xl border border-amber-500/30 bg-amber-500/[0.06] p-4 dark:border-amber-400/25 dark:bg-amber-950/25">
+                <div className="rounded-xl border border-amber-500/30 bg-amber-500/6 p-4 dark:border-amber-400/25 dark:bg-amber-950/25">
                   <ModemQuestion
                     id="raise-anchor-modem-check"
                     number={4}
@@ -1131,9 +1159,13 @@ export function NetworkTroubleshooter({
 
               {afterRestartOutcome === "still_down" && modemDone && (
                 <div id="raise-anchor-lan-lights" className="space-y-3">
-                  <LanPortVisual />
+                  <LanPortVisual
+                    isAdmin={isAdmin}
+                    outcome={lanLightsOutcome}
+                    onOutcome={chooseLanLights}
+                  />
 
-                  <div className="rounded-xl border border-sky-500/25 bg-white/75 p-4 dark:border-sky-400/25 dark:bg-white/[0.03]">
+                  <div className="rounded-xl border border-sky-500/25 bg-white/75 p-4 dark:border-sky-400/25 dark:bg-white/3">
                     <p className="text-[0.8125rem] font-bold text-ink">
                       5. Check the Two Small Round Lights on the LAN Port of That PC
                     </p>
@@ -1147,16 +1179,12 @@ export function NetworkTroubleshooter({
                     <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
                       <button
                         type="button"
-                        onClick={() => {
-                          setLanLightsOutcome("off");
-                          setTenMinWaitOutcome("");
-                          setSwitchPower("");
-                        }}
+                        onClick={() => chooseLanLights("off")}
                         className={cn(
                           "press cursor-pointer rounded-xl border px-3.5 py-2.5 text-left transition",
                           lanLightsOutcome === "off"
                             ? "border-rose-500/55 bg-rose-500/12 text-ink ring-1 ring-rose-500/25"
-                            : "border-line bg-white/80 text-ink-soft hover:text-ink dark:bg-white/[0.04]"
+                            : "border-line bg-white/80 text-ink-soft hover:text-ink dark:bg-white/4"
                         )}
                       >
                         <span className="block text-[0.8125rem] font-bold text-ink">
@@ -1170,15 +1198,12 @@ export function NetworkTroubleshooter({
 
                       <button
                         type="button"
-                        onClick={() => {
-                          setLanLightsOutcome("blinking_ok");
-                          setSwitchPower("");
-                        }}
+                        onClick={() => chooseLanLights("blinking_ok")}
                         className={cn(
                           "press cursor-pointer rounded-xl border px-3.5 py-2.5 text-left transition",
                           lanLightsOutcome === "blinking_ok"
                             ? "border-emerald-500/55 bg-emerald-500/12 text-ink ring-1 ring-emerald-500/25"
-                            : "border-line bg-white/80 text-ink-soft hover:text-ink dark:bg-white/[0.04]"
+                            : "border-line bg-white/80 text-ink-soft hover:text-ink dark:bg-white/4"
                         )}
                       >
                         <span className="block text-[0.8125rem] font-bold text-ink">
@@ -1191,7 +1216,7 @@ export function NetworkTroubleshooter({
                     </div>
 
                     {lanLightsOutcome === "off" && (
-                      <div className="mt-3 rounded-xl border border-amber-500/30 bg-amber-500/[0.06] p-3.5 dark:border-amber-400/25 dark:bg-amber-950/25">
+                      <div className="mt-3 rounded-xl border border-amber-500/30 bg-amber-500/6 p-3.5 dark:border-amber-400/25 dark:bg-amber-950/25">
                         <SwitchPowerQuestion
                           id="raise-anchor-switch-power"
                           number={6}
@@ -1256,7 +1281,7 @@ export function NetworkTroubleshooter({
                 lanLightsOutcome === "blinking_ok" && (
                   <div
                     id="raise-anchor-10min-wait"
-                    className="space-y-3 rounded-xl border border-amber-500/35 bg-amber-500/[0.08] p-4 dark:border-amber-400/30 dark:bg-amber-950/30"
+                    className="space-y-3 rounded-xl border border-amber-500/35 bg-amber-500/8 p-4 dark:border-amber-400/30 dark:bg-amber-950/30"
                   >
                     <div className="flex items-start gap-2.5">
                       <Clock className="mt-0.5 size-4.5 shrink-0 text-amber-600 dark:text-amber-300" />
@@ -1274,7 +1299,7 @@ export function NetworkTroubleshooter({
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2 rounded-xl border border-sky-500/25 bg-white/75 px-3 py-2 text-[0.75rem] text-ink dark:border-sky-400/20 dark:bg-white/[0.04]">
+                    <div className="flex items-center gap-2 rounded-xl border border-sky-500/25 bg-white/75 px-3 py-2 text-[0.75rem] text-ink dark:border-sky-400/20 dark:bg-white/4">
                       <PhoneCall className="size-4 shrink-0 text-sky-600 dark:text-sky-300" />
                       <span>
                         If connectivity does not return after waiting 10 minutes
@@ -1294,7 +1319,7 @@ export function NetworkTroubleshooter({
                           "press cursor-pointer rounded-xl border px-3 py-2.5 text-left text-[0.75rem] font-bold transition",
                           tenMinWaitOutcome === "resolved"
                             ? "border-emerald-500/55 bg-emerald-500/15 text-ink"
-                            : "border-line bg-white/80 text-ink-soft hover:text-ink dark:bg-white/[0.04]"
+                            : "border-line bg-white/80 text-ink-soft hover:text-ink dark:bg-white/4"
                         )}
                       >
                         Restored after 10 min wait &amp; restart!
@@ -1306,7 +1331,7 @@ export function NetworkTroubleshooter({
                           "press cursor-pointer rounded-xl border px-3 py-2.5 text-left text-[0.75rem] font-bold transition",
                           tenMinWaitOutcome === "still_down"
                             ? "border-primary-500/55 bg-primary-500/15 text-ink ring-1 ring-primary-500/25"
-                            : "border-line bg-white/80 text-ink-soft hover:text-ink dark:bg-white/[0.04]"
+                            : "border-line bg-white/80 text-ink-soft hover:text-ink dark:bg-white/4"
                         )}
                       >
                         Still down after 10 min — Forward to Network Team
@@ -1372,12 +1397,13 @@ export function NetworkTroubleshooter({
               (lanLightsOutcome === "blinking_ok" &&
                 tenMinWaitOutcome === "still_down")))
         ) && (
-          <div className="flex items-center gap-2 rounded-xl border border-sky-500/20 bg-white/60 px-3 py-2 text-[0.75rem] text-ink-soft dark:border-sky-400/15 dark:bg-white/[0.03]">
+          <div className="flex items-center gap-2 rounded-xl border border-sky-500/20 bg-white/60 px-3 py-2 text-[0.75rem] text-ink-soft dark:border-sky-400/15 dark:bg-white/3">
             <ShieldAlert className="size-4 shrink-0 text-sky-600 dark:text-sky-300" />
             <span>
-              Complete the quick check above to unlock Step 2 — or choose{" "}
+              Complete the quick check above to unlock Step 2
+              {bound ? (forCaller ? " (it is done with the caller on the phone)." : ".") : <> — or choose{" "}
               <strong>Request Visit Directly</strong> above if you cannot run
-              checks now.
+              checks now.</>}
             </span>
           </div>
         )}

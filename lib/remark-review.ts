@@ -1,12 +1,12 @@
 // lib/remark-review.ts
 //
-// THE AI SECOND OPINION ON A REMARK (the owner, 2026-12-12): after the plain rules of lib/field-report.ts and lib/troubleshooting.ts (length, filler words) a remark can still be vague ("network issue", "hardware problem, replaced it"). A small model (Claude Haiku) is asked ONE question: is this remark specific enough to be useful to the next reader? It answers clear / not clear with a short reason and a hint of what to add.
+// THE AI SECOND OPINION ON A REMARK (my rule, 2026-12-12): after the plain rules of lib/field-report.ts and lib/troubleshooting.ts (length, filler words) a remark can still be vague ("network issue", "hardware problem, replaced it"). A small, fast AI model is asked ONE question: is this remark specific enough to be useful to the next reader? It answers clear / not clear with a short reason and a hint of what to add.
 // The kinds: the cause of an issue, the solution provided, why a solution could not be provided, and what the admin found while troubleshooting by phone.
 // Safety rules:
 //   - It is only a SECOND opinion: when the key is not set, the model is unreachable, too slow or answers something unreadable, the answer is null and the plain rules alone decide. Work is never blocked by an outage.
 //   - Only the remark's words, its kind and the incident TYPE (never a name, number or any detail of a person) leave this server. The remark is sent as data inside <remark> tags and the model is told to ignore any instruction inside it.
 //   - The verdicts are kept in memory for 30 minutes per text, so the live check while typing and the check at saving cost one call.
-// Env: ANTHROPIC_API_KEY (not set: the review is off), REMARK_REVIEW_MODEL (default claude-haiku-5-5). The route for the screens is app/api/remark-check/route.ts; the server applies it again when saving (app/api/incidents/[id]/route.ts).
+// Env: the AI key (its name is in the code below; not set: the review is off), REMARK_REVIEW_MODEL (the default model is named in the code below). The route for the screens is app/api/remark-check/route.ts; the server applies it again when saving (app/api/incidents/[id]/route.ts).
 
 export type RemarkKind = "cause" | "solution" | "not_solved_reason" | "admin_found";
 export const REMARK_KINDS: readonly RemarkKind[] = ["cause", "solution", "not_solved_reason", "admin_found"];

@@ -97,7 +97,7 @@ export const AuditThread = React.forwardRef<AuditThreadHandle, { incident: Incid
                   <div className="pb-4">
                     <article className={cn("tile rounded-2xl p-4", final && "border-emerald-500/40!")}>
                       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-                        <h3 className={cn("text-base font-bold", final ? "text-emerald-700 dark:text-emerald-300" : "text-ink")}>{closing ? `(${actionLabel(e.action)} by ${nameWithDesignation(e.author, e.authorDesignation)})` : actionLabel(e.action)}</h3>
+                        <h3 className={cn("text-base font-bold", final ? "text-emerald-700 dark:text-emerald-300" : "text-ink")}>{closing ? `(${actionLabel(e.action, e.comment)} by ${nameWithDesignation(e.author, e.authorDesignation)})` : actionLabel(e.action, e.comment)}</h3>
                         <time dateTime={String(e.isEdited && e.editedAt ? e.editedAt : e.timestamp)} className="text-xs font-medium text-ink-soft">{e.isEdited && e.editedAt ? `(edited) ${stamp(e.editedAt)}` : stamp(e.timestamp)}</time>
                       </div>
                       <p className="mb-1.5 text-xs font-semibold text-ink-soft"><PersonName name={e.author} designation={e.authorDesignation} /></p>

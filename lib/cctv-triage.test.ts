@@ -116,7 +116,7 @@ test("PC: everything opens and the viewer connects but the pictures are black ->
 test("PC: software that is not installed does not count against the PC", () => {
   const t = cctvTriage(answers({ scope: "all", power: "on", link: "pc", viewer: "no_picture", services: { dsp_com: "open", sap: "not_applicable", ilink: "not_applicable", internet: "not_applicable" } }));
   assert.equal(t.verdict, "not_network");
-  assert.ok(t.summaryLines.some((l) => l.includes("Not Installed / Proxy N/A: SAP, iLink, Internet")));
+  assert.ok(t.summaryLines.some((l) => l.includes("Not Installed: SAP, iLink | Proxy Not Set: Internet (Google / sail.in)")));
 });
 
 const failing = { dsp_com: "not_open" } as const;

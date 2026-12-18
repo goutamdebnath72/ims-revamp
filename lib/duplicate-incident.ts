@@ -16,6 +16,8 @@ export interface Submission {
   priority?: string | null;
   /** the employee it is about, when raised on somebody's behalf */
   affectedTicketNo?: string | null;
+  /** the caller who is not a DSP employee ("NAME (ORGANISATION)"), when there is one: I treat two different callers with the same words as two incidents */
+  jobFrom?: string | null;
 }
 
 /** Spaces and capitals do not make a different incident. */
@@ -23,7 +25,7 @@ const norm = (v: string | null | undefined): string => String(v ?? "").replace(/
 
 /** One line that is equal for two submissions exactly when they count as the same one. */
 export function submissionKey(s: Submission): string {
-  return [s.incidentType, s.jobTitle, s.description, s.location, s.contactNo, s.priority, s.affectedTicketNo].map(norm).join("␟");
+  return [s.incidentType, s.jobTitle, s.description, s.location, s.contactNo, s.priority, s.affectedTicketNo, s.jobFrom].map(norm).join("␟");
 }
 
 export const isSameSubmission = (a: Submission, b: Submission): boolean => submissionKey(a) === submissionKey(b);

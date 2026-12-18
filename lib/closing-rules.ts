@@ -4,7 +4,7 @@
 //   * RESOLVED and CLOSED are two different endings, neither comes after the other. Resolved = the work was done: the person who raised the incident said so (with stars), or the admin resolved it after the person stayed silent for the waiting days (lib/solution-wait.ts). Closed = no solution was needed or possible: the person said they need no service any more, or the admin closed it with a reason.
 //   * Nobody "accepts and closes" a Resolved incident any more: Resolved is final.
 //   * The person who raised the incident closes it while it is being worked on, with one of USER_CLOSING_REASONS (it does NOT say the problem was solved).
-//   * An admin closes a Processed incident directly, with one of ADMIN_CLOSING_REASONS (Out of Scope, Duplicate, ...). He cannot close a New one, one that is with Telecom / ETL, or one that has ended. Telecom, ETL and the two vendors can never close.
+//   * An admin closes a Processed incident directly, with one of ADMIN_CLOSING_REASONS (Beyond the Scope of C&IT, Duplicate, ...). I do not let him close a New one, one that is with Telecom / ETL, or one that has ended. Telecom, ETL and the two vendors can never close.
 //   * The person who raised the incident may re-open an ENDED incident (Resolved or Closed, whoever ended it) for REOPEN_WINDOW_DAYS (15) days after it ended, with a reason. A re-opening starts a new round of work: the old report no longer counts (lib/field-report.ts). Nobody else changes an ended incident.
 //   * Only the person who raised the incident rates (the stars): an admin's "Resolve" carries no rating.
 // Used by lib/incident-access.ts (the server enforces it), lib/incident-update-rules.ts (the reasons), lib/incident-view-rules.ts and the incident page (what to show).
@@ -14,8 +14,8 @@ import { AUDIT_ACTIONS, INCIDENT_STATUS, RESOLUTION_ACTIONS } from "./constants"
 export const REOPEN_WINDOW_DAYS = 15;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** The reasons an admin may give when closing an unresolved (Processed) incident. */
-export const ADMIN_CLOSING_REASONS = ["Out of Scope", "User Unresponsive", "Referred to External Department", "Duplicate Incident", "Resolved by User"] as const;
+/** The reasons an admin may give when closing an unresolved (Processed) incident. "Beyond the Scope of C&IT" is the one used most: the fix lies with someone else (my choice, 2026-12-18); it was "Out of Scope", which did not say whose scope. I never show this list to the person who raised the incident. */
+export const ADMIN_CLOSING_REASONS = ["Beyond the Scope of C&IT", "User Unresponsive", "Referred to External Department", "Duplicate Incident", "Resolved by User"] as const;
 /** The reasons the requestor may give when closing an incident that is still being worked on. */
 export const USER_CLOSING_REASONS = ["Problem solved on its own", "I was able to fix the issue myself", "This is no longer a priority", "The issue is related to Hardware/OS", "Other"] as const;
 
@@ -83,8 +83,12 @@ export function allowedClosingReasons(who: "admin" | "requestor", status: string
 
 // ---------------------------------------------------------------- the words of the audit trail
 
-/** The heading an audit entry is shown under: the stored action, in words (the re-open entry is stored as "re_open"). */
-export function actionLabel(action: string): string {
+/**
+ * The heading an audit entry is shown under: the stored action, in words (the re-open entry is stored as "re_open").
+ * The referral is stored as "Referred to Vendor" (the vendor gate reads that exact name, so I never rename it); on the screen it reads "Referred to Network AMC" or "Referred to Biometric AMC", told apart by the entry's own first line (old entries say "vendor", new ones "Team").
+ */
+export function actionLabel(action: string, comment = ""): string {
+  if (action === AUDIT_ACTIONS.REFERRED_TO_VENDOR) return /biometric/i.test(comment.split("\n")[0]) ? "Referred to Biometric AMC" : "Referred to Network AMC";
   if (action === RESOLUTION_ACTIONS.RE_OPEN) return "Re-opened";
   if (action === RESOLUTION_ACTIONS.NOT_RESOLVED) return "Not resolved";
   if (action === AUDIT_ACTIONS.EDIT_COMMENT) return "Comment edited";

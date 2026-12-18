@@ -7,6 +7,7 @@
 // Same contract as the other self-checks: it tells the form when it is complete and what to add to the description (onStateChange), hands over its answers to be saved with the draft (onDraftChange) and takes them back (initialDraft + draftVersion).
 // "Leave the form" is the form's own reset (onResetForm): it also deletes the saved draft.
 
+import { noWayOut } from "@/lib/phone-call";
 import * as React from "react";
 import { BookOpenText, CircleCheck, ListChecks, CircleX, Download, FileDown, FolderX, HardDriveDownload, ListX, MonitorCog, MousePointerClick, Power, ShieldAlert, ShieldCheck, SkipForward, Undo2 } from "lucide-react";
 import { Alert, Badge, Button, KeyCap } from "@/components/ui";
@@ -59,6 +60,8 @@ export interface SapGuiInstallTroubleshooterProps {
   initialDraft?: SapGuiDraftSnapshot | null;
   draftVersion?: number;
   onDraftChange?: (snapshot: SapGuiDraftSnapshot, lastAnchor: string) => void;
+  /** The person raising is an admin or sup-admin: I do not offer "Skip & Raise Directly" (lib/phone-call.ts). */
+  isAdmin?: boolean;
 }
 
 /** The order of the stages, to know which cards are on the screen. */
@@ -142,8 +145,12 @@ function PrereqCheck({ app, value, onChange, children }: { app: SapPrereqAppId; 
   );
 }
 
-export function SapGuiInstallTroubleshooter({ onResetForm, onStateChange, initialDraft, draftVersion = 0, onDraftChange }: SapGuiInstallTroubleshooterProps) {
+export function SapGuiInstallTroubleshooter({ onResetForm, onStateChange, initialDraft, draftVersion = 0, onDraftChange, isAdmin = false }: SapGuiInstallTroubleshooterProps) {
   const [a, setA] = React.useState<SapGuiAnswers>(INITIAL_SAP_GUI_ANSWERS);
+  const bound = noWayOut(isAdmin);
+  React.useEffect(() => {
+    if (bound && a.skipped) setA((cur) => ({ ...cur, skipped: false }));
+  }, [bound, a.skipped]);
   const [programsGuide, setProgramsGuide] = React.useState(false);
   const [folderGuide, setFolderGuide] = React.useState(false);
   const [pdfOpen, setPdfOpen] = React.useState(false);
@@ -223,7 +230,7 @@ export function SapGuiInstallTroubleshooter({ onResetForm, onStateChange, initia
             Most people can install SAP GUI themselves. Please follow these steps, the same way C&amp;IT installs it: they take about 15 minutes and most problems end here. There are three versions (7.30, 7.50 and 7.70); Windows 7 has only 7.30, the other Windows can choose.
           </p>
         </div>
-        {!a.skipped && (
+        {!a.skipped && !bound && (
           <Button type="button" size="sm" variant="outline" className="gap-1.5" onClick={() => setA((cur) => ({ ...cur, skipped: true }))}>
             <SkipForward className="size-3.5" aria-hidden /> Skip &amp; Raise Directly
           </Button>

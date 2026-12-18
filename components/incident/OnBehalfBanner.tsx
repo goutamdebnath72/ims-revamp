@@ -17,6 +17,7 @@ const who = (p: { name: string; ticketNo: string; department: string | null }) =
 export function OnBehalfBanner({ view }: { view: OnBehalfView | null }) {
   if (!view) return null;
   const mine = view.kind === "for-you";
+  const outside = view.kind === "caller" || view.kind === "caller-by-you";
   return (
     <section
       role="note"
@@ -31,7 +32,7 @@ export function OnBehalfBanner({ view }: { view: OnBehalfView | null }) {
       </span>
       <div className="min-w-0">
         <p className="font-heading text-lg font-bold leading-tight text-ink">
-          {mine ? "Raised on your behalf" : view.kind === "by-you" ? "You raised this on behalf of somebody" : "Raised on behalf of somebody else"}
+          {outside ? "Raised on the phone for a caller who is not a DSP employee" : mine ? "Raised on your behalf" : view.kind === "by-you" ? "You raised this on behalf of somebody" : "Raised on behalf of somebody else"}
         </p>
         <p className="mt-1 text-sm leading-relaxed text-ink-soft">
           {view.kind === "for-you" && (
@@ -39,6 +40,12 @@ export function OnBehalfBanner({ view }: { view: OnBehalfView | null }) {
           )}
           {view.kind === "by-you" && (
             <>It is about <strong className="font-bold text-ink">{affectedLabel(view.forWhom)}</strong> ({view.forWhom.ticketNo}), who can see it in their own login. The department, contact number and location are theirs.</>
+          )}
+          {view.kind === "caller-by-you" && (
+            <>The caller is <strong className="font-bold text-ink">{view.caller}</strong>. They have no IMS login, so you stay the one who answers for this call: tell them by phone, and answer here for them.</>
+          )}
+          {view.kind === "caller" && (
+            <>The caller is <strong className="font-bold text-ink">{view.caller}</strong>. {who(view.by)} took the call and raised it for them. The caller has no IMS login; the contact number and location are the caller&apos;s.</>
           )}
           {view.kind === "other" && (
             <>{who(view.by)} raised it for <strong className="font-bold text-ink">{affectedLabel(view.forWhom)}</strong> ({view.forWhom.ticketNo}), the affected person. The contact number and location are theirs.</>

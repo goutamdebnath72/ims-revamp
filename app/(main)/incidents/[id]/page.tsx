@@ -28,6 +28,7 @@ import { useIncidentPage } from "@/components/incident/useIncidentPage";
 import useBack from "@/hooks/useBack";
 import { cn } from "dsp-shared/cn";
 import { DIALOG_CONTEXTS, INCIDENT_STATUS } from "@/lib/constants";
+import { visibleTrail } from "@/lib/field-report";
 import { actionFormKind, formDisabled, viewerFlags } from "@/lib/incident-view-rules";
 import type { ReferralSubmitPayload } from "@/lib/referral-tasks";
 
@@ -36,7 +37,7 @@ type Side = "activity" | "details";
 export default function IncidentDetailsPage() {
   const params = useParams<{ id: string }>();
   const goBack = useBack("/search");
-  const { user, incident, error, isLoading, resolvingNow, trailRef, update, resolve, fileReport, recordTroubleshooting, referToVendor, referToSpAdmin, editComment, afterPasswordReset } = useIncidentPage(params.id);
+  const { user, incident, error, isLoading, resolvingNow, trailRef, update, resolve, fileReport, correctReport, recordTroubleshooting, referToVendor, referToSpAdmin, editComment, afterPasswordReset } = useIncidentPage(params.id);
   const [dialog, setDialog] = React.useState<OpenDialog>(null);
   const [side, setSide] = React.useState<Side>("activity");
 
@@ -75,7 +76,7 @@ export default function IncidentDetailsPage() {
         <div className={cn("min-w-0 space-y-6", side === "details" && "hidden @4xl:block @4xl:space-y-6")}>
           {/* first: how it was raised, for the people who work on it open; for the person who raised it a closed line */}
           <RaiseStory incident={incident} onOpenDescription={() => open({ kind: "description" })} showImages={flags.isAdmin || flags.isRequestor} defaultOpen={flags.isAdmin || !flags.isRequestor} />
-          <AuditThread ref={trailRef} incident={incident} trail={incident.auditTrail ?? []} onCommentEdit={editComment} />
+          <AuditThread ref={trailRef} incident={incident} trail={visibleTrail(incident.auditTrail)} onCommentEdit={editComment} />
           {flags.showActionArea && kind && (
             incident.status === INCIDENT_STATUS.CLOSED ? (
               // a closed incident: only the person who raised it can re-open it, for a limited time (lib/closing-rules.ts)
@@ -89,7 +90,7 @@ export default function IncidentDetailsPage() {
               <ActionPanel
                 incident={incident} kind={kind} held={held}
                 showResetButton={flags.showResetButton} showSapResetButton={flags.showSapResetButton} canUserClose={flags.canUserClose} canUserAnswer={flags.canUserAnswer} callerSilent={flags.callerSilent}
-                canReport={flags.canReport && !flags.isAdmin} onReport={fileReport} onRecordTroubleshooting={recordTroubleshooting} onReferVendor={referToVendor}
+                canReport={flags.canReport && !flags.isAdmin} onReport={fileReport} onCorrectReport={correctReport} onRecordTroubleshooting={recordTroubleshooting} onReferVendor={referToVendor}
                 onUpdate={update}
                 onOpenResolve={() => open({ kind: "resolve", context: flags.callerSilent ? DIALOG_CONTEXTS.ADMIN_RESOLVE_CLOSE : DIALOG_CONTEXTS.ADMIN_SOLUTION_GIVEN })}
                 onAnswer={(mode) => open({ kind: "answer", mode })}

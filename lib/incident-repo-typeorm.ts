@@ -18,6 +18,7 @@ import { livePeopleByTicket } from "./live-designation";
 import { nameKey, pickHandlers, staffByNameOf, type Handlers, type TrailEntry } from "./incident-handlers";
 import { firstChoiceToStore } from "./original-choice";
 import { VENDOR_GATE_FROM } from "./troubleshooting";
+import { VENDOR_ROLES } from "./vendor-wait";
 import { FirstReplyRefused, firstReplyOf, firstReplyVerdict } from "./first-reply-race";
 import { isSameSubmission, type Submission } from "./duplicate-incident";
 import { AUDIT_ACTIONS, INCIDENT_STATUS, INCIDENT_TYPES, TEAMS, USER_ROLES } from "./constants";
@@ -111,7 +112,7 @@ async function loadFullIncident(
   entities: ImsEntityBundle,
   incidentId: string
 ): Promise<IncidentRow | null> {
-  return manager
+  const incident = await manager
     .getRepository(entities.Incident)
     .createQueryBuilder("incident")
     .leftJoinAndSelect("incident.requestor", "requestor")
@@ -122,6 +123,23 @@ async function loadFullIncident(
     .where("incident.id = :incidentId", { incidentId })
     .orderBy("auditTrail.timestamp", "ASC")
     .getOne();
+  if (incident) await stampVendorAuthors(manager, entities, incident);
+  return incident;
+}
+
+/** Only an incident that was referred to a vendor needs this: I put authorRole on the entries a vendor wrote, so the admin's form can wait for the vendor's word (lib/vendor-wait.ts). An entry carries only the author's name, so I look the role up by that name among the vendor accounts; one small read. */
+async function stampVendorAuthors(manager: EntityManager, entities: ImsEntityBundle, incident: IncidentRow): Promise<void> {
+  const trail = incident.auditTrail ?? [];
+  if (!trail.some((e) => e.action === AUDIT_ACTIONS.REFERRED_TO_VENDOR)) return;
+  const names = [...new Set(trail.map((e) => e.author?.trim()).filter(Boolean))] as string[];
+  if (names.length === 0) return;
+  // the two vendors are not in the staff table: their accounts are ims.vendor_accounts, and the name on an entry is the account's display name
+  const people = await manager.getRepository(entities.VendorAccount).createQueryBuilder("account").select(["account.displayName", "account.role"]).where("LOWER(account.displayName) IN (:...names)", { names: names.map(nameKey) }).andWhere("account.role IN (:...roles)", { roles: [...VENDOR_ROLES] }).getMany();
+  const vendors = new Map(people.map((p) => [nameKey(p.displayName), p.role]));
+  for (const e of trail) {
+    const role = vendors.get(nameKey(e.author));
+    if (role) (e as { authorRole?: string | null }).authorRole = role;
+  }
 }
 
 /** For the incidents of one page of the list: who took the call and who commented last (rules: lib/incident-handlers.ts). Two small queries for the whole page, never one per incident: the audit entries (only author and time), then the people who are not ordinary employees, by the names found. */
@@ -481,6 +499,7 @@ export function createIncidentRepository(deps: RepoDeps) {
           contactNo: r.contactNo,
           priority: r.priority,
           affectedTicketNo: r.affectedTicketNo,
+          jobFrom: r.jobFrom,
         }),
       ) ?? null
     );
@@ -704,6 +723,12 @@ export function createIncidentRepository(deps: RepoDeps) {
     return auditRepo.findOne({ where: { id: entryId } });
   }
 
+  /** Takes a corrected report back (my rule, 2026-12-18): its words are ERASED, not kept. What stays is an empty line with the action "Report: Withdrawn", only so that the one correction of the round cannot be used twice; the screen does not list it. */
+  async function withdrawReport(entryId: string): Promise<void> {
+    const { dataSource, entities } = await deps.getDb();
+    await dataSource.getRepository(entities.AuditEntry).update({ id: entryId }, { action: AUDIT_ACTIONS.REPORT_WITHDRAWN, comment: "" });
+  }
+
   async function getAllIncidentTypes(): Promise<IncidentTypeRow[]> {
     const { dataSource, entities } = await deps.getDb();
     return dataSource.getRepository(entities.IncidentType).find({
@@ -809,6 +834,7 @@ export function createIncidentRepository(deps: RepoDeps) {
     withDesignations,
     updateIncident,
     editAuditComment,
+    withdrawReport,
     getAllIncidentTypes,
     getAllDepartments,
     getTelecomIncidents,
@@ -831,6 +857,7 @@ export const {
   withDesignations,
   updateIncident,
   editAuditComment,
+  withdrawReport,
   getAllIncidentTypes,
   getAllDepartments,
   getTelecomIncidents,

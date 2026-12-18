@@ -15,6 +15,8 @@ import { buildPayload, submitProblems } from "@/lib/raise-submit";
 import { hasOwnWork } from "@/lib/raiseDraftRules";
 import { FollowUpNote } from "@/components/raise/FollowUpNote";
 import { whoIsItAbout } from "@/lib/raise-subject";
+import { onBehalfOfFor } from "@/lib/phone-call";
+import { callerProblem, cleanCallerPart, CALLER_NAME_MAX, CALLER_ORG_MAX, CALLER_ORGANISATIONS } from "@/lib/outside-caller";
 import { useAutoFill } from "./useAutoFill";
 import { OnBehalfNote } from "./OnBehalfNote";
 import { capitalsInPlace } from "./capitalsInPlace";
@@ -43,6 +45,7 @@ import {
   UserCheck,
   UserPlus,
   UserRound,
+  UsersRound,
 } from "lucide-react";
 import InfoTooltip from "@/components/InfoTooltip";
 import { NetworkTroubleshooter } from "@/components/raise/connectivity/NetworkTroubleshooter";
@@ -88,7 +91,7 @@ import type {
   SapMultiLockStatus,
   SapUserMode,
 } from "@/components/raise/types";
-import { Badge, Button, Input, Select, SuggestInput, TicketNoInput, Textarea } from "@/components/ui";
+import { Badge, Button, ChoiceChips, Input, Select, SuggestInput, TicketNoInput, Textarea } from "@/components/ui";
 import { cn } from "dsp-shared/cn";
 import SlideSwitch from "dsp-shared/SlideSwitch";
 import { jsonFetcher } from "@/lib/fetcher";
@@ -126,6 +129,10 @@ export default function RaiseIncidentForm({
   const [images, setImages] = React.useState<PreparedImage[]>([]);
   const [raiseFor, setRaiseFor] = React.useState<"self" | "other">("self");
   const [affectedTicketNoInput, setAffectedTicketNoInput] = React.useState("");
+  // An admin's "Another User" is either a DSP employee (I verify the ticket) or a caller who is not (CISF, a contractor): for that one I ask a name and an organisation instead (lib/outside-caller.ts).
+  const [callerKind, setCallerKind] = React.useState<"dsp" | "outside">("dsp");
+  const [callerName, setCallerName] = React.useState("");
+  const [callerOrg, setCallerOrg] = React.useState("");
 
   const [formData, setFormData] =
     React.useState<RaiseIncidentFormData>(initialFormState);
@@ -239,7 +246,9 @@ export default function RaiseIncidentForm({
   const restoredSapGuiAnswers: SapGuiDraftSnapshot | null = restoredNeedDraft && "os" in restoredNeedDraft ? restoredNeedDraft : null;
 
   // The affected person's ticket is verified against the employee directory in two places: the admin's "Another User" box, and the colleague of an ESS password reset. Their department then fills the Department box (lib/raise-department.ts).
-  const { found: foundUser, error: lookupError, loading: isLookingUp } = useEmployeeLookup(affectedTicketNoInput, isAdmin && raiseFor === "other");
+  const outsideOn = isAdmin && raiseFor === "other" && callerKind === "outside";
+  const outsideCaller = React.useMemo(() => (outsideOn ? { name: callerName, org: callerOrg } : null), [outsideOn, callerName, callerOrg]);
+  const { found: foundUser, error: lookupError, loading: isLookingUp } = useEmployeeLookup(affectedTicketNoInput, isAdmin && raiseFor === "other" && !outsideOn);
   const essAffectedLookup = useEmployeeLookup(formData.affectedTicketNo, isEssPasswordType);
   const myRecord = useEmployeeLookup(user?.ticketNo ?? "", iAmExecutive && raiseFor === "self" && !isEssPasswordType);
   // WHO THE INCIDENT IS ABOUT (lib/raise-subject.ts): yourself, or the affected person. Department, contact number rule and number, and remembered locations all follow THAT person; nothing of the person raising it is used.
@@ -250,18 +259,21 @@ export default function RaiseIncidentForm({
         essAffected: essAffectedLookup.found ? { ticketNo: essAffectedLookup.found.ticketNo, name: essAffectedLookup.found.name, code: essAffectedLookup.found.department?.code, contactNo: essAffectedLookup.found.contactNo } : undefined,
         otherMode: isAdmin && raiseFor === "other",
         otherFound: foundUser ? { ticketNo: foundUser.ticketNo, name: foundUser.name, code: foundUser.department?.code, contactNo: foundUser.contactNo } : undefined,
+        outsideCaller,
         me: { ticketNo: user?.ticketNo ?? "", name: user?.name, code: user?.departmentCode, contactNo: myRecord.found?.contactNo },
       }),
-    [isEssPasswordType, essAffectedLookup.found, isAdmin, raiseFor, foundUser, user?.ticketNo, user?.name, user?.departmentCode, myRecord.found?.contactNo]
+    [isEssPasswordType, essAffectedLookup.found, isAdmin, raiseFor, foundUser, outsideCaller, user?.ticketNo, user?.name, user?.departmentCode, myRecord.found?.contactNo]
   );
   const isExecutive = subject.known && isExecutiveTicket(subject.ticketNo);
   // Until the affected person's ticket is verified, what follows the ticket box stays locked: for an admin's "Another User" the type, priority and location; for an ESS password reset the location (the department already waits, and the cards below stay locked because they need it).
   const lockedForTicket = !subject.known;
   const lockedForOtherTicket = lockedForTicket && isAdmin && raiseFor === "other";
+  // I give admins and sup-admins no way out of a self-check; standard users keep it (lib/phone-call.ts). I also tell each check who the caller is, so it can word its questions.
+  const onBehalfOf = onBehalfOfFor(isAdmin && raiseFor === "other", subject.known ? subject.name : null);
   const departmentPlan = React.useMemo(() => planDepartment(departmentsData, subject), [departmentsData, subject]);
   // Keep the box in step with the plan: filled when the department is known, emptied while the person is not (so a department of someone else is never left behind).
   React.useEffect(() => {
-    const wanted = departmentPlan.kind === "known" ? departmentPlan.id : departmentPlan.kind === "waiting" ? "" : null;
+    const wanted = departmentPlan.kind === "known" ? departmentPlan.id : departmentPlan.kind === "waiting" || departmentPlan.kind === "none" ? "" : null;
     if (wanted !== null && formData.department !== wanted) handleFieldChange("department", wanted);
     // handleFieldChange is re-made every render; the plan and the box's value are what matter
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -270,7 +282,9 @@ export default function RaiseIncidentForm({
   // The Contact Number box. An executive's opens filled with their own CUG from the employee record (lib/raise-contact.ts). Everybody else gives a department PAX; the PAX directory (lib/raise-pax.ts) offers the ones already recorded for this location of this department: one is filled in, several are listed behind a chevron. "Their own" and "this department" are the affected person's when the incident is raised on their behalf. Nothing is filled over what the person has typed or cleared (until "Start over").
   const contactTouchedRef = React.useRef(false);
   const locationTouchedRef = React.useRef(false);
-  const paxHere = usePaxForLocation(subject.known ? (subject.other ? subject.ticketNo : "") : null, formData.location, subject.known);
+  // A caller who is not a DSP employee has no ticket, so I look nothing up under a ticket for them (an empty ticket would mean the admin's own).
+  const hasTicketSubject = subject.known && !subject.caller;
+  const paxHere = usePaxForLocation(hasTicketSubject ? (subject.other ? subject.ticketNo : "") : null, formData.location, hasTicketSubject);
   // A non-executive's Contact Number box gets them (one is filled in); an executive never has one filled in, but the Area PAX box lists them behind its chevron.
   // The "listed in the PAX directory" tick (lib/raise-pax-listed.ts): kept as the number it was ticked for, so changing the number un-ticks it
   const [paxTickedFor, setPaxTickedFor] = React.useState("");
@@ -278,7 +292,7 @@ export default function RaiseIncidentForm({
   useAutoFill(isExecutive ? ownContactFor(true, subject.known ? subject.contactNo : null) : paxPlan.fill, formData.contactNumber, contactTouchedRef, (v) => setFormData((prev) => ({ ...prev, contactNumber: v })));
 
   // The Location box remembers where the person worked before (lib/raise-location.ts): it opens with the place used last (empty the first time); an executive, whose area may cover several places, also gets a chevron listing them all. Again the places are the affected person's when raised on their behalf. Typing stays free; a box the person has typed in or cleared is never refilled (until "Start over").
-  const rememberedPlaces = useRememberedPlaces(subject.known ? (subject.other ? subject.ticketNo : "") : null);
+  const rememberedPlaces = useRememberedPlaces(hasTicketSubject ? (subject.other ? subject.ticketNo : "") : null);
   const placeSuggestion = React.useMemo(() => suggestionFor(isExecutive, rememberedPlaces), [isExecutive, rememberedPlaces]);
   useAutoFill(placeSuggestion.fill, formData.location, locationTouchedRef, (v) => setFormData((prev) => ({ ...prev, location: v })));
 
@@ -548,6 +562,9 @@ export default function RaiseIncidentForm({
     () => ({
       raiseFor,
       affectedTicketNoInput,
+      callerKind,
+      callerName,
+      callerOrg,
       formData,
       sapUserMode,
       sapMultiUserId,
@@ -562,6 +579,9 @@ export default function RaiseIncidentForm({
     }),
     [
       affectedTicketNoInput,
+      callerKind,
+      callerName,
+      callerOrg,
       biometricSnapshot,
       cctvSnapshot,
       connectivitySnapshot,
@@ -598,6 +618,9 @@ export default function RaiseIncidentForm({
       knownUpdatedAtRef.current = newerOf(knownUpdatedAtRef.current, draft.updatedAt);
       setRaiseFor(snap.raiseFor === "other" ? "other" : "self");
       setAffectedTicketNoInput(snap.affectedTicketNoInput ?? "");
+      setCallerKind(snap.callerKind === "outside" ? "outside" : "dsp");
+      setCallerName(snap.callerName ?? "");
+      setCallerOrg(snap.callerOrg ?? "");
       setFormData({
         incidentType: snap.formData.incidentType ?? "",
         affectedTicketNo: snap.formData.affectedTicketNo ?? "",
@@ -1003,6 +1026,9 @@ export default function RaiseIncidentForm({
     setResumedAt(null);
     setRestartArmed(false);
     setAffectedTicketNoInput("");
+    setCallerKind("dsp");
+    setCallerName("");
+    setCallerOrg("");
     setErrors({});
 
     // The draft kept on the server is deleted (after any save still on its way has landed), so nothing the person selected is kept and the next sign-in does not bring him back here.
@@ -1039,7 +1065,7 @@ export default function RaiseIncidentForm({
   const isCard1Valid = Boolean(
     (!isAdmin ||
       raiseFor !== "other" ||
-      (Boolean(foundUser) && !isLookingUp && !lookupError)) &&
+      (outsideOn ? !callerProblem(callerName, callerOrg) : Boolean(foundUser) && !isLookingUp && !lookupError)) &&
       formData.incidentType.trim() &&
       !validateRaiseField(
         "incidentType",
@@ -1059,7 +1085,7 @@ export default function RaiseIncidentForm({
       (!isCctvType || cctvTriage.isReadyToProceed) &&
       (!isNeedCheckType || needTriage.isReadyToProceed) &&
       formData.priority.trim() &&
-      formData.department.trim() &&
+      (departmentPlan.kind === "none" || formData.department.trim()) &&
       formData.location.trim()
   );
 
@@ -1095,6 +1121,7 @@ export default function RaiseIncidentForm({
       isExecutive,
       forOtherByAdmin: isAdmin && raiseFor === "other",
       affectedTicketNoInput,
+      outsideCaller,
       isSapIncidentType,
       sapUserMode,
       sapSingleConfirmed,
@@ -1136,18 +1163,21 @@ export default function RaiseIncidentForm({
         cctvSummaryLines: cctvTriage.summaryLines,
         isNeedCheckType,
         needCheckSummaryLines: needTriage.summaryLines,
-        affectedUserId: isAdmin && raiseFor === "other" && foundUser ? foundUser.id : undefined,
+        affectedUserId: isAdmin && raiseFor === "other" && !outsideOn && foundUser ? foundUser.id : undefined,
+        outsideCaller,
       }),
       images,
     );
   };
 
   const selectedDeptName = React.useMemo(() => {
+    // a caller who is not a DSP employee has no department, so I show who they are on that line
+    if (departmentPlan.kind === "none") return subject.known ? (subject.name ?? "") : "";
     if (!formData.department || !departmentsData) return "";
     return (
       citName(departmentsData.find((d) => d.id === formData.department)?.name)
     );
-  }, [departmentsData, formData.department]);
+  }, [departmentsData, formData.department, departmentPlan, subject]);
 
   const checklistItems = React.useMemo<ChecklistItem[]>(
     () =>
@@ -1174,7 +1204,8 @@ export default function RaiseIncidentForm({
         needCheckLabel: isSapGuiType ? "SAP GUI Installation Check" : isEpmsType ? "EPMS Password Check" : "SRM Portal Check",
         needCheckReady: needTriage.isReadyToProceed,
         forOtherByAdmin: isAdmin && raiseFor === "other",
-        affectedFound: Boolean(foundUser),
+        affectedFound: outsideOn ? !callerProblem(callerName, callerOrg) : Boolean(foundUser),
+        outsideCaller: outsideOn,
       }),
     [
       formData,
@@ -1202,6 +1233,9 @@ export default function RaiseIncidentForm({
       isAdmin,
       raiseFor,
       foundUser,
+      outsideOn,
+      callerName,
+      callerOrg,
     ],
   );
 
@@ -1291,7 +1325,7 @@ export default function RaiseIncidentForm({
           )}
 
           {resumedAt && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/45 bg-gradient-to-r from-amber-500/15 via-sky-500/10 to-emerald-500/10 px-4 py-3 text-[0.8125rem] shadow-sm dark:border-amber-400/35">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/45 bg-linear-to-r from-amber-500/15 via-sky-500/10 to-emerald-500/10 px-4 py-3 text-[0.8125rem] shadow-sm dark:border-amber-400/35">
               <div className="flex items-start gap-2.5">
                 <BookmarkCheck className="mt-0.5 size-4.5 shrink-0 text-amber-600 dark:text-amber-300" />
                 <div>
@@ -1336,7 +1370,7 @@ export default function RaiseIncidentForm({
           <section id="raise-anchor-card-1" className={panelGlassClass}>
             <span
               aria-hidden
-              className="pointer-events-none absolute inset-x-8 -top-px h-px bg-gradient-to-r from-transparent via-sky-400/75 to-transparent"
+              className="pointer-events-none absolute inset-x-8 -top-px h-px bg-linear-to-r from-transparent via-sky-400/75 to-transparent"
             />
             <span
               aria-hidden
@@ -1349,7 +1383,7 @@ export default function RaiseIncidentForm({
                   <Layers className="size-5" />
                 </span>
                 <div>
-                  <h2 className="bg-gradient-to-r from-sky-700 via-blue-600 to-cyan-600 bg-clip-text font-heading text-[1.1875rem] font-extrabold leading-tight tracking-[-0.015em] text-transparent dark:from-sky-300 dark:via-cyan-200 dark:to-blue-300">
+                  <h2 className="bg-linear-to-r from-sky-700 via-blue-600 to-cyan-600 bg-clip-text font-heading text-[1.1875rem] font-extrabold leading-tight tracking-[-0.015em] text-transparent dark:from-sky-300 dark:via-cyan-200 dark:to-blue-300">
                     1 · Incident &amp; Location
                   </h2>
                   <p className="mt-0.5 text-[0.75rem] font-medium text-ink-soft">
@@ -1385,32 +1419,91 @@ export default function RaiseIncidentForm({
 
             <div className="relative mt-5 space-y-5">
               {isAdmin && raiseFor === "other" && (
-                <div className="rounded-2xl border border-primary-500/25 bg-primary-500/5 p-4 dark:border-sky-400/25 dark:bg-sky-950/35">
-                  <TicketNoInput
-                    label="Affected Employee's 6-Digit Ticket No."
-                    name="affectedTicketNoInput"
-                    required
-                    placeholder="Enter 6-digit ticket number"
-                    value={affectedTicketNoInput}
-                    onChange={setAffectedTicketNoInput}
-                    onBlur={() =>
-                      handleBlur("affectedTicketNoInput", affectedTicketNoInput)
-                    }
-                    error={errors.affectedTicketNoInput || lookupError}
-                    helperText={
-                      foundUser
-                        ? `Verified employee: ${foundUser.name}`
-                        : "We will verify this ticket against the DSP employee directory."
-                    }
-                    icon={<UserRound className="size-4" />}
-                    endAdornment={
-                      isLookingUp ? (
-                        <Loader2 className="size-4 animate-spin text-primary-500" />
-                      ) : foundUser ? (
-                        <CheckCircle2 className="size-4 text-emerald-500" />
-                      ) : null
-                    }
-                  />
+                <div className="space-y-4 rounded-2xl border border-primary-500/25 bg-primary-500/5 p-4 dark:border-sky-400/25 dark:bg-sky-950/35">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <p className="text-sm font-semibold text-ink">Who is the caller?</p>
+                    <SlideSwitch<"dsp" | "outside">
+                      ariaLabel="Who is the caller"
+                      tone="primary"
+                      size="sm"
+                      value={callerKind}
+                      onChange={setCallerKind}
+                      options={[
+                        { value: "dsp", label: "DSP Employee", icon: <UserRound className="size-3.5" /> },
+                        { value: "outside", label: "Not a DSP Employee", icon: <UsersRound className="size-3.5" /> },
+                      ]}
+                    />
+                  </div>
+                  {callerKind === "dsp" ? (
+                    <TicketNoInput
+                      label="Affected Employee's 6-Digit Ticket No."
+                      name="affectedTicketNoInput"
+                      required
+                      placeholder="Enter 6-digit ticket number"
+                      value={affectedTicketNoInput}
+                      onChange={setAffectedTicketNoInput}
+                      onBlur={() =>
+                        handleBlur("affectedTicketNoInput", affectedTicketNoInput)
+                      }
+                      error={errors.affectedTicketNoInput || lookupError}
+                      helperText={
+                        foundUser
+                          ? `Verified employee: ${foundUser.name}`
+                          : "We will verify this ticket against the DSP employee directory."
+                      }
+                      icon={<UserRound className="size-4" />}
+                      endAdornment={
+                        isLookingUp ? (
+                          <Loader2 className="size-4 animate-spin text-primary-500" />
+                        ) : foundUser ? (
+                          <CheckCircle2 className="size-4 text-emerald-500" />
+                        ) : null
+                      }
+                    />
+                  ) : (
+                    <div className="space-y-3">
+                      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                        <Input
+                          label="Caller's Name"
+                          name="callerName"
+                          required
+                          autoComplete="off"
+                          maxLength={CALLER_NAME_MAX}
+                          className="uppercase"
+                          placeholder="Name of the person on the call"
+                          value={callerName}
+                          onChange={(e) => setCallerName(e.target.value)}
+                          error={errors.callerName && callerName.trim() ? errors.callerName : undefined}
+                          icon={<UserRound className="size-4" />}
+                        />
+                        <Input
+                          label="Organisation / Unit"
+                          name="callerOrg"
+                          required
+                          autoComplete="off"
+                          maxLength={CALLER_ORG_MAX}
+                          className="uppercase"
+                          placeholder="For example CISF"
+                          value={callerOrg}
+                          onChange={(e) => setCallerOrg(e.target.value)}
+                          icon={<UsersRound className="size-4" />}
+                        />
+                      </div>
+                      <ChoiceChips
+                        label="Organisation of the caller"
+                        value={cleanCallerPart(callerOrg)}
+                        options={CALLER_ORGANISATIONS.map((o) => ({ value: o.toUpperCase(), label: o }))}
+                        onChange={setCallerOrg}
+                        allowClear
+                        clearValue=""
+                      />
+                      <p className="text-[0.75rem] leading-snug text-ink-soft">
+                        {errors.callerName && !callerName.trim()
+                          ? <span className="font-semibold text-red-600 dark:text-red-400">{errors.callerName}</span>
+                          : callerProblem(callerName, callerOrg) ?? "Good. This is kept with the incident as the caller. The department, contact number and location below are the caller's place."}
+                      </p>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -1566,6 +1659,8 @@ export default function RaiseIncidentForm({
                     initialDraft={restoredConnectivityDraft}
                     draftVersion={draftVersion}
                     onDraftChange={handleConnectivityDraftChange}
+                    onBehalfOf={onBehalfOf}
+                    isAdmin={isAdmin}
                   />
                   {errors.connectivityCheck && (
                     <p className="text-[0.75rem] font-semibold text-red-600 dark:text-red-400">
@@ -1585,6 +1680,8 @@ export default function RaiseIncidentForm({
                     initialDraft={restoredBiometricDraft}
                     draftVersion={draftVersion}
                     onDraftChange={handleBiometricDraftChange}
+                    onBehalfOf={onBehalfOf}
+                    isAdmin={isAdmin}
                   />
                   {errors.biometricCheck && (
                     <p className="text-[0.75rem] font-semibold text-red-600 dark:text-red-400">
@@ -1619,6 +1716,7 @@ export default function RaiseIncidentForm({
                       initialDraft={restoredSapGuiAnswers}
                       draftVersion={draftVersion}
                       onDraftChange={handleNeedDraftChange}
+                      isAdmin={isAdmin}
                     />
                   ) : isEpmsType ? (
                     <EpmsTroubleshooter
@@ -1668,7 +1766,7 @@ export default function RaiseIncidentForm({
               <OnBehalfNote subject={subject} />
 
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <DepartmentField plan={departmentPlan} value={formData.department} options={departmentOptions} error={errors.department} onChange={(id) => handleFieldChange("department", id)} />
+                {departmentPlan.kind !== "none" && <DepartmentField plan={departmentPlan} value={formData.department} options={departmentOptions} error={errors.department} onChange={(id) => handleFieldChange("department", id)} />}
 
                 <SuggestInput
                   label="Location"
@@ -1700,7 +1798,7 @@ export default function RaiseIncidentForm({
           >
             <span
               aria-hidden
-              className="pointer-events-none absolute inset-x-8 -top-px h-px bg-gradient-to-r from-transparent via-violet-400/75 to-transparent"
+              className="pointer-events-none absolute inset-x-8 -top-px h-px bg-linear-to-r from-transparent via-violet-400/75 to-transparent"
             />
             <span
               aria-hidden
@@ -1713,7 +1811,7 @@ export default function RaiseIncidentForm({
                   <FileText className="size-5" />
                 </span>
                 <div>
-                  <h2 className="bg-gradient-to-r from-violet-700 via-purple-600 to-fuchsia-600 bg-clip-text font-heading text-[1.1875rem] font-extrabold leading-tight tracking-[-0.015em] text-transparent dark:from-violet-300 dark:via-purple-200 dark:to-fuchsia-300">
+                  <h2 className="bg-linear-to-r from-violet-700 via-purple-600 to-fuchsia-600 bg-clip-text font-heading text-[1.1875rem] font-extrabold leading-tight tracking-[-0.015em] text-transparent dark:from-violet-300 dark:via-purple-200 dark:to-fuchsia-300">
                     2 · Title &amp; Description
                   </h2>
                   <p className="mt-0.5 text-[0.75rem] font-medium text-ink-soft">
@@ -1867,7 +1965,7 @@ export default function RaiseIncidentForm({
           >
             <span
               aria-hidden
-              className="pointer-events-none absolute inset-x-8 -top-px h-px bg-gradient-to-r from-transparent via-teal-400/75 to-transparent"
+              className="pointer-events-none absolute inset-x-8 -top-px h-px bg-linear-to-r from-transparent via-teal-400/75 to-transparent"
             />
             <span
               aria-hidden
@@ -1880,7 +1978,7 @@ export default function RaiseIncidentForm({
                   <Phone className="size-5" />
                 </span>
                 <div>
-                  <h2 className="bg-gradient-to-r from-teal-700 via-emerald-600 to-cyan-600 bg-clip-text font-heading text-[1.1875rem] font-extrabold leading-tight tracking-[-0.015em] text-transparent dark:from-teal-300 dark:via-emerald-200 dark:to-cyan-300">
+                  <h2 className="bg-linear-to-r from-teal-700 via-emerald-600 to-cyan-600 bg-clip-text font-heading text-[1.1875rem] font-extrabold leading-tight tracking-[-0.015em] text-transparent dark:from-teal-300 dark:via-emerald-200 dark:to-cyan-300">
                     3 · Contact &amp; Submit
                   </h2>
                   <p className="mt-0.5 text-[0.75rem] font-medium text-ink-soft">
@@ -1967,7 +2065,7 @@ export default function RaiseIncidentForm({
                   onPick={(p) => handleFieldChange("contactNumber", p)}
                   suggestionsLabel="PAX numbers used at this location"
                 />
-                {askListedTick(isExecutive, formData.contactNumber, formData.location, paxHere) && (
+                {!outsideOn && askListedTick(isExecutive, formData.contactNumber, formData.location, paxHere) && (
                   <PaxListedTick checked={paxTickedFor === formData.contactNumber.trim()} onChange={(c) => setPaxTickedFor(c ? formData.contactNumber.trim() : "")} />
                 )}
                 {isExecutive && (
@@ -2005,7 +2103,7 @@ export default function RaiseIncidentForm({
                   size="lg"
                   disabled={!isCard3Unlocked || isSubmitting}
                   loading={isSubmitting}
-                  className="min-w-[12.5rem] gap-2 shadow-[0_0.75rem_2rem_-0.5rem_rgb(2_132_199/0.75)]"
+                  className="min-w-50 gap-2 shadow-[0_0.75rem_2rem_-0.5rem_rgb(2_132_199/0.75)]"
                 >
                   <Send className="size-4" />
                   {isSubmitting ? "Submitting..." : "Submit Incident"}
