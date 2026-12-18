@@ -47,14 +47,14 @@ test("the password reset buttons: admin only, only after the first reply, not wh
   assert.equal(viewerFlags(as("sys_admin"), inc(sap)).showResetButton, false);
 });
 
-test("the requestor confirms a Resolved incident and may close a Processed one, never both", () => {
+test("the requestor sees a Resolved incident (nothing to accept, only a re-open) and may close a Processed one, never both", () => {
   const me = as("standard", "111111");
   const r = viewerFlags(me, inc({ status: "Resolved" }));
-  assert.deepEqual([r.canUserConfirm, r.canUserClose], [true, false]);
+  assert.deepEqual([r.resolvedForYou, r.canUserClose], [true, false]);
   const p = viewerFlags(me, inc({ status: "Processed" }));
-  assert.deepEqual([p.canUserConfirm, p.canUserClose], [false, true]);
+  assert.deepEqual([p.resolvedForYou, p.canUserClose], [false, true]);
   const n = viewerFlags(me, inc({ status: "New" }));
-  assert.deepEqual([n.canUserConfirm, n.canUserClose], [false, false]);
+  assert.deepEqual([n.resolvedForYou, n.canUserClose], [false, false]);
 });
 
 test("which form: admin, then telecom, etl, amc, requestor; none for others", () => {
@@ -82,12 +82,16 @@ test("the form is greyed out: admin while with a team or finished; a requestor w
   assert.equal(d("network_amc", { status: "Processed" }), false);
 });
 
-test("the progress line: four steps, the pending states word the second, a reopened incident goes back", () => {
+test("the progress line is a fork: Raised, In progress, then Resolved and Closed side by side; only the ending reached is ticked", () => {
   const s = (status: string) => lifecycle(status).map((x) => x.state).join(",");
   assert.equal(s("New"), "current,upcoming,upcoming,upcoming");
   assert.equal(s("Processed"), "done,current,upcoming,upcoming");
-  assert.equal(s("Resolved"), "done,done,current,upcoming");
-  assert.equal(s("Closed"), "done,done,done,current");
+  assert.equal(s("Resolved"), "done,done,done,upcoming");
+  assert.equal(s("Closed"), "done,done,upcoming,done");
+  assert.deepEqual(lifecycle("Processed").map((x) => x.key), ["raised", "progress", "resolved", "closed"]);
+  const ends = lifecycle("Processed").slice(2);
+  assert.ok(ends.every((x) => x.hint && x.hint.length > 10), "each ending says what it means");
+  assert.notEqual(ends[0].hint, ends[1].hint);
   assert.equal(lifecycle("Pending ETL Action")[1].label, "Pending ETL Action");
   assert.equal(lifecycle("Processed")[1].label, "In progress");
 });

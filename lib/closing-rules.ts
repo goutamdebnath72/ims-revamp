@@ -1,23 +1,21 @@
 // lib/closing-rules.ts
 //
-// WHO MAY CLOSE AN INCIDENT, WHEN, AND WHO MAY RE-OPEN IT (the owner, 2026-12-12). Pure: no screen, no database.
-//   * The person who raised the incident has the FIRST right to close it: after "Resolved" they accept and close it (with stars) or re-open it. Nobody else is asked first.
-//   * Only then the admin or super-admin: when the person has not answered within ADMIN_CLOSE_AFTER_DAYS (7) days of "Resolved", the admin may close it, with the reason "No response from the user after resolution". Before that, an admin cannot close a Resolved incident.
-//   * An admin still closes an unresolved (Processed) incident directly, with one of the reasons below (Out of Scope, Duplicate, ...). He cannot close a New one or one that is with Telecom / ETL. Telecom, ETL and the two vendors can never close.
-//   * The person who raised the incident may re-open a CLOSED one (closed by themselves or by the admin) for REOPEN_WINDOW_DAYS (15) days after it was closed, with a reason. (A Resolved incident can be re-opened at any time, as before.) A re-opening starts a new round of work: the old report no longer counts (lib/field-report.ts).
+// THE TWO ENDINGS OF AN INCIDENT, WHO MAY CLOSE IT, AND WHO MAY RE-OPEN IT (the owner, 2026-12-18). Pure: no screen, no database.
+//   * RESOLVED and CLOSED are two different endings, neither comes after the other. Resolved = the work was done: the person who raised the incident said so (with stars), or the admin resolved it after the person stayed silent for the waiting days (lib/solution-wait.ts). Closed = no solution was needed or possible: the person said they need no service any more, or the admin closed it with a reason.
+//   * Nobody "accepts and closes" a Resolved incident any more: Resolved is final.
+//   * The person who raised the incident closes it while it is being worked on, with one of USER_CLOSING_REASONS (it does NOT say the problem was solved).
+//   * An admin closes a Processed incident directly, with one of ADMIN_CLOSING_REASONS (Out of Scope, Duplicate, ...). He cannot close a New one, one that is with Telecom / ETL, or one that has ended. Telecom, ETL and the two vendors can never close.
+//   * The person who raised the incident may re-open an ENDED incident (Resolved or Closed, whoever ended it) for REOPEN_WINDOW_DAYS (15) days after it ended, with a reason. A re-opening starts a new round of work: the old report no longer counts (lib/field-report.ts). Nobody else changes an ended incident.
 //   * Only the person who raised the incident rates (the stars): an admin's "Resolve" carries no rating.
 // Used by lib/incident-access.ts (the server enforces it), lib/incident-update-rules.ts (the reasons), lib/incident-view-rules.ts and the incident page (what to show).
 
 import { AUDIT_ACTIONS, INCIDENT_STATUS, RESOLUTION_ACTIONS } from "./constants";
 
-export const ADMIN_CLOSE_AFTER_DAYS = 7;
 export const REOPEN_WINDOW_DAYS = 15;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** The reasons an admin may give when closing an unresolved (Processed) incident. */
 export const ADMIN_CLOSING_REASONS = ["Out of Scope", "User Unresponsive", "Referred to External Department", "Duplicate Incident", "Resolved by User"] as const;
-/** The one reason for closing a Resolved incident that the requestor never answered. */
-export const NO_RESPONSE_REASON = "No response from the user after resolution";
 /** The reasons the requestor may give when closing an incident that is still being worked on. */
 export const USER_CLOSING_REASONS = ["Problem solved on its own", "I was able to fix the issue myself", "This is no longer a priority", "The issue is related to Hardware/OS", "Other"] as const;
 
@@ -33,14 +31,9 @@ const lastWhere = (trail: readonly DatedEntry[] | null | undefined, match: (e: D
   return best;
 };
 
-/** When the incident was last marked Resolved (the entry "Resolved"); a Resolved incident without such an entry counts from its newest entry. */
-export function resolvedAt(trail: readonly DatedEntry[] | null | undefined): number | null {
-  return lastWhere(trail, (e) => e.action === "Resolved") ?? lastWhere(trail, () => true);
-}
-
-/** When the incident was last closed. */
-export function closedAt(trail: readonly DatedEntry[] | null | undefined): number | null {
-  return lastWhere(trail, (e) => e.action === "Closed") ?? lastWhere(trail, () => true);
+/** When the incident ended: the newest "Resolved" or "Closed" entry (a trail with neither counts from its newest entry). */
+export function endedAt(trail: readonly DatedEntry[] | null | undefined): number | null {
+  return lastWhere(trail, (e) => e.action === "Resolved" || e.action === "Closed") ?? lastWhere(trail, () => true);
 }
 
 /** The person who raised the incident said it is solved (stars and words), as opposed to the admin resolving it: the last "Resolved" entry carries stars, and only that person rates (lib/requestor-answer.ts). Such an incident needs nobody's confirmation. */
@@ -50,30 +43,21 @@ export function resolvedByRequestor(trail: readonly DatedEntry[] | null | undefi
   return Boolean(last && last.rating !== null && last.rating !== undefined);
 }
 
-/** The moment from which the admin may close a Resolved incident, or null when it is not known. */
-export function adminMayCloseFrom(trail: readonly DatedEntry[] | null | undefined): number | null {
-  const r = resolvedAt(trail);
-  return r === null ? null : r + ADMIN_CLOSE_AFTER_DAYS * DAY_MS;
-}
-
-/** The last moment the requestor may re-open a Closed incident, or null when it is not known. */
+/** The last moment the requestor may re-open an ended (Resolved or Closed) incident, or null when it is not known. */
 export function reopenDeadline(trail: readonly DatedEntry[] | null | undefined): number | null {
-  const c = closedAt(trail);
+  const c = endedAt(trail);
   return c === null ? null : c + REOPEN_WINDOW_DAYS * DAY_MS;
 }
 
 export interface CloseTarget { status: string; auditTrail?: readonly DatedEntry[] | null }
 
 /** Why the ADMIN cannot close this incident now (the message), or null when he can. */
-export function adminCloseProblem(incident: CloseTarget, now: Date = new Date()): string | null {
+export function adminCloseProblem(incident: CloseTarget): string | null {
   switch (incident.status) {
     case INCIDENT_STATUS.PROCESSED:
       return null;
-    case INCIDENT_STATUS.RESOLVED: {
-      const from = adminMayCloseFrom(incident.auditTrail);
-      if (from !== null && now.getTime() < from) return `The person who raised the incident can accept or re-open it until ${new Date(from).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}. You can close it after that.`;
-      return null;
-    }
+    case INCIDENT_STATUS.RESOLVED:
+      return "This incident is already resolved.";
     case INCIDENT_STATUS.CLOSED:
       return "This incident is already closed.";
     case INCIDENT_STATUS.NEW:
@@ -83,18 +67,18 @@ export function adminCloseProblem(incident: CloseTarget, now: Date = new Date())
   }
 }
 
-/** Why the REQUESTOR cannot re-open this CLOSED incident (the message), or null when they can. (Re-opening a Resolved one is always possible and is not decided here.) */
-export function reopenClosedProblem(incident: CloseTarget, now: Date = new Date()): string | null {
-  if (incident.status !== INCIDENT_STATUS.CLOSED) return "Only a closed incident is re-opened here.";
+/** Why the REQUESTOR cannot re-open this ENDED incident (the message), or null when they can. */
+export function reopenProblem(incident: CloseTarget, now: Date = new Date()): string | null {
+  if (incident.status !== INCIDENT_STATUS.CLOSED && incident.status !== INCIDENT_STATUS.RESOLVED) return "Only an incident that has ended is re-opened here.";
   const until = reopenDeadline(incident.auditTrail);
-  if (until !== null && now.getTime() > until) return `The ${REOPEN_WINDOW_DAYS} days in which a closed incident can be re-opened are over. Please raise a new incident.`;
+  if (until !== null && now.getTime() > until) return `The ${REOPEN_WINDOW_DAYS} days in which an incident can be re-opened are over. Please raise a new incident.`;
   return null;
 }
 
-/** The reasons the closing person may choose from, by their role and the state: [] when no reason is asked (accepting a resolution). */
+/** The reasons the closing person may choose from, by their role and the state: [] when that person cannot close in that state. */
 export function allowedClosingReasons(who: "admin" | "requestor", status: string): readonly string[] {
-  if (who === "admin") return status === INCIDENT_STATUS.RESOLVED ? [NO_RESPONSE_REASON] : ADMIN_CLOSING_REASONS;
-  return status === INCIDENT_STATUS.PROCESSED ? USER_CLOSING_REASONS : [];
+  if (status !== INCIDENT_STATUS.PROCESSED) return [];
+  return who === "admin" ? ADMIN_CLOSING_REASONS : USER_CLOSING_REASONS;
 }
 
 // ---------------------------------------------------------------- the words of the audit trail

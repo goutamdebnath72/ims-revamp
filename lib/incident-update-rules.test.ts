@@ -40,8 +40,8 @@ test("a plain comment that only says solved is refused for the support side, not
   assert.ok(updateProblem({ role: "admin", status: "Processed", body: { comment: "problem solved now" } }));
   assert.equal(updateProblem({ role: "network_amc", status: "Processed", body: { comment: "Engineer reached the site at 3 pm" } }), null);
   assert.equal(updateProblem({ role: "standard", status: "Processed", body: { comment: "Solved" } }), null);
-  // closing or accepting a resolution carries its own comment
-  assert.equal(updateProblem({ role: "standard", status: "Resolved", body: { status: "Closed", comment: "Solved" } }), null);
+  // a closing carries its own comment
+  assert.equal(updateProblem({ role: "standard", status: "Processed", body: { status: "Closed", closingReason: "Other", comment: "Solved" } }), null);
 });
 
 test("closing needs a reason from the list for that person and state", () => {
@@ -49,14 +49,14 @@ test("closing needs a reason from the list for that person and state", () => {
   assert.ok(updateProblem({ role: "admin", status: "Processed", body: close({}) }), "no reason");
   assert.ok(updateProblem({ role: "admin", status: "Processed", body: close({ closingReason: "Made up" }) }));
   assert.equal(updateProblem({ role: "admin", status: "Processed", body: close({ closingReason: "Duplicate Incident" }) }), null);
-  assert.equal(updateProblem({ role: "admin", status: "Resolved", body: close({ closingReason: "No response from the user after resolution" }) }), null);
-  assert.ok(updateProblem({ role: "admin", status: "Resolved", body: close({ closingReason: "Duplicate Incident" }) }));
-  // the requestor: a reason when closing a Processed one, none when accepting a Resolved one
+  // Resolved is a final ending: nobody closes it, with a reason or without
+  assert.match(updateProblem({ role: "admin", status: "Resolved", body: close({ closingReason: "Duplicate Incident" }) }) ?? "", /being worked on/);
+  assert.match(updateProblem({ role: "standard", status: "Resolved", body: close({ action: "accept_close" }) }) ?? "", /being worked on/);
+  assert.ok(updateProblem({ role: "admin", status: "Resolved", asRequestor: true, body: close({ closingReason: "Other" }) }));
+  // the requestor: a reason when closing a Processed one
   assert.ok(updateProblem({ role: "standard", status: "Processed", body: close({}) }));
   assert.equal(updateProblem({ role: "standard", status: "Processed", body: close({ closingReason: "Other" }) }), null);
-  assert.equal(updateProblem({ role: "standard", status: "Resolved", body: close({ action: "accept_close" }) }), null);
-  assert.equal(updateProblem({ role: "admin", status: "Resolved", asRequestor: true, body: close({ action: "accept_close" }) }), null);
-  assert.ok(updateProblem({ role: "standard", status: "Resolved", body: { status: "Closed", comment: "  " } }), "a comment is needed");
+  assert.ok(updateProblem({ role: "standard", status: "Processed", body: { status: "Closed", closingReason: "Other", comment: "  " } }), "a comment is needed");
 });
 
 test("re-opening needs the reason in words", () => {

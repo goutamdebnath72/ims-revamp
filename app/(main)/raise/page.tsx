@@ -75,15 +75,7 @@ export default function RaiseIncidentPage() {
         refetchIncidents();
       }
 
-      const successMessage =
-        formData.incidentType?.toLowerCase() === "ess password"
-          ? `Incident #${newIncident.id} raised. The user will be notified via email upon password reset.`
-          : `Your incident #${newIncident.id} has been submitted.`;
-
-      showNotification(
-        { title: "Success!", message: successMessage },
-        "success"
-      );
+      // no toast on success: the card in the middle of the page says it all (the incident number, and for an ESS password reset the e-mail note)
 
       // The optional pictures follow the incident, one request each; a failure never undoes the incident, it is only said.
       if (images.length > 0) {

@@ -96,13 +96,11 @@ const incident = (status: string, trail: { action: string; rating?: number | nul
   id: "1", status, incidentType: { id: "1", name: "SAP PASSWORD/AUTHENTICATION" }, requestor: { ticketNo: "111111", name: "A B" }, auditTrail: trail.map((e, i) => ({ id: String(i), timestamp: new Date(2026, 11, 17, 10, i).toISOString(), author: "x", comment: "c", incidentId: "1", ...e })),
 }) as never;
 
-test("flags: a Resolved incident the person resolved needs no confirmation; the admin's Resolved still does", () => {
+test("flags: a Resolved incident needs nobody's confirmation, whoever resolved it; only the thank-you differs", () => {
   const mine = viewerFlags(raiser, incident("Resolved", [entry("Resolved", 5)]));
-  assert.equal(mine.resolvedByYou, true);
-  assert.equal(mine.canUserConfirm, false);
+  assert.deepEqual([mine.resolvedForYou, mine.resolvedByYou], [true, true]);
   const admins = viewerFlags(raiser, incident("Resolved", [entry("Resolved")]));
-  assert.equal(admins.resolvedByYou, false);
-  assert.equal(admins.canUserConfirm, true);
+  assert.deepEqual([admins.resolvedForYou, admins.resolvedByYou], [true, false]);
 });
 
 test("flags: after 'not solved' the admin gets the Reset button back and the person's form waits with its own words", () => {

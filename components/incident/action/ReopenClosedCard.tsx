@@ -1,9 +1,9 @@
 "use client";
 
 // components/incident/action/ReopenClosedCard.tsx
-// "NOT SATISFIED? RE-OPEN IT": shown to the person who raised an incident after it has been CLOSED (by themselves, or by the admin because they did not answer). For REOPEN_WINDOW_DAYS (15) days after the closing they may re-open it with a reason; after that they are asked to raise a new incident (rules: lib/closing-rules.ts). A re-opened incident is back with the support team and a new round of work begins.
+// "NOT SATISFIED? RE-OPEN IT": shown to the person who raised an incident after it has been CLOSED (by themselves, or by the admin with a reason). For REOPEN_WINDOW_DAYS (15) days after the closing they may re-open it with a reason; after that they are asked to raise a new incident (rules: lib/closing-rules.ts). A re-opened incident is back with the support team and a new round of work begins.
 import { RotateCcw } from "lucide-react";
-import { REOPEN_WINDOW_DAYS, closedAt, reopenClosedProblem, reopenDeadline } from "@/lib/closing-rules";
+import { REOPEN_WINDOW_DAYS, endedAt, reopenProblem, reopenDeadline } from "@/lib/closing-rules";
 import { ReopenForm } from "./ReopenForm";
 import type { ResolutionInput } from "@/lib/incident-update";
 import type { IncidentDTO } from "@/lib/types";
@@ -11,14 +11,14 @@ import type { IncidentDTO } from "@/lib/types";
 const date = (ms: number) => new Date(ms).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
 export function ReopenClosedCard({ incident, onReopen }: { incident: IncidentDTO; onReopen: (p: ResolutionInput) => unknown }) {
-  const late = reopenClosedProblem(incident);
+  const late = reopenProblem(incident);
   const until = reopenDeadline(incident.auditTrail);
-  const closed = closedAt(incident.auditTrail);
+  const closed = endedAt(incident.auditTrail);
   return (
     <section aria-label="Re-open this incident" className="glass rounded-3xl p-5 sm:p-6">
       <h2 className="mb-3 flex items-center gap-3 font-heading text-lg font-bold text-ink">
         <span className="grid size-10 place-items-center rounded-2xl bg-amber-500/15 text-amber-700 dark:text-amber-300"><RotateCcw className="size-5" aria-hidden /></span>
-        Not satisfied with the resolution?
+        Is the problem still there?
       </h2>
       {late ? (
         <p className="text-sm leading-relaxed text-ink-soft">{closed ? `This incident was closed on ${date(closed)}. ` : ""}{late}</p>

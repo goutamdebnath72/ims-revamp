@@ -15,7 +15,7 @@ export type AnswerMode = "resolved" | "not_resolved" | "close";
 export interface AnswerInput { comment: string; rating?: number | null; closingReason?: string | null }
 
 /** The actions a person who raised an incident may send (nothing else: the server refuses any other action word from them, so nobody can write an "audit" line of their own). */
-export const REQUESTOR_ACTIONS: readonly string[] = [RESOLUTION_ACTIONS.RESOLVE, RESOLUTION_ACTIONS.CLOSE, RESOLUTION_ACTIONS.RE_OPEN, RESOLUTION_ACTIONS.ACCEPT_CLOSE, RESOLUTION_ACTIONS.USER_RESOLVE, RESOLUTION_ACTIONS.NOT_RESOLVED];
+export const REQUESTOR_ACTIONS: readonly string[] = [RESOLUTION_ACTIONS.RESOLVE, RESOLUTION_ACTIONS.CLOSE, RESOLUTION_ACTIONS.RE_OPEN, RESOLUTION_ACTIONS.USER_RESOLVE, RESOLUTION_ACTIONS.NOT_RESOLVED];
 
 export interface AnswerWords { title: string; intro: string; /** shown only for Close: the difference from Resolved, in plain words */ difference?: string; commentLabel: string; placeholder: string; confirm: string }
 

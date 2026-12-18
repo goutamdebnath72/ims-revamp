@@ -2,14 +2,14 @@
 //
 // WHAT IS SENT WHEN SOMEONE ACTS ON AN INCIDENT, and the words of its dialogs, as plain functions (tested by lib/incident-update.test.ts). Moved out of the page so that the page only shows and sends.
 //   buildUpdatePayload   a comment, a change of type or priority, a referral to Telecom or ETL
-//   resolutionPayload    resolve, close, accept and close, re-open
+//   resolutionPayload    resolve, close, re-open, the solution given
 //   the closing reasons, the dialog title, when "confirm" stays disabled
 //   splitComment / joinComment   an audit comment is "system part --- person's part"; only the person's part is edited
 import { DIALOG_CONTEXTS, INCIDENT_STATUS, RESOLUTION_ACTIONS, TEAMS } from "@/lib/constants";
 import type { IncidentDTO } from "@/lib/types";
 import type { ReportInput } from "@/lib/field-report";
 import type { AdminRecord } from "@/lib/troubleshooting";
-import { ADMIN_CLOSING_REASONS, NO_RESPONSE_REASON, USER_CLOSING_REASONS } from "@/lib/closing-rules";
+import { ADMIN_CLOSING_REASONS, USER_CLOSING_REASONS } from "@/lib/closing-rules";
 
 export interface IncidentPatchPayload {
   action?: string;
@@ -70,7 +70,6 @@ export interface ResolutionInput { action: string; comment: string; rating?: num
 export function resolutionPayload(data: ResolutionInput): IncidentPatchPayload | null {
   const payload: IncidentPatchPayload = { ...data };
   switch (data.action) {
-    case RESOLUTION_ACTIONS.ACCEPT_CLOSE: payload.status = INCIDENT_STATUS.CLOSED; break;
     case RESOLUTION_ACTIONS.RE_OPEN: payload.status = INCIDENT_STATUS.PROCESSED; payload.rating = null; break;
     case RESOLUTION_ACTIONS.CLOSE: payload.status = INCIDENT_STATUS.CLOSED; break;
     case RESOLUTION_ACTIONS.RESOLVE: payload.status = INCIDENT_STATUS.RESOLVED; break;
@@ -90,29 +89,25 @@ export function resolutionPayload(data: ResolutionInput): IncidentPatchPayload |
 export { ADMIN_CLOSING_REASONS, USER_CLOSING_REASONS } from "@/lib/closing-rules";
 
 export const closingReasonsFor = (context: string): readonly string[] =>
-  context === DIALOG_CONTEXTS.USER_CLOSE ? USER_CLOSING_REASONS : context === DIALOG_CONTEXTS.ADMIN_CLOSE_UNANSWERED ? [NO_RESPONSE_REASON] : ADMIN_CLOSING_REASONS;
+  context === DIALOG_CONTEXTS.USER_CLOSE ? USER_CLOSING_REASONS : ADMIN_CLOSING_REASONS;
 
 /** The two admin contexts of the final step: "Solution given" (the caller answers next) and, once the caller stayed silent, "Resolve". Both also offer Close. */
 export const isAdminContext = (context: string): boolean => context === DIALOG_CONTEXTS.ADMIN_RESOLVE_CLOSE || context === DIALOG_CONTEXTS.ADMIN_SOLUTION_GIVEN;
 
 export function resolutionTitle(context: string): string {
   if (context === DIALOG_CONTEXTS.ADMIN_SOLUTION_GIVEN) return "Solution given";
-  if (context === DIALOG_CONTEXTS.USER_CONFIRM_RESOLUTION) return "Resolution Feedback";
-  if (context === DIALOG_CONTEXTS.USER_CLOSE || context === DIALOG_CONTEXTS.ADMIN_CLOSE_UNANSWERED) return "Close Incident";
+  if (context === DIALOG_CONTEXTS.USER_CLOSE) return "Close Incident";
   return "Finalize Incident";
 }
 
 /** The action the dialog starts on: a closing (by the requestor, or by the admin after the waiting period) starts on "close", everyone else on "resolve". */
-export const initialResolutionAction = (context: string): string => (context === DIALOG_CONTEXTS.USER_CLOSE || context === DIALOG_CONTEXTS.ADMIN_CLOSE_UNANSWERED ? RESOLUTION_ACTIONS.CLOSE : context === DIALOG_CONTEXTS.ADMIN_SOLUTION_GIVEN ? RESOLUTION_ACTIONS.SOLUTION_GIVEN : RESOLUTION_ACTIONS.RESOLVE);
+export const initialResolutionAction = (context: string): string => (context === DIALOG_CONTEXTS.USER_CLOSE ? RESOLUTION_ACTIONS.CLOSE : context === DIALOG_CONTEXTS.ADMIN_SOLUTION_GIVEN ? RESOLUTION_ACTIONS.SOLUTION_GIVEN : RESOLUTION_ACTIONS.RESOLVE);
 
 /** "Confirm" stays disabled until there is a comment (the solution given has none: its report says it), and a reason when closing. */
 export function resolutionConfirmDisabled(p: { action: string; context: string; comment: string; closingReason: string }): boolean {
   if (p.action === RESOLUTION_ACTIONS.SOLUTION_GIVEN) return false;
   return !p.comment.trim() || (p.action === RESOLUTION_ACTIONS.CLOSE && !p.closingReason) || (p.context === DIALOG_CONTEXTS.USER_CLOSE && !p.closingReason);
 }
-
-/** Does the dialog ask for a star rating? Only when the requestor confirms: only the person who raised the incident rates it (the admin's Resolve carries no stars). */
-export const asksForRating = (_action: string, context: string): boolean => context === DIALOG_CONTEXTS.USER_CONFIRM_RESOLUTION;
 
 // ---------------------------------------------------------------- an audit comment: "system part", a line "---", "person's part"
 

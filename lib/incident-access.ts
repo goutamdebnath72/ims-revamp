@@ -10,7 +10,7 @@ import type { SessionUserLike } from "./types";
 import { isOwnerOf, isRaiserOf, type OnBehalfTarget } from "./on-behalf";
 import { canFileReport, isReportAction } from "./field-report";
 import { adminMayNotAct, adminMayNotSee } from "./sp-admin-referral";
-import { adminCloseProblem, reopenClosedProblem, type DatedEntry } from "./closing-rules";
+import { adminCloseProblem, reopenProblem, type DatedEntry } from "./closing-rules";
 import { callerAnswerDue, dueDay, waitingForCaller } from "./solution-wait";
 
 export type AccessResult = { ok: true } | { ok: false; status: number; message: string };
@@ -114,21 +114,18 @@ export function canUpdateIncident(
   if (!seen.ok) return seen;
   // A report: only the roles that attend jobs, and only while the incident is in their hands.
   if (body?.report !== undefined && body?.report !== null && !canFileReport(user?.role, incident)) return no(403, "You cannot file a report on this incident now.");
-  // Closing and re-opening (lib/closing-rules.ts): the person who raised the incident closes first, then the admin; a closed incident is changed only by its requestor re-opening it, within the time allowed.
+  // Closing and re-opening (lib/closing-rules.ts): Resolved and Closed are two endings; an ended incident is changed only by its requestor re-opening it, within the time allowed.
   const to = typeof body?.status === "string" ? body.status : undefined;
-  if (incident && incident.status === INCIDENT_STATUS.CLOSED) {
-    if (!isRequestorOf(user, incident) || to !== INCIDENT_STATUS.PROCESSED) return no(403, "A closed incident cannot be changed. Only the person who raised it can re-open it.");
-    const late = reopenClosedProblem(incident, now);
+  if (incident && (incident.status === INCIDENT_STATUS.CLOSED || incident.status === INCIDENT_STATUS.RESOLVED)) {
+    if (!isRequestorOf(user, incident) || to !== INCIDENT_STATUS.PROCESSED) return no(403, `A ${incident.status.toLowerCase()} incident cannot be changed. Only the person who raised it can re-open it.`);
+    const late = reopenProblem(incident, now);
     if (late) return no(403, late);
     if (keysOf(body).some((k) => !ONLY_COMMENT_AND_STATUS.has(k))) return no(403, "You are not allowed to make this change.");
     return ok;
   }
   if (isAdmin(user) && to === INCIDENT_STATUS.CLOSED && incident) {
-    // an admin who is also the one who raised it closes as the requestor does, in the requestor's turn
-    if (!(isRequestorOf(user, incident) && incident.status === INCIDENT_STATUS.RESOLVED)) {
-      const early = adminCloseProblem(incident, now);
-      if (early) return no(403, early);
-    }
+    const early = adminCloseProblem(incident);
+    if (early) return no(403, early);
   }
   // Handed to the SP Admin: the admin who referred it can read it, but the SP Admin looks after it now.
   if (adminMayNotAct(user?.role, incident ?? {}, isRequestorOf(user, incident))) return no(403, "This incident is with the SP Admin now. Only the SP Admin can change it.");
@@ -149,15 +146,10 @@ export function canUpdateIncident(
     if (to && !([INCIDENT_STATUS.CLOSED, INCIDENT_STATUS.PROCESSED, INCIDENT_STATUS.RESOLVED] as string[]).includes(to)) return refuse();
     // "it is solved" (Resolved, with stars) only while the incident is Processed; the words and stars are checked by lib/requestor-answer.ts
     if (to === INCIDENT_STATUS.RESOLVED && (incident.status !== INCIDENT_STATUS.PROCESSED || body?.action !== RESOLUTION_ACTIONS.USER_RESOLVE)) return refuse();
-    // closing needs the incident to be Processed or Resolved; re-opening (to Processed) only from Resolved.
-    if (
-      to === INCIDENT_STATUS.CLOSED &&
-      !([INCIDENT_STATUS.PROCESSED, INCIDENT_STATUS.RESOLVED] as string[]).includes(incident.status)
-    ) {
-      return refuse();
-    }
-    // Re-opening (to Processed) is only from Resolved (a Closed one is handled above, within its time): not as a way to take a New or referred (Pending Telecom/ETL) incident out of the admin's hands.
-    if (to === INCIDENT_STATUS.PROCESSED && incident.status !== INCIDENT_STATUS.RESOLVED) return refuse();
+    // closing is only while the incident is Processed (an ended one is handled above)
+    if (to === INCIDENT_STATUS.CLOSED && incident.status !== INCIDENT_STATUS.PROCESSED) return refuse();
+    // Re-opening (to Processed) belongs to an ended incident (handled above, within its time): not a way to take a New or referred (Pending Telecom/ETL) incident out of the admin's hands.
+    if (to === INCIDENT_STATUS.PROCESSED) return refuse();
     return ok;
   }
 

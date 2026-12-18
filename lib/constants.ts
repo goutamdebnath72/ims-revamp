@@ -48,10 +48,7 @@ export const INCIDENT_TYPES = {
 export const DIALOG_CONTEXTS = {
   ADMIN_RESOLVE_CLOSE: "admin_resolve_close",
   USER_CLOSE: "user_close",
-  USER_CONFIRM_RESOLUTION: "user_confirm_resolution",
-  /** The admin closes a Resolved incident whose requestor has not answered within the waiting period (lib/closing-rules.ts). */
-  ADMIN_CLOSE_UNANSWERED: "admin_close_unanswered",
-  /** The requestor re-opens an incident that has been closed. */
+  /** The requestor re-opens an incident that has ended (Resolved or Closed). */
   USER_REOPEN_CLOSED: "user_reopen_closed",
   /** The admin says the solution is given (or closes the incident); the incident stays with the caller's answer to come. */
   ADMIN_SOLUTION_GIVEN: "admin_solution_given",
@@ -61,7 +58,6 @@ export const RESOLUTION_ACTIONS = {
   RESOLVE: "resolve",
   CLOSE: "close",
   RE_OPEN: "re_open",
-  ACCEPT_CLOSE: "accept_close",
   /** The person who raised the incident says the support team's work solved it (stars and words): the incident becomes Resolved (lib/requestor-answer.ts). */
   USER_RESOLVE: "user_resolve",
   /** The person who raised the incident says it is NOT solved (for example the new password does not work): the incident stays open, and the admin sees the words. */

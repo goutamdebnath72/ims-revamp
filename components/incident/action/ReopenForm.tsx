@@ -1,7 +1,7 @@
 "use client";
 
 // components/incident/action/ReopenForm.tsx
-// THE RE-OPEN FORM of the person who raised an incident: why (a few words) and the button. Shared by the card of a CLOSED incident (ReopenClosedCard) and the card of an incident the person resolved themselves (ResolvedByYouCard); a re-opened incident is back with the support team and a new round of work begins (lib/closing-rules.ts).
+// THE RE-OPEN FORM of the person who raised an incident: why (a few words) and the button. Shared by the card of a CLOSED incident (ReopenClosedCard) and the card of a RESOLVED one (ResolvedCard); a re-opened incident is back with the support team and a new round of work begins (lib/closing-rules.ts).
 import * as React from "react";
 import { useLoading } from "@/context/LoadingContext";
 import { Button, Textarea } from "@/components/ui";

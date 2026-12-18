@@ -4,7 +4,7 @@
 //   viewerFlags      who the viewer is for this incident (requestor, admin, the assigned team, ...) and which buttons follow from it
 //   actionFormKind   which of the role forms the person gets
 //   formDisabled     whether that form is greyed out right now
-//   lifecycle        the progress line at the top (Raised, In progress, Resolved, Closed) and where the incident stands on it
+//   lifecycle        the progress line at the top (Raised, In progress, then the fork into Resolved and Closed) and where the incident stands on it
 //   finalEntryIndex  which entry of the audit trail is the last "resolved"/"closed" one (it is drawn in green)
 // The server stays the authority (app/api/incidents/[id]); this only decides what to show.
 import { AUDIT_ACTIONS, INCIDENT_STATUS, INCIDENT_TYPES, RESOLUTION_ACTIONS, TEAMS, USER_ROLES } from "@/lib/constants";
@@ -39,9 +39,9 @@ export interface ViewerFlags {
   isResolved: boolean;
   showResetButton: boolean;
   showSapResetButton: boolean;
-  /** The requestor is asked to confirm a resolution. */
-  canUserConfirm: boolean;
-  /** The requestor resolved this incident themselves (stars and words): a thank-you card, with a way to re-open if it comes back. */
+  /** The incident is Resolved and it is the viewer's own: a card with what was done and a way to re-open it if the problem comes back. */
+  resolvedForYou: boolean;
+  /** The viewer resolved it themselves (stars and words), so the card thanks them. */
   resolvedByYou: boolean;
   /** The requestor may close an incident that is being worked on. */
   canUserClose: boolean;
@@ -76,15 +76,15 @@ export function viewerFlags(user: Viewer | null | undefined, incident: IncidentD
   const hasBeenReset = resetStands(trail);
   const showResetButton = isAdmin && !isResolved && sameName(typeName, INCIDENT_TYPES.ESS_PASSWORD) && incident.status !== INCIDENT_STATUS.NEW && !hasBeenReset;
   const showSapResetButton = isAdmin && !isResolved && Boolean(typeName?.toLowerCase().includes("sap password")) && incident.status !== INCIDENT_STATUS.NEW && !hasBeenReset;
-  // an incident the person resolved themselves (with stars) needs no confirmation
-  const resolvedByYou = isRequestor && incident.status === INCIDENT_STATUS.RESOLVED && resolvedByRequestor(trail);
-  const canUserConfirm = isRequestor && incident.status === INCIDENT_STATUS.RESOLVED && !resolvedByYou;
-  const canUserClose = isRequestor && !canUserConfirm && incident.status === INCIDENT_STATUS.PROCESSED;
+  // Resolved is final (lib/closing-rules.ts): nobody confirms it; the person who raised it only sees it and may re-open it
+  const resolvedForYou = isRequestor && incident.status === INCIDENT_STATUS.RESOLVED;
+  const resolvedByYou = resolvedForYou && resolvedByRequestor(trail);
+  const canUserClose = isRequestor && incident.status === INCIDENT_STATUS.PROCESSED;
   const canUserAnswer = isRequestor && incident.status === INCIDENT_STATUS.PROCESSED && solutionStands(trail);
   const silent = callerSilent(incident, now);
   const canReport = canFileReport(role, incident);
   const referredToSpAdmin = isReferredToSpAdmin(incident);
-  return { isAdmin, isSpAdmin, referredToSpAdmin, canReferToSpAdmin: canReferToSpAdmin(role, incident), isRequestor, isAffected, isTelecomUser, isEtlUser, isAssignedAMC, showActionArea, isResolved, showResetButton, showSapResetButton, canUserConfirm, resolvedByYou, canUserClose, canUserAnswer, callerSilent: silent, canReport };
+  return { isAdmin, isSpAdmin, referredToSpAdmin, canReferToSpAdmin: canReferToSpAdmin(role, incident), isRequestor, isAffected, isTelecomUser, isEtlUser, isAssignedAMC, showActionArea, isResolved, showResetButton, showSapResetButton, resolvedForYou, resolvedByYou, canUserClose, canUserAnswer, callerSilent: silent, canReport };
 }
 
 export type ActionFormKind = "admin" | "telecom" | "etl" | "amc" | "requestor";
@@ -120,13 +120,23 @@ export function formDisabled(f: Pick<ViewerFlags, "isAdmin" | "isRequestor" | "i
 // ---------------------------------------------------------------- the progress line
 
 export type StepState = "done" | "current" | "upcoming";
-export interface LifecycleStep { key: "raised" | "progress" | "resolved" | "closed"; label: string; state: StepState }
+export interface LifecycleStep { key: "raised" | "progress" | "resolved" | "closed"; label: string; /** one plain line that tells the two endings apart (only on the two endings) */ hint?: string; state: StepState }
 
-/** Four steps; "In progress" is worded by the real status when it is one of the pending-with-a-team states. A reopened incident is back at "In progress". */
+/** What each ending means, in the simplest words: the progress line shows them so nobody mixes the two up. */
+export const ENDING_HINTS = { resolved: "The work was done. The problem is solved.", closed: "No service is needed any more. It is not solved." } as const;
+
+/** The progress line is a FORK: Raised, In progress, then two parallel endings, Resolved and Closed (lib/closing-rules.ts: neither comes after the other). The ending the incident reached is "done" (ticked), the other stays "upcoming". "In progress" is worded by the real status when it is one of the pending-with-a-team states. A reopened incident is back at "In progress". */
 export function lifecycle(status: string): LifecycleStep[] {
-  const at = status === INCIDENT_STATUS.CLOSED ? 3 : status === INCIDENT_STATUS.RESOLVED ? 2 : status === INCIDENT_STATUS.NEW ? 0 : 1;
-  const names: Array<[LifecycleStep["key"], string]> = [["raised", "Raised"], ["progress", status.startsWith("Pending") ? status : "In progress"], ["resolved", "Resolved"], ["closed", "Closed"]];
-  return names.map(([key, label], i) => ({ key, label, state: i < at ? "done" : i === at ? "current" : "upcoming" }));
+  const resolved = status === INCIDENT_STATUS.RESOLVED;
+  const closed = status === INCIDENT_STATUS.CLOSED;
+  const at = resolved || closed ? 2 : status === INCIDENT_STATUS.NEW ? 0 : 1;
+  const early = (i: number): StepState => (i < at ? "done" : i === at ? "current" : "upcoming");
+  return [
+    { key: "raised", label: "Raised", state: early(0) },
+    { key: "progress", label: status.startsWith("Pending") ? status : "In progress", state: early(1) },
+    { key: "resolved", label: "Resolved", hint: ENDING_HINTS.resolved, state: resolved ? "done" : "upcoming" },
+    { key: "closed", label: "Closed", hint: ENDING_HINTS.closed, state: closed ? "done" : "upcoming" },
+  ];
 }
 
 // ---------------------------------------------------------------- the audit trail

@@ -20,10 +20,9 @@ import { AuditThread } from "@/components/incident/details/AuditThread";
 import { DetailsPanel } from "@/components/incident/details/DetailsPanel";
 import { RaiseStory } from "@/components/incident/details/RaiseStory";
 import { ActionPanel } from "@/components/incident/action/ActionPanel";
-import { ConfirmResolutionCard } from "@/components/incident/action/ConfirmResolutionCard";
-import { AdminCloseCard } from "@/components/incident/action/AdminCloseCard";
+import { AdminResolvedCard } from "@/components/incident/action/AdminResolvedCard";
 import { ReopenClosedCard } from "@/components/incident/action/ReopenClosedCard";
-import { ResolvedByYouCard } from "@/components/incident/action/ResolvedByYouCard";
+import { ResolvedCard } from "@/components/incident/action/ResolvedCard";
 import { IncidentDialogs, type OpenDialog } from "@/components/incident/dialogs/IncidentDialogs";
 import { useIncidentPage } from "@/components/incident/useIncidentPage";
 import useBack from "@/hooks/useBack";
@@ -81,14 +80,11 @@ export default function IncidentDetailsPage() {
             incident.status === INCIDENT_STATUS.CLOSED ? (
               // a closed incident: only the person who raised it can re-open it, for a limited time (lib/closing-rules.ts)
               flags.isRequestor ? <ReopenClosedCard incident={incident} onReopen={resolve} /> : null
-            ) : flags.resolvedByYou ? (
-              // the person resolved it themselves (stars and words): thank them, and let them re-open it if it comes back
-              <ResolvedByYouCard incident={incident} onReopen={resolve} />
-            ) : flags.canUserConfirm ? (
-              <ConfirmResolutionCard onConfirm={resolve} />
+            ) : flags.resolvedForYou ? (
+              // Resolved is final: the person who raised it only sees it, and may re-open it if the problem comes back
+              <ResolvedCard incident={incident} byYou={flags.resolvedByYou} onReopen={resolve} />
             ) : incident.status === INCIDENT_STATUS.RESOLVED && flags.isAdmin ? (
-              // the person who raised it closes first; the admin after the waiting period
-              <AdminCloseCard incident={incident} onClose={() => open({ kind: "resolve", context: DIALOG_CONTEXTS.ADMIN_CLOSE_UNANSWERED })} />
+              <AdminResolvedCard incident={incident} />
             ) : (
               <ActionPanel
                 incident={incident} kind={kind} held={held}

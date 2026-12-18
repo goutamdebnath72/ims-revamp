@@ -7,7 +7,7 @@
 //   - Resolved needs a complete "solved" report in the incident (or one sent with the step), and only from Processed;
 //   - a plain comment that says nothing but "solved" is refused;
 //   - no referral without concrete troubleshooting (lib/troubleshooting.ts): the admin's referral to Telecom / ETL / a vendor is refused until the incident holds a complete self-check of the person or the admin's own phone record; that record must be complete;
-//   - closing needs a reason from the list for that person and state (lib/closing-rules.ts), re-opening needs the reason in words.
+//   - closing is only while the incident is Processed and needs a reason from the list for that person (lib/closing-rules.ts); Resolved is a separate ending, nobody accepts-and-closes it; re-opening needs the reason in words.
 // Pure: the route passes the role, the incident's status and trail and the body. The answer is the message to show, or null when the update may go on.
 
 import { AUDIT_ACTIONS, INCIDENT_STATUS, RESOLUTION_ACTIONS, TEAMS, USER_ROLES } from "./constants";
@@ -86,12 +86,12 @@ export function updateProblem(p: { role?: string; status: string; trail?: readon
     if (body.status !== undefined && body.status !== null) return "Giving the solution does not change the status: the caller answers it.";
     if (!report || report.outcome !== "solved") return "Write the issue found and the solution provided.";
   }
-  // closing: a reason from the list for this person and this state. An admin who raised the incident closes a Resolved one as its requestor does (accepting it, no reason).
+  // closing: only while the incident is being worked on, with a reason from the list for this person (Resolved and Closed are two endings: lib/closing-rules.ts)
   if (body.status === INCIDENT_STATUS.CLOSED) {
-    const who = isAdmin && !(p.asRequestor && status === INCIDENT_STATUS.RESOLVED) ? "admin" : "requestor";
-    const reasons = allowedClosingReasons(who, status);
+    if (status !== INCIDENT_STATUS.PROCESSED) return "Only an incident that is being worked on can be closed.";
+    const reasons = allowedClosingReasons(isAdmin && !p.asRequestor ? "admin" : "requestor", status);
     const reason = typeof body.closingReason === "string" ? body.closingReason : "";
-    if (reasons.length > 0 && !reasons.includes(reason)) return "Choose a reason for closing the incident.";
+    if (!reasons.includes(reason)) return "Choose a reason for closing the incident.";
     return comment.trim() ? null : "Write a comment for the closing.";
   }
   // re-opening: say why, in words
