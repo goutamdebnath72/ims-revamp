@@ -24,6 +24,7 @@ import { SapIlinkClientChecks } from "@/components/raise/connectivity/SapIlinkCl
 import { PcStartQuestion, PcStartResult } from "@/components/raise/connectivity/PcStartQuestion";
 import { isPhoneCall, noWayOut } from "@/lib/phone-call";
 import { pcNotStartingResult, pcStartLine, type PcStartAnswer } from "@/lib/pc-start";
+import { NetworkPathKnowledge } from "@/components/raise/connectivity/NetworkPathKnowledge";
 import { ModemQuestion, MrsPaxChips, SwitchPowerQuestion } from "@/components/raise/connectivity/PowerQuestions";
 import { useEtlPax, useMrsPax } from "@/components/raise/connectivity/useMrsPax";
 import { modemLine, switchPowerCutAdvice, switchPowerCutResult, switchPowerLine, type ModemAnswer, type PowerAnswer } from "@/lib/connectivity-power";
@@ -803,6 +804,8 @@ export function NetworkTroubleshooter({
         </div>
       ) : (
         <div className="space-y-4">
+          {/* only an admin or sup-admin sees this knowledge button (lib/network-path-knowledge.ts): a standard user never does */}
+          {isAdmin && <NetworkPathKnowledge />}
           {/* Guided Step 1: does that PC start properly? (lib/pc-start.ts) A PC without its desktop is hardware / Windows, ETL's work, not the network's. */}
           <PcStartQuestion
             id="raise-anchor-pc-start"
