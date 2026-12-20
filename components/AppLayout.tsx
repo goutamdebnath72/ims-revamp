@@ -1,5 +1,7 @@
 "use client";
 
+import { preload } from "swr";
+import { jsonFetcher } from "@/lib/fetcher";
 import * as React from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
@@ -182,6 +184,23 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const visibleMenuItems = allMenuItems.filter((item) =>
     user?.role ? item.roles.includes(user.role) : false
   );
+
+  // The menu items are buttons (router.push), not links, so Next never loaded the next page ahead of the click: the click then waited for the page's code and its data (the Raise Incident page, with its many forms, took long on Vercel).
+  // I ask Next to load every page of the menu ahead, once the page is idle (my rule, 2026-12-20).
+  const menuHrefs = visibleMenuItems.map((item) => item.href).join("|");
+  React.useEffect(() => {
+    if (!menuHrefs) return;
+    const load = () => {
+      menuHrefs.split("|").forEach((href) => { if (href !== "/search") router.prefetch(href); });
+      // The two lists the raise form needs are asked for now, so they are in the browser when the form opens (same key and fetcher as the form's).
+      preload("/api/incident-types", jsonFetcher).catch(() => {});
+      preload("/api/departments", jsonFetcher).catch(() => {});
+    };
+    const w = window as Window & { requestIdleCallback?: (cb: () => void) => number; cancelIdleCallback?: (id: number) => void };
+    if (w.requestIdleCallback) { const id = w.requestIdleCallback(load); return () => w.cancelIdleCallback?.(id); }
+    const t = window.setTimeout(load, 800);
+    return () => window.clearTimeout(t);
+  }, [menuHrefs, router]);
 
   const [currentShift, setCurrentShift] = React.useState(getCurrentShift());
   React.useEffect(() => {

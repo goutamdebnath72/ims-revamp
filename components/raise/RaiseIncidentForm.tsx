@@ -48,11 +48,7 @@ import {
   UsersRound,
 } from "lucide-react";
 import InfoTooltip from "@/components/InfoTooltip";
-import { NetworkTroubleshooter } from "@/components/raise/connectivity/NetworkTroubleshooter";
-import { BiometricTroubleshooter } from "@/components/raise/biometric/BiometricTroubleshooter";
-import { CctvTroubleshooter } from "@/components/raise/cctv/CctvTroubleshooter";
-import { EpmsTroubleshooter, SrmTroubleshooter } from "@/components/raise/need/NeedCheck";
-import { SapGuiInstallTroubleshooter } from "@/components/raise/sapgui/SapGuiInstallTroubleshooter";
+import { BiometricTroubleshooter, CctvTroubleshooter, EpmsTroubleshooter, NetworkTroubleshooter, SapGuiInstallTroubleshooter, SrmTroubleshooter, preloadChecks } from "@/components/raise/lazyChecks";
 import { ImageAttachments } from "@/components/raise/ImageAttachments";
 import { SapPasswordTriageSection } from "@/components/raise/SapPasswordTriageSection";
 import { RaiseSidebarSummary } from "@/components/raise/RaiseSidebarSummary";
@@ -657,6 +653,9 @@ export default function RaiseIncidentForm({
     },
     [triggerSpotlight]
   );
+
+  // The five checks are separate downloads (lazyChecks.ts); I fetch them quietly once the form stands, so that choosing a type shows its check at once.
+  React.useEffect(() => { preloadChecks(); }, []);
 
   // Hydrate saved draft once per authenticated user load
   React.useEffect(() => {

@@ -273,3 +273,10 @@ Honest note: the exact hang on my own PC was not reproduced in the normal path (
 - A `px` anywhere fails the sizing guard; use `rem`.
 - Logging out of the GitHub command line tool can remove the saved Git login from the keychain; check before logging out.
 - Never print secrets, even inside a check command.
+
+### Raise page speed (2026-12-20 note, owner: "it took long to load the Raise Incident page on Vercel")
+- The raise page's own code went from 81 KB to 23 KB (gzip): the five checks (Network, Biometric, CCTV, EPMS/SRM, SAP GUI install) are separate downloads (`components/raise/lazyChecks.ts`, `next/dynamic`, browser only) and are fetched quietly once the form stands (`preloadChecks()`).
+- The sidebar items are buttons, so Next never loaded a page ahead of the click; `AppLayout` now prefetches every menu page when the browser is idle, and asks for the incident-type and department lists (`preload`, same key as the form's) so the form opens with them.
+- `/api/incident-types` and `/api/departments` send `Cache-Control: private, max-age=300, stale-while-revalidate=3600`.
+- Not changed, and the likely rest of the wait on a cold start: each API call on Vercel starts its own function and re-reads the role from the database (`lib/live-role.ts`). To find the exact slow call, open the browser's Network tab on the raise page and read the Time column.
+
