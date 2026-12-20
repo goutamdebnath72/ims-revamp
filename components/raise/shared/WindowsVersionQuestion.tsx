@@ -3,35 +3,35 @@
 // components/raise/shared/WindowsVersionQuestion.tsx
 //
 // "WHAT IS YOUR WINDOWS OS VERSION?" with the keyboard tip (Windows key + Pause/Break), written ONCE for every self-check that asks it (Biometric, SAP GUI Installation). The answers and the words are lib/windows-version.ts.
-// The caller keeps the answer, gives the anchor id its own scroll/restore code uses, and may change the "Step A" badge and the question.
+// The caller keeps the answer, gives the anchor id its own scroll/restore code uses, and may change the step letter ("A") and the question. The heading is the shared StepTitle, so it is bright while it is the step being followed.
 
 import { KeyCap, WindowsKey } from "@/components/ui";
 import { cn } from "dsp-shared/cn";
+import { StepTitle } from "@/components/raise/shared/StepTitle";
 import { WINDOWS_VERSION_CHOICES, WINDOWS_VERSION_HINT, type WindowsVersion } from "@/lib/windows-version";
 
 export interface WindowsVersionQuestionProps {
   value: WindowsVersion;
   onChange: (next: Exclude<WindowsVersion, "">) => void;
   anchorId: string;
-  /** The small coloured badge before the question ("Step A"); nothing when empty. */
+  /** The letter in the badge before the question ("A"); no badge when empty (the card around it already has its own number). */
   stepLabel?: string;
   question?: string;
 }
 
-export function WindowsVersionQuestion({ value, onChange, anchorId, stepLabel = "Step A", question = "What is your Windows OS version?" }: WindowsVersionQuestionProps) {
+export function WindowsVersionQuestion({ value, onChange, anchorId, stepLabel = "A", question = "What is your Windows OS version?" }: WindowsVersionQuestionProps) {
   return (
     <div id={anchorId}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          {stepLabel && (
-            <span className="inline-flex items-center rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 px-2.5 py-0.5 text-[0.6875rem] font-extrabold uppercase tracking-wider text-white shadow-sm">
-              {stepLabel}
-            </span>
-          )}
+        {stepLabel ? (
+          <StepTitle number={stepLabel}>
+            {question} <span className="text-red-500">*</span>
+          </StepTitle>
+        ) : (
           <p className="text-[0.8125rem] font-bold text-ink">
             {question} <span className="text-red-500">*</span>
           </p>
-        </div>
+        )}
 
         {/* Keyboard shortcut tip: Windows key (four squares) + Pause/Break */}
         <div className="inline-flex flex-wrap items-center gap-1.5 rounded-xl border border-amber-500/35 bg-amber-500/10 px-2.5 py-1 text-[0.6875rem] font-semibold text-ink">

@@ -21,6 +21,7 @@ import { WindowsProxyGuideModal } from "@/components/raise/connectivity/WindowsP
 import { SapProgramList } from "@/components/raise/guide/SapProgramList";
 import { SapProgramsGuideModal } from "@/components/raise/guide/SapProgramsGuideModal";
 import { OutcomeGroup, ResolvedExitCard } from "@/components/raise/outcome";
+import { StepTitle } from "@/components/raise/shared/StepTitle";
 import { WindowsVersionQuestion } from "@/components/raise/shared/WindowsVersionQuestion";
 import type { ConnectivityTriageState, SapGuiDraftSnapshot } from "@/components/raise/types";
 import { GuidePdfModal } from "./GuidePdfModal";
@@ -66,25 +67,12 @@ export interface SapGuiInstallTroubleshooterProps {
 
 /** The order of the stages, to know which cards are on the screen. */
 const ORDER: SapGuiStage[] = ["os", "programs", "folder", "restart", "version", "winrar", "jre", "download", "install", "done"];
-const BADGES = [
-  "from-cyan-500 to-teal-600",
-  "from-amber-500 to-orange-500",
-  "from-rose-500 to-pink-600",
-  "from-emerald-500 to-green-600",
-  "from-violet-500 to-purple-600",
-  "from-sky-500 to-blue-600",
-  "from-fuchsia-500 to-pink-600",
-  "from-teal-500 to-cyan-600",
-] as const;
 
 /** One numbered card of the check. */
 function StepBox({ n, id, title, children }: { n: number; id: string; title: React.ReactNode; children: React.ReactNode }) {
   return (
     <section id={id} className="space-y-3 rounded-2xl border border-sky-500/20 bg-white/70 p-3.5 dark:border-sky-400/15 dark:bg-white/[0.03]">
-      <div className="flex items-start gap-2.5">
-        <span className={cn("grid size-7 shrink-0 place-items-center rounded-full bg-gradient-to-br text-[0.8125rem] font-extrabold text-white shadow-sm ring-2 ring-white/60 dark:ring-white/15", BADGES[(n - 1) % BADGES.length])}>{n}</span>
-        <h3 className="pt-0.5 text-[0.875rem] font-bold leading-snug text-ink">{title}</h3>
-      </div>
+      <StepTitle as="h3" size="lg" number={n}>{title}</StepTitle>
       <div className="space-y-3 pl-0 sm:pl-[2.375rem]">{children}</div>
     </section>
   );

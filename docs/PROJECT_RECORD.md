@@ -263,6 +263,10 @@ Honest note: the exact hang on my own PC was not reproduced in the normal path (
    - The journey reader's "visit requested directly" test now looks only at the line the check itself writes, so a word like "declined" in an admin's own note cannot change it (`lib/raise-journey.ts`).
    - No SQL to run for any of this.
 
+## 12B. The active step of a self-check (2026-12-20)
+
+While a person follows a self-check, the step they are on is bright (blue number badge, blue words) and the steps already followed go back to the normal quiet look. It is one shared piece for every incident type that has a troubleshooting process (Network, CCTV, Biometric and BAMS, SAP GUI install, SAP password, SRM, EPMS): `components/raise/shared/StepTitle.tsx`. Nobody says which step is active: every `<StepTitle number={n}>` registers itself, and the last one on the page is the active one (`lib/step-flow.ts`, with `lib/step-flow.test.ts`). Steps shown and done together share a `group` (Biometric B, C, D). A new step needs only `<StepTitle number={n}>…</StepTitle>`; `lib/step-title-guard.test.ts` fails when a step is typed by hand ("3. …" or a hand-made "Step B" pill).
+
 ## 13. Lessons learned (short)
 
 - Push the shared package first, then the apps.

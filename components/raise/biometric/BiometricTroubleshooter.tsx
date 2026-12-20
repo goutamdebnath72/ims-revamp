@@ -24,6 +24,7 @@ import {
   Users,
 } from "lucide-react";
 import { Badge, Button, Input, KeyCap, Textarea, WindowsKey, TicketNoInput } from "@/components/ui";
+import { StepTitle } from "@/components/raise/shared/StepTitle";
 import { WindowsVersionQuestion } from "@/components/raise/shared/WindowsVersionQuestion";
 import { isTicketNo } from "dsp-shared/ticketNo";
 import {
@@ -129,6 +130,9 @@ function CopyExceptionsChip() {
     </button>
   );
 }
+
+/** Steps B, C and D stand on the screen together and are followed together, so they are bright together (lib/step-flow.ts). */
+const BIO_FIX_GROUP = "bio-fix";
 
 /** Step 1's choices, in two groups: reaching the portal, then the attendance itself (lib/bams-attendance.ts). */
 const SYMPTOM_GROUPS: ReadonlyArray<{
@@ -611,10 +615,10 @@ export function BiometricTroubleshooter({
         <div className="space-y-4">
           {/* Step 1: Select Specific Biometric Symptom */}
           <div id="raise-anchor-bio-issue-kind">
-            <p className="text-[0.8125rem] font-bold text-ink">
-              1. Which Biometric problem are you facing?{" "}
+            <StepTitle number={1}>
+              Which Biometric problem are you facing?{" "}
               <span className="text-red-500">*</span>
-            </p>
+            </StepTitle>
             {SYMPTOM_GROUPS.map((group) => (
               <div key={group.caption} className="mt-2.5 first:mt-2">
                 <p className="mb-1.5 text-[0.6875rem] font-extrabold uppercase tracking-wider text-ink-soft">
@@ -669,14 +673,10 @@ export function BiometricTroubleshooter({
                   {/* Step B: Proxy Exceptions (the usual fix) */}
                   <div className="rounded-xl border border-amber-500/40 bg-amber-500/[0.08] p-3.5 dark:border-amber-400/30 dark:bg-amber-950/25">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="inline-flex items-center rounded-full bg-gradient-to-r from-amber-500 to-orange-500 px-2.5 py-0.5 text-[0.6875rem] font-extrabold uppercase tracking-wider text-white shadow-sm">
-                          Step B · Most Common Fix
-                        </span>
-                        <p className="text-[0.8125rem] font-bold text-ink">
-                          Check the Windows Proxy Settings, Especially the Exceptions
-                        </p>
-                      </div>
+                      <StepTitle number="B" group={BIO_FIX_GROUP}>
+                        Check the Windows Proxy Settings, Especially the Exceptions
+                        <span className="ml-1.5 inline-flex rounded-full bg-amber-500/20 px-2 py-0.5 align-middle text-[0.625rem] font-extrabold uppercase tracking-wider text-amber-800 dark:text-amber-200">Most Common Fix</span>
+                      </StepTitle>
                       <button
                         type="button"
                         onClick={() => {
@@ -708,14 +708,9 @@ export function BiometricTroubleshooter({
                   {/* Step C: clean history */}
                   <div className="rounded-xl border border-violet-500/30 bg-violet-500/[0.07] p-3.5 dark:border-violet-400/25 dark:bg-violet-950/25">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="inline-flex items-center rounded-full bg-gradient-to-r from-violet-500 to-purple-600 px-2.5 py-0.5 text-[0.6875rem] font-extrabold uppercase tracking-wider text-white shadow-sm">
-                          Step C
-                        </span>
-                        <p className="text-[0.8125rem] font-bold text-ink">
-                          Clear Browser History Completely &amp; Open Biometric via www.dsp.com
-                        </p>
-                      </div>
+                      <StepTitle number="C" group={BIO_FIX_GROUP}>
+                        Clear Browser History Completely &amp; Open Biometric via www.dsp.com
+                      </StepTitle>
                       <button
                         type="button"
                         onClick={() => setHistoryGuideOpen(true)}
@@ -767,13 +762,10 @@ export function BiometricTroubleshooter({
 
                   {/* Step D: check */}
                   <div>
-                    <p className="text-[0.75rem] font-bold text-ink">
-                      <span className="mr-1.5 inline-flex items-center rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 px-2 py-0.5 text-[0.625rem] font-extrabold uppercase tracking-wider text-white">
-                        Step D
-                      </span>
+                    <StepTitle number="D" group={BIO_FIX_GROUP}>
                       After setting the Proxy Exceptions and clearing the
                       history, did the Biometric login page open?
-                    </p>
+                    </StepTitle>
                     <OutcomeGroup value={portalOutcome} className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
                       <button
                         type="button"
@@ -811,14 +803,10 @@ export function BiometricTroubleshooter({
                       id="raise-anchor-bio-last-resort"
                       className="space-y-3 rounded-xl border border-rose-500/35 bg-rose-500/[0.07] p-3.5 dark:border-rose-400/30 dark:bg-rose-950/25"
                     >
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="inline-flex items-center rounded-full bg-gradient-to-r from-rose-500 to-red-600 px-2.5 py-0.5 text-[0.6875rem] font-extrabold uppercase tracking-wider text-white shadow-sm">
-                          Step E · Last Option
-                        </span>
-                        <p className="text-[0.8125rem] font-bold text-ink">
-                          Try ONE of these two, then check Biometric again
-                        </p>
-                      </div>
+                      <StepTitle number="E">
+                        Try ONE of these two, then check Biometric again
+                        <span className="ml-1.5 inline-flex rounded-full bg-amber-500/20 px-2 py-0.5 align-middle text-[0.625rem] font-extrabold uppercase tracking-wider text-amber-800 dark:text-amber-200">Last Option</span>
+                      </StepTitle>
                       {oldWindows && (
                         <p className="text-[0.75rem] leading-relaxed text-ink-soft">
                           Google no longer offers Chrome download for{" "}
@@ -995,10 +983,10 @@ export function BiometricTroubleshooter({
               </div>
 
               <div>
-                <p className="text-[0.8125rem] font-bold text-ink">
+                <StepTitle number={2}>
                   Whose IMS login is currently signed in right now?{" "}
                   <span className="text-red-500">*</span>
-                </p>
+                </StepTitle>
                 <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <button
                     type="button"
@@ -1149,14 +1137,9 @@ export function BiometricTroubleshooter({
                 <div className="flex items-start gap-2.5">
                   <Smartphone className="mt-0.5 size-4.5 shrink-0 text-amber-600 dark:text-amber-300" />
                   <div className="text-[0.8125rem] leading-relaxed text-ink">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center rounded-full bg-gradient-to-r from-amber-500 to-orange-500 px-2.5 py-0.5 text-[0.6875rem] font-extrabold uppercase tracking-wider text-white shadow-sm">
-                        OTP Check 1
-                      </span>
-                      <p className="font-bold">
-                        Restart Your Mobile Phone &amp; Clear Old SMS
-                      </p>
-                    </div>
+                    <StepTitle number="OTP 1">
+                      Restart Your Mobile Phone &amp; Clear Old SMS
+                    </StepTitle>
                     <p className="mt-1 text-ink-soft">
                       Sometimes the mobile SMS app hangs or gets overcrowded so
                       new OTPs fail to arrive. Please{" "}
@@ -1212,14 +1195,9 @@ export function BiometricTroubleshooter({
                 >
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="inline-flex items-center rounded-full bg-gradient-to-r from-violet-500 to-purple-600 px-2.5 py-0.5 text-[0.6875rem] font-extrabold uppercase tracking-wider text-white shadow-sm">
-                          OTP Check 2
-                        </span>
-                        <p className="text-[0.8125rem] font-bold text-ink">
-                          Check &ldquo;Spam and blocked&rdquo; in SMS App
-                        </p>
-                      </div>
+                      <StepTitle number="OTP 2">
+                        Check &ldquo;Spam and blocked&rdquo; in SMS App
+                      </StepTitle>
                       <ol className="mt-2 list-decimal space-y-1 pl-5 text-[0.75rem] leading-relaxed text-ink-soft">
                         <li>
                           Open <strong>Google Messages</strong> on your phone and

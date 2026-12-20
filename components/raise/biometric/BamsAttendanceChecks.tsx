@@ -11,6 +11,7 @@ import * as React from "react";
 import { CalendarX2, CircleCheck, CircleX, Clock3, PhoneCall, ScanFace, ServerOff, UserRoundCheck } from "lucide-react";
 import { OutcomeGroup } from "@/components/raise/outcome";
 import { ChoiceCard } from "@/components/raise/connectivity/PowerQuestions";
+import { StepTitle } from "@/components/raise/shared/StepTitle";
 import { usePersonLive } from "@/hooks/usePersonLive";
 import { officerDesignation } from "dsp-shared/designation";
 import {
@@ -57,12 +58,12 @@ function ContactChip({ contact }: { contact: BamsContact }) {
 }
 
 /** "Did it help?" with the two answers the Biometric check uses everywhere: fixed (the person is done) or still there (go on). */
-function HelpedQuestion({ value, onChange, question, yes, no }: { value: BamsStepAnswer; onChange: (next: Exclude<BamsStepAnswer, "">) => void; question: string; yes: string; no: string }) {
+function HelpedQuestion({ number, value, onChange, question, yes, no }: { number: number; value: BamsStepAnswer; onChange: (next: Exclude<BamsStepAnswer, "">) => void; question: string; yes: string; no: string }) {
   return (
     <div className="mt-3">
-      <p className="text-[0.8125rem] font-bold text-ink">
+      <StepTitle number={number}>
         {question} <span className="text-red-500">*</span>
-      </p>
+      </StepTitle>
       <OutcomeGroup value={value} className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
         <ChoiceCard chosen={value === "resolved"} onClick={() => onChange("resolved")} icon={<CircleCheck className="size-4" />} title={yes} note="No incident is needed." />
         <ChoiceCard chosen={value === "still"} onClick={() => onChange("still")} icon={<CircleX className="size-4" />} title={no} note="You will be told whom to contact next." />
@@ -101,7 +102,7 @@ export function AbsentBranch({ hod, onHod }: AbsentBranchProps) {
             <p className={SOFT}>{HOD_ASK}</p>
           </div>
         </div>
-        <HelpedQuestion value={hod} onChange={onHod} question={HOD_QUESTION} yes="Yes, my attendance is corrected" no="No, it is still wrong" />
+        <HelpedQuestion number={2} value={hod} onChange={onHod} question={HOD_QUESTION} yes="Yes, my attendance is corrected" no="No, it is still wrong" />
       </div>
       {hod === "still" && <ContactCitCard id="raise-anchor-bio-absent-cit" advice={afterHodAdvice()} />}
     </div>
@@ -126,9 +127,9 @@ export function MachineBranch({ problem, onProblem, vendor, onVendor }: MachineB
   return (
     <div className="space-y-3">
       <div id="raise-anchor-bio-machine-kind" className={CARD}>
-        <p className="text-[0.8125rem] font-bold text-ink">
+        <StepTitle number={2}>
           What is the problem with the face-reading machine? <span className="text-red-500">*</span>
-        </p>
+        </StepTitle>
         <OutcomeGroup value={problem} className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
           {MACHINE_PROBLEMS.map((p) => (
             <ChoiceCard key={p.value} chosen={problem === p.value} onClick={() => onProblem(p.value)} icon={PROBLEM_ICON[p.value]} title={p.title} note={p.note} />
@@ -152,7 +153,7 @@ export function MachineBranch({ problem, onProblem, vendor, onVendor }: MachineB
               <ContactChip contact={BAMS_VENDOR_CONTACT} />
             </div>
           </div>
-          <HelpedQuestion value={vendor} onChange={onVendor} question="Has the machine problem been solved?" yes="Yes, it is solved" no="No, it is still there" />
+          <HelpedQuestion number={3} value={vendor} onChange={onVendor} question="Has the machine problem been solved?" yes="Yes, it is solved" no="No, it is still there" />
         </div>
       )}
 

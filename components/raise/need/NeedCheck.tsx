@@ -17,6 +17,7 @@ import type { ConnectivityTriageState, NeedDraftSnapshot } from "@/components/ra
 import type { NeedAnswer, NeedTriage } from "@/lib/need-check";
 import { SRM_ADVICE_STEPS, SRM_ADVICE_TITLE, SRM_PASSWORD_MAIL_ID, srmTriage } from "@/lib/srm-triage";
 import { EPMS_ADVICE_LEAD, EPMS_ADVICE_TITLE, EPMS_PASSWORD_HANDLER_TICKET, epmsAdviceSteps, epmsContact, epmsTriage, type EpmsHandler } from "@/lib/epms-triage";
+import { StepTitle } from "@/components/raise/shared/StepTitle";
 import { ContactCard } from "@/components/raise/shared/ContactCard";
 import { HighlightedText } from "@/components/raise/shared/HighlightedText";
 import { usePersonLive } from "@/hooks/usePersonLive";
@@ -132,9 +133,9 @@ function NeedCheck({ spec, onResetForm, onStateChange, initialDraft, draftVersio
       </div>
 
       <div id={needAnchor}>
-        <p className="text-[0.8125rem] font-bold text-ink">
-          1. What do you need? <span className="text-red-500">*</span>
-        </p>
+        <StepTitle number={1}>
+          What do you need? <span className="text-red-500">*</span>
+        </StepTitle>
         <OutcomeGroup value={need} className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
           <Choice chosen={need === "password"} onClick={() => choose("password")} icon={<KeyRound className="size-4" />} title={spec.passwordChoice.title} note={spec.passwordChoice.note} />
           <Choice chosen={need === "other"} onClick={() => choose("other")} icon={<Wrench className="size-4" />} title={spec.otherChoice.title} note={spec.otherChoice.note} />

@@ -8,6 +8,7 @@
 
 import { MonitorCheck, MonitorOff } from "lucide-react";
 import { OutcomeGroup } from "@/components/raise/outcome";
+import { STEP_NOTE_INDENT, StepTitle } from "@/components/raise/shared/StepTitle";
 import { ChoiceCard, MrsPaxChips } from "@/components/raise/connectivity/PowerQuestions";
 import { PC_NOT_STARTING_HEADLINE, pcNotStartingAdvice, type PcStartAnswer } from "@/lib/pc-start";
 
@@ -25,10 +26,10 @@ export interface PcStartQuestionProps {
 export function PcStartQuestion({ number, lead, value, onChange, id }: PcStartQuestionProps) {
   return (
     <div id={id}>
-      <p className="text-[0.8125rem] font-bold text-ink">
-        {number}. {lead} Does it start properly: Windows loads and the desktop (icons and taskbar) appears? <span className="text-red-500">*</span>
-      </p>
-      <p className="mt-0.5 text-[0.75rem] leading-relaxed text-ink-soft">
+      <StepTitle number={number}>
+        {lead} Does it start properly: Windows loads and the desktop (icons and taskbar) appears? <span className="text-red-500">*</span>
+      </StepTitle>
+      <p className={`mt-0.5 ${STEP_NOTE_INDENT} text-[0.75rem] leading-relaxed text-ink-soft`}>
         Answer No if it stays on a black screen, a logo or an error message, or restarts again and again.
       </p>
       <OutcomeGroup value={value} className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">

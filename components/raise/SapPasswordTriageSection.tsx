@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { Badge, Input } from "@/components/ui";
 import { cn } from "dsp-shared/cn";
+import { STEP_NOTE_INDENT, StepTitle } from "@/components/raise/shared/StepTitle";
 import type {
   SapMultiAction,
   SapMultiLockStatus,
@@ -210,14 +211,14 @@ export function SapPasswordTriageSection({
             <div className="rounded-2xl border border-amber-500/30 bg-amber-500/[0.06] p-4 dark:border-amber-400/25 dark:bg-amber-950/25">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <p className="text-[0.875rem] font-semibold text-ink">
-                    1. Is this SAP ID currently showing{" "}
+                  <StepTitle number={1}>
+                    Is this SAP ID currently showing{" "}
                     <span className="font-bold text-rose-600 dark:text-rose-400">
                       Locked (in red)
                     </span>
                     ? <span className="text-red-500">*</span>
-                  </p>
-                  <p className="mt-0.5 text-[0.75rem] leading-relaxed text-ink-soft">
+                  </StepTitle>
+                  <p className={`mt-0.5 ${STEP_NOTE_INDENT} text-[0.75rem] leading-relaxed text-ink-soft`}>
                     Check the status bar at the bottom of the SAP login screen.
                     Until the ID gets locked (red status message), the
                     administrator cannot take action from their end.
@@ -355,11 +356,11 @@ export function SapPasswordTriageSection({
               <div className="rounded-2xl border border-sky-500/30 bg-sky-500/[0.06] p-4 dark:border-sky-400/25 dark:bg-sky-950/40">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <p className="text-[0.875rem] font-semibold text-ink">
-                      2. Choose Requested Admin Action{" "}
+                    <StepTitle number={2}>
+                      Choose Requested Admin Action{" "}
                       <span className="text-red-500">*</span>
-                    </p>
-                    <p className="mt-0.5 text-[0.75rem] leading-relaxed text-ink-soft">
+                    </StepTitle>
+                    <p className={`mt-0.5 ${STEP_NOTE_INDENT} text-[0.75rem] leading-relaxed text-ink-soft`}>
                       Once the ID is locked, the admin can perform one of the
                       following two actions from their end:
                     </p>

@@ -5,6 +5,7 @@ import { Download, Loader2, RefreshCw } from "lucide-react";
 import { ResumeAssurance } from "@/components/raise/resume/ResumeAssurance";
 import { Button } from "@/components/ui";
 import { cn } from "dsp-shared/cn";
+import { StepTitle } from "@/components/raise/shared/StepTitle";
 import { OutcomeGroup, ResolvedExitCard } from "@/components/raise/outcome";
 
 export interface SapIlinkClientChecksProps {
@@ -58,15 +59,10 @@ export function SapIlinkClientChecks({
           className="space-y-3 rounded-xl border border-sky-500/25 bg-white/70 p-3.5 dark:border-sky-400/20 dark:bg-white/[0.04]"
         >
           <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center rounded-full bg-gradient-to-r from-sky-500 to-blue-600 px-2.5 py-0.5 text-[0.6875rem] font-extrabold uppercase tracking-wider text-white shadow-sm">
-                SAP Check 1
-              </span>
-              <p className="text-[0.8125rem] font-bold text-ink">
-                Is the SAP Logon Pad shortcut present on your Desktop?{" "}
-                <span className="text-red-500">*</span>
-              </p>
-            </div>
+            <StepTitle number="SAP 1">
+              Is the SAP Logon Pad shortcut present on your Desktop?{" "}
+              <span className="text-red-500">*</span>
+            </StepTitle>
             <p className="mt-1 text-[0.75rem] text-ink-soft">
               Sometimes the desktop icon disappears if deleted by mistake or
               removed by antivirus.
@@ -111,18 +107,13 @@ export function SapIlinkClientChecks({
               id="raise-anchor-sap-check-2"
               className="border-t border-sky-500/15 pt-3 dark:border-sky-400/15"
             >
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center rounded-full bg-gradient-to-r from-violet-500 to-purple-600 px-2.5 py-0.5 text-[0.6875rem] font-extrabold uppercase tracking-wider text-white shadow-sm">
-                  SAP Check 2
-                </span>
-                <p className="text-[0.8125rem] font-bold text-ink">
-                  On double-clicking the shortcut, does it show{" "}
-                  <span className="text-violet-700 dark:text-violet-300">
-                    ECC Production
-                  </span>{" "}
-                  (usually ~4 options)? <span className="text-red-500">*</span>
-                </p>
-              </div>
+              <StepTitle number="SAP 2">
+                On double-clicking the shortcut, does it show{" "}
+                <span className="text-violet-700 dark:text-violet-300">
+                ECC Production
+                </span>{" "}
+                (usually ~4 options)? <span className="text-red-500">*</span>
+              </StepTitle>
               <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
                 <button
                   type="button"
@@ -169,14 +160,9 @@ export function SapIlinkClientChecks({
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="max-w-xl text-[0.75rem] leading-relaxed text-ink">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="inline-flex items-center rounded-full bg-gradient-to-r from-amber-500 to-orange-500 px-2.5 py-0.5 text-[0.6875rem] font-extrabold uppercase tracking-wider text-white shadow-sm">
-                          SAP Check 3
-                        </span>
-                        <p className="text-[0.8125rem] font-bold text-ink">
-                          Download &amp; Run SAPLIFELINE Patch
-                        </p>
-                      </div>
+                      <StepTitle number="SAP 3">
+                        Download &amp; Run SAPLIFELINE Patch
+                      </StepTitle>
                       <p className="mt-1 text-ink-soft">
                         Because the SAP Logon list opened empty, download and
                         run the <strong className="text-ink">SAPLIFELINE</strong>{" "}
@@ -257,14 +243,9 @@ export function SapIlinkClientChecks({
                   <div className="flex items-start gap-2.5">
                     <RefreshCw className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-300" />
                     <div className="text-[0.75rem] leading-relaxed text-ink">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="inline-flex items-center rounded-full bg-gradient-to-r from-amber-500 to-orange-500 px-2.5 py-0.5 text-[0.6875rem] font-extrabold uppercase tracking-wider text-white shadow-sm">
-                          SAP Check 3
-                        </span>
-                        <p className="text-[0.8125rem] font-bold text-ink">
-                          Restart Your PC to Clear OS Hang
-                        </p>
-                      </div>
+                      <StepTitle number="SAP 3">
+                        Restart Your PC to Clear OS Hang
+                      </StepTitle>
                       <p className="mt-1 text-ink-soft">
                         On slower Windows PCs, clicking SAP Logon Pad multiple
                         times can hang the SAP process in the background so the
@@ -325,15 +306,10 @@ export function SapIlinkClientChecks({
           className="space-y-2.5 rounded-xl border border-sky-500/25 bg-white/70 p-3.5 dark:border-sky-400/20 dark:bg-white/[0.04]"
         >
           <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center rounded-full bg-gradient-to-r from-indigo-500 to-violet-600 px-2.5 py-0.5 text-[0.6875rem] font-extrabold uppercase tracking-wider text-white shadow-sm">
-                iLink Check
-              </span>
-              <p className="text-[0.8125rem] font-bold text-ink">
-                Is the iLink shortcut present on your Desktop?{" "}
-                <span className="text-red-500">*</span>
-              </p>
-            </div>
+            <StepTitle number="iLink">
+              Is the iLink shortcut present on your Desktop?{" "}
+              <span className="text-red-500">*</span>
+            </StepTitle>
             <p className="mt-1 text-[0.75rem] text-ink-soft">
               Check if the desktop icon was deleted by mistake or removed by
               antivirus.

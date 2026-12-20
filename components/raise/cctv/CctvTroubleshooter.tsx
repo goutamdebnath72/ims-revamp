@@ -13,6 +13,7 @@ import { CctvSetupDiagram } from "@/components/cctv/CctvSetupDiagram";
 import { ChoiceCard as Choice, MrsPaxChips, ModemQuestion, SwitchPowerQuestion } from "@/components/raise/connectivity/PowerQuestions";
 import { useEtlPax, useMrsPax } from "@/components/raise/connectivity/useMrsPax";
 import { OutcomeGroup } from "@/components/raise/outcome";
+import { STEP_NOTE_INDENT, StepTitle } from "@/components/raise/shared/StepTitle";
 import { PcStartQuestion } from "@/components/raise/connectivity/PcStartQuestion";
 import { ServiceChecks } from "@/components/raise/connectivity/ServiceChecks";
 import { WindowsProxyGuideModal } from "@/components/raise/connectivity/WindowsProxyGuideModal";
@@ -205,9 +206,9 @@ export function CctvTroubleshooter({ onStateChange, initialDraft, draftVersion =
       </div>
 
       <div id="raise-anchor-cctv-scope">
-        <p className="text-[0.8125rem] font-bold text-ink">
-          1. Which camera views are missing? <span className="text-red-500">*</span>
-        </p>
+        <StepTitle number={1}>
+          Which camera views are missing? <span className="text-red-500">*</span>
+        </StepTitle>
         <OutcomeGroup value={scope} className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
           <Choice chosen={scope === "all"} onClick={() => chooseScope("all")} icon={<VideoOff className="size-4" />} title="All the cameras" note="Every camera of this DVR shows no view." />
           <Choice chosen={scope === "some"} onClick={() => chooseScope("some")} icon={<Video className="size-4" />} title="Only some cameras" note="The other cameras of this DVR show their views properly." />
@@ -216,10 +217,10 @@ export function CctvTroubleshooter({ onStateChange, initialDraft, draftVersion =
 
       {scope === "all" && (
         <div id="raise-anchor-cctv-power">
-          <p className="text-[0.8125rem] font-bold text-ink">
-            2. Is there load shedding (a power cut) at the place where the DVR is? <span className="text-red-500">*</span>
-          </p>
-          <p className="mt-0.5 text-[0.75rem] leading-relaxed text-ink-soft">
+          <StepTitle number={2}>
+            Is there load shedding (a power cut) at the place where the DVR is? <span className="text-red-500">*</span>
+          </StepTitle>
+          <p className={`mt-0.5 ${STEP_NOTE_INDENT} text-[0.75rem] leading-relaxed text-ink-soft`}>
             The DVR is often far from where you watch, and a power cut there is the commonest reason every view is gone. Please ask the people at that place, or check with their PAX.
           </p>
           <OutcomeGroup value={power} className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
@@ -232,9 +233,9 @@ export function CctvTroubleshooter({ onStateChange, initialDraft, draftVersion =
 
       {scope === "all" && (power === "on" || power === "unknown") && (
         <div id="raise-anchor-cctv-link">
-          <p className="text-[0.8125rem] font-bold text-ink">
-            3. How are the camera views seen here? <span className="text-red-500">*</span>
-          </p>
+          <StepTitle number={3}>
+            How are the camera views seen here? <span className="text-red-500">*</span>
+          </StepTitle>
           <OutcomeGroup value={link} className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
             <Choice chosen={link === "pc"} onClick={() => chooseLink("pc")} icon={<Monitor className="size-4" />} title="On a PC" note="Opened through the viewer software or a browser, over the network." />
             <Choice chosen={link === "screen"} onClick={() => chooseLink("screen")} icon={<Tv className="size-4" />} title="On a TV or monitor" note="Plugged straight into the DVR with an HDMI, VGA or AV cable." />
@@ -248,10 +249,10 @@ export function CctvTroubleshooter({ onStateChange, initialDraft, draftVersion =
 
       {askServices && (
         <div id="raise-anchor-cctv-services">
-          <p className="text-[0.8125rem] font-bold text-ink">
-            5. On that PC, check the items below: <span className="text-red-500">*</span>
-          </p>
-          <p className="mt-0.5 text-[0.75rem] leading-relaxed text-ink-soft">
+          <StepTitle number={5}>
+            On that PC, check the items below: <span className="text-red-500">*</span>
+          </StepTitle>
+          <p className={`mt-0.5 ${STEP_NOTE_INDENT} text-[0.75rem] leading-relaxed text-ink-soft`}>
             They all come through the same DSP network as the camera views. <code>www.dsp.com</code>, <code>SAP</code> &amp; <code>iLink</code> work inside DSP Intranet even without Internet. <code>sail.in</code> &amp; <code>Google</code> work only when Internet &amp; Windows Proxy are set.
           </p>
           <ServiceChecks statuses={services} onSet={setOneService} onMarkRemainingNotApplicable={markRemainingNotApplicable} onOpenProxyGuide={() => setProxyModalOpen(true)} />

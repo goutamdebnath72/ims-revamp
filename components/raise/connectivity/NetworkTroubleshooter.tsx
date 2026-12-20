@@ -4,11 +4,9 @@ import * as React from "react";
 import {
   AlertCircle,
   ArrowRight,
-  Clock,
   Info,
   MonitorCheck,
   PhoneCall,
-  RefreshCw,
   ShieldAlert,
   Sparkles,
   UserCheck,
@@ -21,6 +19,7 @@ import { WindowsProxyGuideModal } from "@/components/raise/connectivity/WindowsP
 import { PROXY_TRIGGER_CLASS, ServiceChecks } from "@/components/raise/connectivity/ServiceChecks";
 import { INITIAL_SERVICE_STATUS, SERVICES, notApplicableParts, type ServiceId, type ServiceStatus } from "@/lib/connectivity-services";
 import { SapIlinkClientChecks } from "@/components/raise/connectivity/SapIlinkClientChecks";
+import { STEP_NOTE_INDENT, StepTitle } from "@/components/raise/shared/StepTitle";
 import { PcStartQuestion, PcStartResult } from "@/components/raise/connectivity/PcStartQuestion";
 import { isPhoneCall, noWayOut } from "@/lib/phone-call";
 import { pcNotStartingResult, pcStartLine, type PcStartAnswer } from "@/lib/pc-start";
@@ -821,11 +820,11 @@ export function NetworkTroubleshooter({
           <>
           {/* Guided Step 2: Per-service availability checks */}
           <div id="raise-anchor-connectivity-services">
-            <p className="text-[0.8125rem] font-bold text-ink">
-              2. On that PC, select the items which are currently unavailable:{" "}
+            <StepTitle number={2}>
+              On that PC, select the items which are currently unavailable:{" "}
               <span className="text-red-500">*</span>
-            </p>
-            <p className="mt-0.5 text-[0.75rem] leading-relaxed text-ink-soft">
+            </StepTitle>
+            <p className={`mt-0.5 ${STEP_NOTE_INDENT} text-[0.75rem] leading-relaxed text-ink-soft`}>
               <code>www.dsp.com</code>, <code>SAP</code> &amp; <code>iLink</code>{" "}
               work inside DSP Intranet (<code>10.141.x.x</code>) even without
               Internet. <code>sail.in</code> &amp; <code>Google</code> work only
@@ -1067,12 +1066,11 @@ export function NetworkTroubleshooter({
                 id="raise-anchor-total-outage-restart"
                 className="space-y-3 rounded-xl border border-amber-500/30 bg-amber-500/6 p-4 dark:border-amber-400/25 dark:bg-amber-950/25"
               >
-                <div className="flex items-start gap-2.5">
-                  <RefreshCw className="mt-0.5 size-4.5 shrink-0 text-amber-600 dark:text-amber-300" />
-                  <div className="text-[0.8125rem] leading-relaxed text-ink">
-                    <p className="font-bold">
-                      3. Restart That PC &amp; Wait 30 Seconds (~50% Resolve Here)
-                    </p>
+                <div>
+                  <StepTitle number={3}>
+                    Restart That PC &amp; Wait 30 Seconds (~50% Resolve Here)
+                  </StepTitle>
+                  <div className={`${STEP_NOTE_INDENT} text-[0.8125rem] leading-relaxed text-ink`}>
                     <p className="mt-0.5 text-ink-soft">
                       Windows LAN cards occasionally hang and clear automatically
                       on reboot. Please{" "}
@@ -1169,10 +1167,10 @@ export function NetworkTroubleshooter({
                   />
 
                   <div className="rounded-xl border border-sky-500/25 bg-white/75 p-4 dark:border-sky-400/25 dark:bg-white/3">
-                    <p className="text-[0.8125rem] font-bold text-ink">
-                      5. Check the Two Small Round Lights on the LAN Port of That PC
-                    </p>
-                    <p className="mt-0.5 text-[0.75rem] text-ink-soft">
+                    <StepTitle number={5}>
+                      Check the Two Small Round Lights on the LAN Port of That PC
+                    </StepTitle>
+                    <p className={`mt-0.5 ${STEP_NOTE_INDENT} text-[0.75rem] text-ink-soft`}>
                       Look at the LAN port behind the CPU of that PC and match with the
                       picture above. (Most DSP PCs have only 1 LAN port; only if
                       your PC is one of the very few with 2 LAN cards, switch
@@ -1286,13 +1284,12 @@ export function NetworkTroubleshooter({
                     id="raise-anchor-10min-wait"
                     className="space-y-3 rounded-xl border border-amber-500/35 bg-amber-500/8 p-4 dark:border-amber-400/30 dark:bg-amber-950/30"
                   >
-                    <div className="flex items-start gap-2.5">
-                      <Clock className="mt-0.5 size-4.5 shrink-0 text-amber-600 dark:text-amber-300" />
-                      <div className="text-[0.8125rem] leading-relaxed text-ink">
-                        <p className="font-bold">
-                          6. Physical Link Healthy — Wait 10 Minutes &amp;
-                          Restart Again
-                        </p>
+                    <div>
+                      <StepTitle number={6}>
+                        Physical Link Healthy — Wait 10 Minutes &amp;
+                        Restart Again
+                      </StepTitle>
+                      <div className={`${STEP_NOTE_INDENT} text-[0.8125rem] leading-relaxed text-ink`}>
                         <p className="mt-0.5 text-ink-soft">
                           One fixed light + one blinking light confirms your LAN port is
                           receiving signal cleanly. In most such cases,{" "}

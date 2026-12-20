@@ -11,6 +11,7 @@
 import * as React from "react";
 import { Cable, CircleHelp, Router, Zap, ZapOff } from "lucide-react";
 import { OutcomeGroup } from "@/components/raise/outcome";
+import { STEP_NOTE_INDENT, StepTitle } from "@/components/raise/shared/StepTitle";
 import { MODEM_RESTART_STEPS, type ModemAnswer, type PowerAnswer } from "@/lib/connectivity-power";
 import { cn } from "dsp-shared/cn";
 
@@ -30,8 +31,7 @@ export function ChoiceCard({ chosen, onClick, icon, title, note }: { chosen: boo
   );
 }
 
-const QUESTION_TITLE = "text-[0.8125rem] font-bold text-ink";
-const QUESTION_NOTE = "mt-0.5 text-[0.75rem] leading-relaxed text-ink-soft";
+const QUESTION_NOTE = `mt-0.5 ${STEP_NOTE_INDENT} text-[0.75rem] leading-relaxed text-ink-soft`;
 
 export interface ModemQuestionProps {
   /** The number the screen gives the question ("5."). */
@@ -48,9 +48,9 @@ export function ModemQuestion({ number, value, onChange, kind, id }: ModemQuesti
   const looks = kind === "services" ? "the items above" : "the network";
   return (
     <div id={id}>
-      <p className={QUESTION_TITLE}>
-        {number}. Does this PC get its connection through a modem? <span className="text-red-500">*</span>
-      </p>
+      <StepTitle number={number}>
+        Does this PC get its connection through a modem? <span className="text-red-500">*</span>
+      </StepTitle>
       <p className={QUESTION_NOTE}>
         A modem is a small box with blinking lights between the wall socket and the PC. After running for long it can hang and cut the PC off. <strong>{MODEM_RESTART_STEPS}</strong>, then try {looks} again.
       </p>
@@ -87,9 +87,9 @@ export interface SwitchPowerQuestionProps {
 export function SwitchPowerQuestion({ number, whose, value, onChange, id }: SwitchPowerQuestionProps) {
   return (
     <div id={id}>
-      <p className={QUESTION_TITLE}>
-        {number}. Is there load shedding at the place of the network switch that serves {whose}? <span className="text-red-500">*</span>
-      </p>
+      <StepTitle number={number}>
+        Is there load shedding at the place of the network switch that serves {whose}? <span className="text-red-500">*</span>
+      </StepTitle>
       <p className={QUESTION_NOTE}>
         The network reaches an area through a switch, and the switch needs power too. When the switch&apos;s place has a power cut, the connection of the whole area is lost. Please ask at that place, or check with the MRS department.
       </p>
