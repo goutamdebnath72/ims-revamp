@@ -39,11 +39,11 @@ test("contact number: staff give a 5-digit PAX or an executive CUG, executives o
   assert.match(validateRaiseSubmission(valid({ contactNumber: "42046" }), executive) ?? "", /CUG/);
 });
 
-test("job title: required, at most 25 characters (counted after trimming)", () => {
+test("job title: required, at most 35 characters (counted after trimming)", () => {
   assert.match(validateRaiseSubmission(valid({ jobTitle: "   " }), staff) ?? "", /Job Title is required/);
-  assert.equal(validateRaiseSubmission(valid({ jobTitle: "x".repeat(25) }), staff), null);
-  assert.equal(validateRaiseSubmission(valid({ jobTitle: `  ${"x".repeat(25)}  ` }), staff), null);
-  assert.match(validateRaiseSubmission(valid({ jobTitle: "x".repeat(26) }), staff) ?? "", /25 characters/);
+  assert.equal(validateRaiseSubmission(valid({ jobTitle: "x".repeat(35) }), staff), null);
+  assert.equal(validateRaiseSubmission(valid({ jobTitle: `  ${"x".repeat(35)}  ` }), staff), null);
+  assert.match(validateRaiseSubmission(valid({ jobTitle: "x".repeat(36) }), staff) ?? "", /35 characters/);
 });
 
 test("priority must be one of the three known values", () => {

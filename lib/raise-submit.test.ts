@@ -71,9 +71,9 @@ test("the second card asks for the job title and description; the third for a va
   assert.deepEqual(Object.keys(submitProblems({ ...base, formData: { ...form, contactNumber: "12" } }).errors), ["contactNumber"]);
 });
 
-test("the job title stays at 25 characters", () => {
-  assert.ok(submitProblems({ ...base, formData: { ...form, jobTitle: "x".repeat(26) } }).errors.jobTitle);
-  assert.equal(submitProblems({ ...base, formData: { ...form, jobTitle: "x".repeat(25) } }).ready, true);
+test("the job title stays at 35 characters", () => {
+  assert.ok(submitProblems({ ...base, formData: { ...form, jobTitle: "x".repeat(36) } }).errors.jobTitle);
+  assert.equal(submitProblems({ ...base, formData: { ...form, jobTitle: "x".repeat(35) } }).ready, true);
 });
 
 test("an executive's typed area PAX must be a PAX and confirmed working", () => {

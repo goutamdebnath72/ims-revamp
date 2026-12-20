@@ -41,8 +41,8 @@ test("a filled form has every line done; an executive is asked for a CUG", () =>
   assert.equal(buildChecklist({ ...base, ctx: { ...base.ctx, isExecutive: true } })[2].label, "Contact Number (CUG)");
 });
 
-test("a job title over 25 letters is not done", () => {
-  assert.equal(buildChecklist({ ...base, formData: { ...filled, jobTitle: "x".repeat(26) } }).find((x) => x.label === "Job Title")?.done, false);
+test("a job title over 35 letters is not done", () => {
+  assert.equal(buildChecklist({ ...base, formData: { ...filled, jobTitle: "x".repeat(36) } }).find((x) => x.label === "Job Title")?.done, false);
 });
 
 test("the extra line of the incident type sits second, and an administrator's 'Affected Employee' first", () => {

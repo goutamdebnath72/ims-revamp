@@ -4,6 +4,7 @@
 // It was a 120-line block inside RaiseIncidentForm; here it is pure, so the order of the lines and the meaning of "done" can be read and tested alone (lib/raise-checklist.test.ts).
 // The lines in order: [Affected Employee, when an administrator raises for another person], Incident Type, [the extra line of the incident type: Biometric Self-Check, Connectivity Triage, CCTV Self-Check, SAP, or Target Ticket No.], Department & Location, Contact Number, Job Title, Detailed Description.
 import { validateRaiseField } from "@/components/raise/constants";
+import { JOB_TITLE_MAX } from "@/lib/raise-rules";
 import type { ChecklistItem, FieldValidationContext, RaiseIncidentFormData, SapMultiAction, SapMultiLockStatus, SapUserMode } from "@/components/raise/types";
 
 export interface ChecklistInput {
@@ -47,7 +48,7 @@ export function buildChecklist(i: ChecklistInput): ChecklistItem[] {
       label: ctx.isExecutive ? "Contact Number (CUG)" : "Contact Number (PAX / CUG)",
       done: Boolean(formData.contactNumber.trim()) && !validateRaiseField("contactNumber", formData.contactNumber.trim(), ctx),
     },
-    { label: "Job Title", done: Boolean(formData.jobTitle.trim()) && formData.jobTitle.trim().length <= 25 },
+    { label: "Job Title", done: Boolean(formData.jobTitle.trim()) && formData.jobTitle.trim().length <= JOB_TITLE_MAX },
     { label: "Detailed Description", done: Boolean(formData.description.trim()) },
   ];
   if (i.isEssPasswordType) {

@@ -23,7 +23,7 @@ One rule from the plan stays above everything: **assist, never decide.** The use
 
 ## 2. What the code tells me today (the evidence)
 
-- The form asks for **42 incident types** in one drop-down, a Low/Medium/High priority chosen by the user, a department, a location, a contact number (a 5-digit PAX, or a 10-digit CUG for executives), a job title of at most 25 characters, and a free description.
+- The form asks for **42 incident types** in one drop-down, a Low/Medium/High priority chosen by the user, a department, a location, a contact number (a 5-digit PAX, or a 10-digit CUG for executives), a job title of at most 35 characters, and a free description.
 - The system already records, for every incident, the user's **IP address**, the **department**, the location and the time (shift A, B or C).
 - An admin can **change the type and the priority**; after the first change each is **locked** (`isTypeLocked`, `isPriorityLocked`) unless the type is unlocked again. Each change is written to the audit trail as "Incident Type Changed" or "Priority Changed". This is a ready-made record of *how often users choose wrongly*.
 - **A gap:** the type the user first chose is **not kept** after an admin changes it (the audit line says only the new type). So today the size of the wrong-type problem can be counted, but not *which* wrong types are the common ones. This must be fixed first (section 7, step 1).

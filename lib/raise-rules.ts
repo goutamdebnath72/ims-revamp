@@ -14,7 +14,8 @@ export { DEPT_PAX_REGEX, EXECUTIVE_CUG_REGEX, isExecutiveTicket, isValidContactN
 /** A SAIL personal number: one letter and six digits. */
 export const SAIL_PNO_PATTERN = /^[A-Za-z]\d{6}$/;
 
-export const JOB_TITLE_MAX = 25;
+// My rule, 2026-12-20: a job title may have 35 letters (it was 25). This is the only place the number is written; the form, its checklist and the server all read it.
+export const JOB_TITLE_MAX = 35;
 export const DESCRIPTION_MAX = 20_000;
 
 const PRIORITIES: readonly string[] = Object.values(INCIDENT_PRIORITY);

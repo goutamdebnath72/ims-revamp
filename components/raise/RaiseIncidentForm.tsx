@@ -20,7 +20,7 @@ import { callerProblem, cleanCallerPart, CALLER_NAME_MAX, CALLER_ORG_MAX, CALLER
 import { useAutoFill } from "./useAutoFill";
 import { OnBehalfNote } from "./OnBehalfNote";
 import { capitalsInPlace } from "./capitalsInPlace";
-import { isExecutiveTicket } from "@/lib/raise-rules";
+import { isExecutiveTicket, JOB_TITLE_MAX } from "@/lib/raise-rules";
 import { useRememberedPlaces } from "./useRememberedPlaces";
 import { planDepartment } from "@/lib/raise-department";
 import * as React from "react";
@@ -1093,7 +1093,7 @@ export default function RaiseIncidentForm({
   const isCard2Valid = Boolean(
     isCard2Unlocked &&
       formData.jobTitle.trim() &&
-      formData.jobTitle.trim().length <= 25 &&
+      formData.jobTitle.trim().length <= JOB_TITLE_MAX &&
       formData.description.trim()
   );
 
@@ -1859,7 +1859,7 @@ export default function RaiseIncidentForm({
                           <p className="font-bold text-ink">Subject Line Tip</p>
                           <p className="mt-1 text-ink-soft">
                             Think of this as the <strong>Subject Line</strong> of
-                            an email. Provide a concise, clear summary (max 25
+                            an email. Provide a concise, clear summary (max {JOB_TITLE_MAX}
                             characters).
                           </p>
                         </div>
@@ -1877,19 +1877,19 @@ export default function RaiseIncidentForm({
                   <span
                     className={cn(
                       "rounded-full px-2 py-0.5 font-mono text-[0.6875rem] font-bold",
-                      formData.jobTitle.length >= 22
+                      formData.jobTitle.length >= JOB_TITLE_MAX - 3
                         ? "bg-amber-500/15 text-amber-700 dark:text-amber-300"
                         : "bg-sky-500/12 text-ink-soft"
                     )}
                   >
-                    {formData.jobTitle.length} / 25
+                    {formData.jobTitle.length} / {JOB_TITLE_MAX}
                   </span>
                 </div>
                 <Input
                   id="raise-job-title"
                   name="jobTitle"
                   required
-                  maxLength={25}
+                  maxLength={JOB_TITLE_MAX}
                   placeholder="Brief headline of the problem"
                   value={formData.jobTitle}
                   onChange={(e) => handleFieldChange("jobTitle", e.target.value)}

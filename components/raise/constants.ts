@@ -6,6 +6,7 @@ import type {
 import {
   DEPT_PAX_REGEX,
   EXECUTIVE_CUG_REGEX,
+  JOB_TITLE_MAX,
   SAIL_PNO_PATTERN,
 } from "@/lib/raise-rules";
 
@@ -115,7 +116,7 @@ export function validateRaiseField(
       return "";
     case "jobTitle":
       if (!value) return "Required.";
-      if (value.length > 25) return "Job Title cannot exceed 25 characters.";
+      if (value.length > JOB_TITLE_MAX) return `Job Title cannot exceed ${JOB_TITLE_MAX} characters.`;
       return "";
     case "incidentType":
       if (!value) return "Required.";
