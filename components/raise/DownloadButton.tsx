@@ -19,6 +19,7 @@ export function DownloadButton({
   fallbackFilename,
   className,
   shortLabel,
+  onDownloaded,
 }: {
   href: string;
   label: string;
@@ -26,6 +27,8 @@ export function DownloadButton({
   className?: string;
   /** A shorter text to SHOW when the card around the button already names the file; the full label is still read out by screen readers. */
   shortLabel?: string;
+  /** Called once the download has started (a check that logs "downloaded: Yes" needs to know). */
+  onDownloaded?: () => void;
 }) {
   const [busy, setBusy] = React.useState(false);
   const [done, setDone] = React.useState(false);
@@ -48,6 +51,7 @@ export function DownloadButton({
       link.click();
       link.remove();
       setDone(true);
+      onDownloaded?.();
     } catch {
       setError("The download could not start. Please try again.");
     } finally {

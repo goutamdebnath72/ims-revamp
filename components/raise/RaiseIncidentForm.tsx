@@ -31,7 +31,6 @@ import {
   BookmarkCheck,
   CheckCircle2,
   CircleHelp,
-  FileText,
   Flame,
   Layers,
   Loader2,
@@ -40,7 +39,6 @@ import {
   Phone,
   RotateCcw,
   Send,
-  Sparkles,
   Trash2,
   UserCheck,
   UserPlus,
@@ -48,10 +46,11 @@ import {
   UsersRound,
 } from "lucide-react";
 import InfoTooltip from "@/components/InfoTooltip";
-import { BiometricTroubleshooter, CctvTroubleshooter, EpmsTroubleshooter, NetworkTroubleshooter, SapGuiInstallTroubleshooter, SrmTroubleshooter, preloadChecks } from "@/components/raise/lazyChecks";
-import { ImageAttachments } from "@/components/raise/ImageAttachments";
+import { BiometricTroubleshooter, CctvTroubleshooter, EpmsTroubleshooter, NetworkTroubleshooter, SapGuiInstallTroubleshooter, SrmTroubleshooter, preloadChecks, preloadCheckFor, preloadRememberedCheck, rememberCheckFor } from "@/components/raise/lazyChecks";
 import { SapPasswordTriageSection } from "@/components/raise/SapPasswordTriageSection";
 import { RaiseSidebarSummary } from "@/components/raise/RaiseSidebarSummary";
+import { RaiseCard } from "@/components/raise/shared/RaiseCard";
+import { TitleDescriptionCard } from "@/components/raise/TitleDescriptionCard";
 import {
   ResumeProvider,
   type ResumeContextValue,
@@ -65,7 +64,6 @@ import {
   isSapGuiInstallIncidentType,
   isSrmIncidentType,
   isConnectivityIncidentType,
-  panelGlassClass,
   priorities,
   validateRaiseField,
 } from "@/components/raise/constants";
@@ -87,7 +85,7 @@ import type {
   SapMultiLockStatus,
   SapUserMode,
 } from "@/components/raise/types";
-import { Badge, Button, ChoiceChips, Input, Select, SuggestInput, TicketNoInput, Textarea } from "@/components/ui";
+import { Badge, Button, ChoiceChips, Input, Select, SuggestInput, TicketNoInput } from "@/components/ui";
 import { cn } from "dsp-shared/cn";
 import SlideSwitch from "dsp-shared/SlideSwitch";
 import { jsonFetcher } from "@/lib/fetcher";
@@ -655,7 +653,9 @@ export default function RaiseIncidentForm({
   );
 
   // The five checks are separate downloads (lazyChecks.ts); I fetch them quietly once the form stands, so that choosing a type shows its check at once.
-  React.useEffect(() => { preloadChecks(); }, []);
+  // The check of the last visit starts downloading at once (before the saved draft has come back); the rest follow when the browser is idle.
+  React.useEffect(() => { preloadRememberedCheck(); preloadChecks(); }, []);
+  React.useEffect(() => { rememberCheckFor(formData.incidentType); }, [formData.incidentType]);
 
   // Hydrate saved draft once per authenticated user load
   React.useEffect(() => {
@@ -678,6 +678,7 @@ export default function RaiseIncidentForm({
           return;
         }
 
+        preloadCheckFor(draft.snapshot.formData.incidentType); // the check this draft needs, before it is drawn
         applyServerDraft(draft);
 
         if (window.location.search.includes("resume=1")) {
@@ -1366,32 +1367,15 @@ export default function RaiseIncidentForm({
           )}
 
           {/* Card 1: Incident & Location */}
-          <section id="raise-anchor-card-1" className={panelGlassClass}>
-            <span
-              aria-hidden
-              className="pointer-events-none absolute inset-x-8 -top-px h-px bg-linear-to-r from-transparent via-sky-400/75 to-transparent"
-            />
-            <span
-              aria-hidden
-              className="pointer-events-none absolute -right-12 -top-12 size-40 rounded-full bg-sky-400 opacity-15 blur-3xl dark:opacity-25"
-            />
-
-            <div className="relative flex flex-wrap items-center justify-between gap-4 border-b border-sky-500/15 pb-4 dark:border-sky-400/15">
-              <div className="flex items-center gap-3">
-                <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-sky-500/15 text-sky-700 ring-1 ring-sky-500/35 dark:bg-sky-400/20 dark:text-sky-300 dark:ring-sky-400/45">
-                  <Layers className="size-5" />
-                </span>
-                <div>
-                  <h2 className="bg-linear-to-r from-sky-700 via-blue-600 to-cyan-600 bg-clip-text font-heading text-[1.1875rem] font-extrabold leading-tight tracking-[-0.015em] text-transparent dark:from-sky-300 dark:via-cyan-200 dark:to-blue-300">
-                    1 · Incident &amp; Location
-                  </h2>
-                  <p className="mt-0.5 text-[0.75rem] font-medium text-ink-soft">
-                    Incident type, priority, department, and location
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2.5">
+          <RaiseCard
+            id="raise-anchor-card-1"
+            tone="sky"
+            icon={Layers}
+            step={1}
+            title="Incident & Location"
+            subtitle="Incident type, priority, department, and location"
+            aside={
+              <>
                 <Badge tone={isCard1Valid ? "success" : "info"}>
                   {isCard1Valid ? "Complete" : "Step 1 Active"}
                 </Badge>
@@ -1413,9 +1397,9 @@ export default function RaiseIncidentForm({
                     ]}
                   />
                 )}
-              </div>
-            </div>
-
+              </>
+            }
+          >
             <div className="relative mt-5 space-y-5">
               {isAdmin && raiseFor === "other" && (
                 <div className="space-y-4 rounded-2xl border border-primary-500/25 bg-primary-500/5 p-4 dark:border-sky-400/25 dark:bg-sky-950/35">
@@ -1784,226 +1768,37 @@ export default function RaiseIncidentForm({
                 />
               </div>
             </div>
-          </section>
+          </RaiseCard>
 
-          {/* Card 2: Title & Description */}
-          <section
-            id="raise-anchor-card-2"
-            className={cn(
-              panelGlassClass,
-              "transition-opacity duration-200",
-              !isCard2Unlocked && "opacity-75"
-            )}
-          >
-            <span
-              aria-hidden
-              className="pointer-events-none absolute inset-x-8 -top-px h-px bg-linear-to-r from-transparent via-violet-400/75 to-transparent"
-            />
-            <span
-              aria-hidden
-              className="pointer-events-none absolute -right-12 -top-12 size-40 rounded-full bg-violet-400 opacity-15 blur-3xl dark:opacity-25"
-            />
-
-            <div className="relative flex flex-wrap items-center justify-between gap-3 border-b border-sky-500/15 pb-4 dark:border-sky-400/15">
-              <div className="flex items-center gap-3">
-                <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-violet-500/15 text-violet-700 ring-1 ring-violet-500/35 dark:bg-violet-400/20 dark:text-violet-300 dark:ring-violet-400/45">
-                  <FileText className="size-5" />
-                </span>
-                <div>
-                  <h2 className="bg-linear-to-r from-violet-700 via-purple-600 to-fuchsia-600 bg-clip-text font-heading text-[1.1875rem] font-extrabold leading-tight tracking-[-0.015em] text-transparent dark:from-violet-300 dark:via-purple-200 dark:to-fuchsia-300">
-                    2 · Title &amp; Description
-                  </h2>
-                  <p className="mt-0.5 text-[0.75rem] font-medium text-ink-soft">
-                    Short job title and detailed symptom description
-                  </p>
-                </div>
-              </div>
-
-              <Badge
-                tone={
-                  !isCard2Unlocked
-                    ? "neutral"
-                    : isCard2Valid
-                      ? "success"
-                      : "info"
-                }
-              >
-                {!isCard2Unlocked && <LockKeyhole className="size-3" />}
-                {!isCard2Unlocked
-                  ? "Complete Step 1 to Unlock"
-                  : isCard2Valid
-                    ? "Complete"
-                    : "Step 2 Active"}
-              </Badge>
-            </div>
-
-            <fieldset
-              disabled={!isCard2Unlocked}
-              className={cn(
-                "relative m-0 mt-5 min-w-0 space-y-5 border-0 p-0 transition-opacity duration-200",
-                !isCard2Unlocked && "pointer-events-none select-none opacity-55"
-              )}
-            >
-              <div>
-                <div className="mb-1.5 flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5">
-                    <label
-                      htmlFor="raise-job-title"
-                      className="text-sm font-semibold text-ink"
-                    >
-                      Job Title <span className="text-red-500">*</span>
-                    </label>
-                    <InfoTooltip
-                      title={
-                        <div>
-                          <p className="font-bold text-ink">Subject Line Tip</p>
-                          <p className="mt-1 text-ink-soft">
-                            Think of this as the <strong>Subject Line</strong> of
-                            an email. Provide a concise, clear summary (max {JOB_TITLE_MAX}
-                            characters).
-                          </p>
-                        </div>
-                      }
-                    >
-                      <button
-                        type="button"
-                        aria-label="Job Title guidance"
-                        className="text-ink-soft transition hover:text-primary-600 dark:hover:text-sky-300"
-                      >
-                        <CircleHelp className="size-4" />
-                      </button>
-                    </InfoTooltip>
-                  </div>
-                  <span
-                    className={cn(
-                      "rounded-full px-2 py-0.5 font-mono text-[0.6875rem] font-bold",
-                      formData.jobTitle.length >= JOB_TITLE_MAX - 3
-                        ? "bg-amber-500/15 text-amber-700 dark:text-amber-300"
-                        : "bg-sky-500/12 text-ink-soft"
-                    )}
-                  >
-                    {formData.jobTitle.length} / {JOB_TITLE_MAX}
-                  </span>
-                </div>
-                <Input
-                  id="raise-job-title"
-                  name="jobTitle"
-                  required
-                  maxLength={JOB_TITLE_MAX}
-                  placeholder="Brief headline of the problem"
-                  value={formData.jobTitle}
-                  onChange={(e) => handleFieldChange("jobTitle", e.target.value)}
-                  onBlur={(e) => handleBlur("jobTitle", e.target.value)}
-                  error={errors.jobTitle}
-                  icon={<Sparkles className="size-4" />}
-                />
-              </div>
-
-              <div>
-                <div className="mb-1.5 flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5">
-                    <label
-                      htmlFor="raise-description"
-                      className="text-sm font-semibold text-ink"
-                    >
-                      Detailed Description{" "}
-                      <span className="text-red-500">*</span>
-                    </label>
-                    <InfoTooltip
-                      title={
-                        <div>
-                          <p className="font-bold text-ink">Description Tip</p>
-                          <p className="mt-1 text-ink-soft">
-                            Think of this as the <strong>Body</strong> of an
-                            email. Include error messages, affected system/asset,
-                            and any steps already tried.
-                          </p>
-                        </div>
-                      }
-                    >
-                      <button
-                        type="button"
-                        aria-label="Detailed Description guidance"
-                        className="text-ink-soft transition hover:text-primary-600 dark:hover:text-sky-300"
-                      >
-                        <CircleHelp className="size-4" />
-                      </button>
-                    </InfoTooltip>
-                  </div>
-                  <span className="text-[0.6875rem] font-medium text-ink-soft">
-                    {formData.description.trim().length} characters
-                  </span>
-                </div>
-                <Textarea
-                  id="raise-description"
-                  name="description"
-                  required
-                  rows={5}
-                  placeholder="Describe exact symptoms, error codes, workstation/IP/printer details, or steps already tried..."
-                  value={formData.description}
-                  onChange={(e) =>
-                    handleFieldChange("description", e.target.value)
-                  }
-                  onBlur={(e) => handleBlur("description", e.target.value)}
-                  error={errors.description}
-                />
-              </div>
-
-              <ImageAttachments images={images} onChange={setImages} />
-            </fieldset>
-          </section>
+          {/* Card 2: Title & Description (components/raise/TitleDescriptionCard.tsx) */}
+          <TitleDescriptionCard
+            unlocked={isCard2Unlocked}
+            valid={isCard2Valid}
+            jobTitle={formData.jobTitle}
+            description={formData.description}
+            errors={errors}
+            onChange={handleFieldChange}
+            onBlur={handleBlur}
+            images={images}
+            onImagesChange={setImages}
+          />
 
           {/* Card 3: Contact & Submit */}
-          <section
+          <RaiseCard
             id="raise-anchor-card-3"
-            className={cn(
-              panelGlassClass,
-              "transition-opacity duration-200",
-              !isCard3Unlocked && "opacity-75"
-            )}
-          >
-            <span
-              aria-hidden
-              className="pointer-events-none absolute inset-x-8 -top-px h-px bg-linear-to-r from-transparent via-teal-400/75 to-transparent"
-            />
-            <span
-              aria-hidden
-              className="pointer-events-none absolute -right-12 -top-12 size-40 rounded-full bg-teal-400 opacity-15 blur-3xl dark:opacity-25"
-            />
-
-            <div className="relative flex flex-wrap items-center justify-between gap-3 border-b border-sky-500/15 pb-4 dark:border-sky-400/15">
-              <div className="flex items-center gap-3">
-                <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-teal-500/15 text-teal-700 ring-1 ring-teal-500/35 dark:bg-teal-400/20 dark:text-teal-300 dark:ring-teal-400/45">
-                  <Phone className="size-5" />
-                </span>
-                <div>
-                  <h2 className="bg-linear-to-r from-teal-700 via-emerald-600 to-cyan-600 bg-clip-text font-heading text-[1.1875rem] font-extrabold leading-tight tracking-[-0.015em] text-transparent dark:from-teal-300 dark:via-emerald-200 dark:to-cyan-300">
-                    3 · Contact &amp; Submit
-                  </h2>
-                  <p className="mt-0.5 text-[0.75rem] font-medium text-ink-soft">
-                    Reachable CUG or PAX contact number and final submission
-                  </p>
-                </div>
-              </div>
-
-              <Badge
-                tone={
-                  !isCard3Unlocked
-                    ? "neutral"
-                    : isCard3Valid
-                      ? "success"
-                      : "info"
-                }
-              >
+            tone="teal"
+            icon={Phone}
+            step={3}
+            title="Contact & Submit"
+            subtitle="Reachable CUG or PAX contact number and final submission"
+            locked={!isCard3Unlocked}
+            aside={
+              <Badge tone={!isCard3Unlocked ? "neutral" : isCard3Valid ? "success" : "info"}>
                 {!isCard3Unlocked && <LockKeyhole className="size-3" />}
-                {!isCard3Unlocked
-                  ? "Complete Step 2 to Unlock"
-                  : isCard3Valid
-                    ? "Ready to Submit"
-                    : "Step 3 Active"}
+                {!isCard3Unlocked ? "Complete Step 2 to Unlock" : isCard3Valid ? "Ready to Submit" : "Step 3 Active"}
               </Badge>
-            </div>
-
+            }
+          >
             <div className="relative mt-5 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
               <fieldset
                 disabled={!isCard3Unlocked}
@@ -2115,7 +1910,7 @@ export default function RaiseIncidentForm({
                 <FollowUpNote />
               </div>
             )}
-          </section>
+          </RaiseCard>
         </div>
 
         <RaiseSidebarSummary

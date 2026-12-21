@@ -3,7 +3,7 @@
 import * as React from "react";
 import { BookOpen } from "lucide-react";
 import { cn } from "dsp-shared/cn";
-import { LanLightsKnowledgeModal } from "@/components/raise/connectivity/LanLightsKnowledgeModal";
+import { LanLightsKnowledgeModal } from "@/components/raise/guide/lazyGuides";
 
 export type LanLightsAnswer = "" | "off" | "blinking_ok";
 

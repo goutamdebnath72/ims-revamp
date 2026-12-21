@@ -101,6 +101,12 @@ export interface ConnectivityDraftSnapshot {
   switchPower?: "" | "cut" | "on" | "unknown";
   /** Does the PC start properly (lib/pc-start.ts); a draft saved before the question existed has none. */
   pcStart?: "" | "ok" | "broken";
+  /** The last question when every item opens (lib/dsp-pages.ts): none / Universal Search / another page, what came of the remedy, and whether SAPLIFELINE was downloaded; a draft saved before it existed has none. */
+  pagesAnswer?: "" | "none" | "universal" | "other";
+  pagesOutcome?: "" | "resolved" | "still";
+  pagesDownloaded?: boolean;
+  /** The Windows Proxy and the Clear History guides the person has opened and closed again (components/raise/shared/useGuideProgress.ts): the step that glows after a return. */
+  guidesSeen?: { proxy?: boolean; history?: boolean };
 }
 
 export interface BiometricDraftSnapshot {
@@ -122,6 +128,8 @@ export interface BiometricDraftSnapshot {
   /** The face-reading machine problem picked, and whether the vendor's in-charge solved it. */
   machineProblem?: "" | "not_in_portal" | "time_mismatch" | "other";
   machineVendor?: "" | "resolved" | "still";
+  /** The Windows Proxy and the Clear History guides closed again (Steps B and C go quiet); older drafts have none. */
+  guidesSeen?: { proxy?: boolean; history?: boolean };
 }
 
 /** The answers of the CCTV self-check (lib/cctv-triage.ts), kept with the draft. */

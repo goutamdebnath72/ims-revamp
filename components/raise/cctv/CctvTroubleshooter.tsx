@@ -13,10 +13,10 @@ import { CctvSetupDiagram } from "@/components/cctv/CctvSetupDiagram";
 import { ChoiceCard as Choice, MrsPaxChips, ModemQuestion, SwitchPowerQuestion } from "@/components/raise/connectivity/PowerQuestions";
 import { useEtlPax, useMrsPax } from "@/components/raise/connectivity/useMrsPax";
 import { OutcomeGroup } from "@/components/raise/outcome";
-import { STEP_NOTE_INDENT, StepTitle } from "@/components/raise/shared/StepTitle";
+import { StepCard } from "@/components/raise/shared/StepCard";
 import { PcStartQuestion } from "@/components/raise/connectivity/PcStartQuestion";
 import { ServiceChecks } from "@/components/raise/connectivity/ServiceChecks";
-import { WindowsProxyGuideModal } from "@/components/raise/connectivity/WindowsProxyGuideModal";
+import { WindowsProxyGuideModal } from "@/components/raise/guide/lazyGuides";
 import type { CctvDraftSnapshot, ConnectivityTriageState } from "@/components/raise/types";
 import { cctvTriage, INITIAL_CCTV_ANSWERS, type CctvLink, type CctvModem, type CctvPower, type CctvScope, type CctvVerdict, type CctvViewer } from "@/lib/cctv-triage";
 import type { PcStartAnswer } from "@/lib/pc-start";
@@ -205,42 +205,35 @@ export function CctvTroubleshooter({ onStateChange, initialDraft, draftVersion =
         <CctvSetupDiagram className="mt-3" />
       </div>
 
-      <div id="raise-anchor-cctv-scope">
-        <StepTitle number={1}>
-          Which camera views are missing? <span className="text-red-500">*</span>
-        </StepTitle>
-        <OutcomeGroup value={scope} className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+      <StepCard id="raise-anchor-cctv-scope" number={1} title={<>Which camera views are missing? <span className="text-red-500">*</span></>}>
+        <OutcomeGroup value={scope} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <Choice chosen={scope === "all"} onClick={() => chooseScope("all")} icon={<VideoOff className="size-4" />} title="All the cameras" note="Every camera of this DVR shows no view." />
           <Choice chosen={scope === "some"} onClick={() => chooseScope("some")} icon={<Video className="size-4" />} title="Only some cameras" note="The other cameras of this DVR show their views properly." />
         </OutcomeGroup>
-      </div>
+      </StepCard>
 
       {scope === "all" && (
-        <div id="raise-anchor-cctv-power">
-          <StepTitle number={2}>
-            Is there load shedding (a power cut) at the place where the DVR is? <span className="text-red-500">*</span>
-          </StepTitle>
-          <p className={`mt-0.5 ${STEP_NOTE_INDENT} text-[0.75rem] leading-relaxed text-ink-soft`}>
-            The DVR is often far from where you watch, and a power cut there is the commonest reason every view is gone. Please ask the people at that place, or check with their PAX.
-          </p>
-          <OutcomeGroup value={power} className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
+        <StepCard
+          id="raise-anchor-cctv-power"
+          number={2}
+          title={<>Is there load shedding (a power cut) at the place where the DVR is? <span className="text-red-500">*</span></>}
+          note="The DVR is often far from where you watch, and a power cut there is the commonest reason every view is gone. Please ask the people at that place, or check with their PAX."
+        >
+          <OutcomeGroup value={power} className="grid grid-cols-1 gap-2 sm:grid-cols-3">
             <Choice chosen={power === "cut"} onClick={() => choosePower("cut")} icon={<ZapOff className="size-4" />} title="Yes, power is off" note="Load shedding / no power at the DVR's place." />
             <Choice chosen={power === "on"} onClick={() => choosePower("on")} icon={<Zap className="size-4" />} title="No, power is on" note="The DVR's place has power." />
             <Choice chosen={power === "unknown"} onClick={() => choosePower("unknown")} icon={<CircleHelp className="size-4" />} title="Could not find out" note="Nobody there could be reached." />
           </OutcomeGroup>
-        </div>
+        </StepCard>
       )}
 
       {scope === "all" && (power === "on" || power === "unknown") && (
-        <div id="raise-anchor-cctv-link">
-          <StepTitle number={3}>
-            How are the camera views seen here? <span className="text-red-500">*</span>
-          </StepTitle>
-          <OutcomeGroup value={link} className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <StepCard id="raise-anchor-cctv-link" number={3} title={<>How are the camera views seen here? <span className="text-red-500">*</span></>}>
+          <OutcomeGroup value={link} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <Choice chosen={link === "pc"} onClick={() => chooseLink("pc")} icon={<Monitor className="size-4" />} title="On a PC" note="Opened through the viewer software or a browser, over the network." />
             <Choice chosen={link === "screen"} onClick={() => chooseLink("screen")} icon={<Tv className="size-4" />} title="On a TV or monitor" note="Plugged straight into the DVR with an HDMI, VGA or AV cable." />
           </OutcomeGroup>
-        </div>
+        </StepCard>
       )}
 
       {pcBranch && (
@@ -248,29 +241,25 @@ export function CctvTroubleshooter({ onStateChange, initialDraft, draftVersion =
       )}
 
       {askServices && (
-        <div id="raise-anchor-cctv-services">
-          <StepTitle number={5}>
-            On that PC, check the items below: <span className="text-red-500">*</span>
-          </StepTitle>
-          <p className={`mt-0.5 ${STEP_NOTE_INDENT} text-[0.75rem] leading-relaxed text-ink-soft`}>
-            They all come through the same DSP network as the camera views. <code>www.dsp.com</code>, <code>SAP</code> &amp; <code>iLink</code> work inside DSP Intranet even without Internet. <code>sail.in</code> &amp; <code>Google</code> work only when Internet &amp; Windows Proxy are set.
-          </p>
+        <StepCard
+          id="raise-anchor-cctv-services"
+          number={5}
+          title={<>On that PC, check the items below: <span className="text-red-500">*</span></>}
+          note={<>They all come through the same DSP network as the camera views. <code>www.dsp.com</code>, <code>SAP</code> &amp; <code>iLink</code> work inside DSP Intranet even without Internet. <code>sail.in</code> &amp; <code>Google</code> work only when Internet &amp; Windows Proxy are set.</>}
+        >
           <ServiceChecks statuses={services} onSet={setOneService} onMarkRemainingNotApplicable={markRemainingNotApplicable} onOpenProxyGuide={() => setProxyModalOpen(true)} />
-        </div>
+        </StepCard>
       )}
 
       {askModem && <ModemQuestion id="raise-anchor-cctv-modem" number={6} value={modem} onChange={chooseModem} kind="services" />}
 
       {askViewer && (
-        <div id="raise-anchor-cctv-viewer">
-          <p className="text-[0.8125rem] font-bold text-ink">
-            {pcFailing ? "7" : "6"}. What does the camera viewer on that PC show? <span className="text-red-500">*</span>
-          </p>
-          <OutcomeGroup value={viewer} className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <StepCard id="raise-anchor-cctv-viewer" number={pcFailing ? 7 : 6} title={<>What does the camera viewer on that PC show? <span className="text-red-500">*</span></>}>
+          <OutcomeGroup value={viewer} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <Choice chosen={viewer === "no_connect"} onClick={() => chooseViewer("no_connect")} icon={<Unplug className="size-4" />} title="It cannot connect to the DVR" note="Offline, device not found, or a connection error." />
             <Choice chosen={viewer === "no_picture"} onClick={() => chooseViewer("no_picture")} icon={<VideoOff className="size-4" />} title="It connects, but pictures are black" note="The camera tiles appear, but show no picture." />
           </OutcomeGroup>
-        </div>
+        </StepCard>
       )}
 
       {askSwitch && <SwitchPowerQuestion id="raise-anchor-cctv-switch" number={askViewer && pcFailing ? 8 : 7} whose={pcNetworkFine ? "the DVR's area" : "this PC's area"} value={switchPower} onChange={chooseSwitchPower} />}

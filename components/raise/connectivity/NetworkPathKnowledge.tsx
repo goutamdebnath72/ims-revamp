@@ -25,6 +25,19 @@ export function NetworkPathKnowledge() {
   // while this window is open the pictures in it hide themselves when the window is not the active one, on a screenshot shortcut and while printing (the enlarged view does the same inside PictureModal)
   const covered = useCaptureShield(open);
 
+  // THE SIX PICTURES ARE FETCHED BEFORE THE WINDOW IS OPENED (my request, 2026-12-21: the window first showed only words, the pictures came a few moments later). Each picture is an answer of the server that checks the role first, and the server says "no-store", so the browser keeps none of them on disk;
+  // but inside one page the browser asks for the same address only once. So, when the browser is idle after the button has appeared, six hidden pictures are put on the page: they ask once, and the pictures in the window (and in the enlarged view) are then the same answers, shown at once.
+  const [warm, setWarm] = React.useState(false);
+  React.useEffect(() => {
+    const w = window as Window & { requestIdleCallback?: (cb: () => void) => number; cancelIdleCallback?: (id: number) => void };
+    if (w.requestIdleCallback) {
+      const id = w.requestIdleCallback(() => setWarm(true));
+      return () => w.cancelIdleCallback?.(id);
+    }
+    const id = window.setTimeout(() => setWarm(true), 1200);
+    return () => window.clearTimeout(id);
+  }, []);
+
   // the pictures either side of the open one are fetched ahead, so a step of the arrows shows at once
   React.useEffect(() => {
     if (!series.isOpen) return;
@@ -35,6 +48,14 @@ export function NetworkPathKnowledge() {
 
   return (
     <>
+      {warm && (
+        <div hidden aria-hidden>
+          {NETWORK_PICTURES.map((pic) => (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img key={pic.part} src={urlOf(pic.part)} alt="" width={NETWORK_PICTURE_SIZE.width} height={NETWORK_PICTURE_SIZE.height} />
+          ))}
+        </div>
+      )}
       <button
         type="button"
         onClick={() => setOpen(true)}
@@ -72,7 +93,7 @@ export function NetworkPathKnowledge() {
                     <span className="grid aspect-[2400/1320] w-full place-items-center bg-slate-900 p-6 text-center text-sm font-bold text-white">{CAPTURE_NOTICE}</span>
                   ) : (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={urlOf(pic.part)} alt={pic.alt} className="block h-auto w-full" />
+                    <img src={urlOf(pic.part)} alt={pic.alt} width={NETWORK_PICTURE_SIZE.width} height={NETWORK_PICTURE_SIZE.height} decoding="async" className="block h-auto w-full" />
                   )}
                   <span className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-slate-900/80 px-3 py-1 text-[0.75rem] font-bold text-white opacity-90 transition group-hover:opacity-100">
                     <ZoomIn className="size-3.5" aria-hidden /> Click to enlarge

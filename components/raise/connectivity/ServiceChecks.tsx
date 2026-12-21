@@ -22,10 +22,14 @@ export interface ServiceChecksProps {
   onSet: (id: ServiceId, next: ServiceStatus) => void;
   onMarkRemainingNotApplicable: () => void;
   onOpenProxyGuide: () => void;
+  /** The page shows its own proxy button elsewhere (its advice box), so the one on the Internet row hides. */
+  proxyButtonElsewhere?: boolean;
 }
 
-export function ServiceChecks({ statuses, onSet, onMarkRemainingNotApplicable, onOpenProxyGuide }: ServiceChecksProps) {
+export function ServiceChecks({ statuses, onSet, onMarkRemainingNotApplicable, onOpenProxyGuide, proxyButtonElsewhere = false }: ServiceChecksProps) {
   const t = tallyServices(statuses);
+  // The notice below carries its own proxy button; while it is shown, the button on the Internet row hides so the same button is not there twice (my rule, 2026-12-21).
+  const proxyNotice = t.allAnswered && t.failing.length === 0 && t.open.length > 0 && statuses.internet === "not_applicable";
   return (
     <>
       <div className="mt-3 space-y-2">
@@ -50,7 +54,7 @@ export function ServiceChecks({ statuses, onSet, onMarkRemainingNotApplicable, o
                   <span className="text-[0.8125rem] font-bold text-ink">{svc.label}</span>
                   <div className="flex flex-wrap items-center gap-2 text-[0.6875rem] text-ink-soft">
                     <span>{svc.hint}</span>
-                    {svc.id === "internet" && (
+                    {svc.id === "internet" && !proxyNotice && !proxyButtonElsewhere && (
                       <button type="button" onClick={onOpenProxyGuide} className={PROXY_TRIGGER_CLASS}>
                         Check Windows Proxy
                       </button>
@@ -115,15 +119,22 @@ export function ServiceChecks({ statuses, onSet, onMarkRemainingNotApplicable, o
         </div>
       )}
 
-      {t.allAnswered && t.failing.length === 0 && t.open.length > 0 && (
+      {/* Shown only when the person answered Internet with "Proxy Not Set / N/A" and nothing fails: that is the one answer that needs this word. If Internet opens, the proxy is fine and nothing is said; if something does not open, the next questions take over (my rule, 2026-12-21). */}
+      {proxyNotice && (
         <div className="mt-3 flex items-start gap-2 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3.5 py-2.5 text-[0.75rem] text-ink">
           <Info className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-300" />
-          <span>
-            All available items on your PC are opening. If <code>Internet (Google / sail.in)</code> should work after setting{" "}
-            <button type="button" onClick={onOpenProxyGuide} className={PROXY_TRIGGER_CLASS}>
-              Windows Proxy
-            </button>
-            , mark it as <strong>Does Not Open</strong> above.
+          <span className="min-w-0 flex-1">
+            <span className="block">
+              <code>Internet (Google / sail.in)</code> opens only when the proxy is set on the PC. Please set it here:
+            </span>
+            <span className="my-2.5 flex justify-center">
+              <button type="button" onClick={onOpenProxyGuide} className={PROXY_TRIGGER_CLASS}>
+                Check Windows Proxy
+              </button>
+            </span>
+            <span className="block">
+              Then try Google again and change the Internet answer above to <strong>Opens</strong> or <strong>Does Not Open</strong>.
+            </span>
           </span>
         </div>
       )}

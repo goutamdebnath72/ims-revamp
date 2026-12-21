@@ -15,11 +15,14 @@ import {
 import { Badge, Button, Textarea } from "@/components/ui";
 import { OutcomeGroup, ResolvedExitCard } from "@/components/raise/outcome";
 import { LanPortVisual } from "@/components/raise/connectivity/LanPortVisual";
-import { WindowsProxyGuideModal } from "@/components/raise/connectivity/WindowsProxyGuideModal";
+import { ChromeHistoryGuideModal, WindowsProxyGuideModal } from "@/components/raise/guide/lazyGuides";
 import { PROXY_TRIGGER_CLASS, ServiceChecks } from "@/components/raise/connectivity/ServiceChecks";
 import { INITIAL_SERVICE_STATUS, SERVICES, notApplicableParts, type ServiceId, type ServiceStatus } from "@/lib/connectivity-services";
 import { SapIlinkClientChecks } from "@/components/raise/connectivity/SapIlinkClientChecks";
-import { STEP_NOTE_INDENT, StepTitle } from "@/components/raise/shared/StepTitle";
+import { StepCard } from "@/components/raise/shared/StepCard";
+import { DspPagesCheck } from "@/components/raise/connectivity/DspPagesCheck";
+import { pagesAnchor, pagesConclusion, pagesLogLines, pagesQuestionShown, pagesReady, pagesResolved, type PagesAnswer, type PagesOutcome } from "@/lib/dsp-pages";
+import { readGuidesSeen, useGuideProgress } from "@/components/raise/shared/useGuideProgress";
 import { PcStartQuestion, PcStartResult } from "@/components/raise/connectivity/PcStartQuestion";
 import { isPhoneCall, noWayOut } from "@/lib/phone-call";
 import { pcNotStartingResult, pcStartLine, type PcStartAnswer } from "@/lib/pc-start";
@@ -117,6 +120,14 @@ export function NetworkTroubleshooter({
     "" | "present" | "missing"
   >("");
 
+  // The last question when every item opens (lib/dsp-pages.ts): is a specific page of dsp.com not opening?
+  const [pagesAnswer, setPagesAnswer] = React.useState<PagesAnswer>("");
+  const [pagesOutcome, setPagesOutcome] = React.useState<PagesOutcome>("");
+  const [pagesDownloaded, setPagesDownloaded] = React.useState(false);
+  const [historyGuideOpen, setHistoryGuideOpen] = React.useState(false);
+  const guides = useGuideProgress();
+  const { seen: guidesSeen, restore: restoreGuides } = guides;
+
   const [partialOutcome, setPartialOutcome] = React.useState<
     "" | "resolved" | "proceed"
   >("");
@@ -166,6 +177,9 @@ export function NetworkTroubleshooter({
     setTenMinWaitOutcome("");
     setModemOutcome("");
     setSwitchPower("");
+    setPagesAnswer("");
+    setPagesOutcome("");
+    setPagesDownloaded(false);
   };
 
   const markRemainingNotApplicable = () => {
@@ -207,9 +221,12 @@ export function NetworkTroubleshooter({
   const allServicesAnswered = DAILY_SERVICES.every(
     (s) => serviceStatus[s.id] !== ""
   );
-  const hasUnansweredOptional = DAILY_SERVICES.some(
-    (s) => s.optional && serviceStatus[s.id] === ""
-  );
+  const pagesShown = pagesQuestionShown({
+    pcStarts: pcStart === "ok",
+    allAnswered: allServicesAnswered,
+    failing: failingServices.length,
+    open: openServices.length,
+  });
 
   const outageScope: "" | "partial" | "total" = React.useMemo(() => {
     if (forcedPartialFromRestart && failingServices.length > 0) {
@@ -385,12 +402,27 @@ export function NetworkTroubleshooter({
       sapRestartOutcome === "resolved" ||
       afterRestartOutcome === "resolved" ||
       modemOutcome === "fixed" ||
-      tenMinWaitOutcome === "resolved"
+      tenMinWaitOutcome === "resolved" ||
+      (pagesShown && pagesResolved(pagesAnswer, pagesOutcome))
     ) {
       nextState = {
         isReadyToProceed: false,
         resolvedByUser: true,
         summaryLines: [],
+      };
+    } else if (pagesShown && pagesReady(pagesAnswer, pagesOutcome)) {
+      // every item opens; the last question was answered (lib/dsp-pages.ts)
+      const naParts = notApplicableParts(notApplicableServices.map((s) => s.id));
+      const steps = [
+        pcStartLine("that PC", "ok"),
+        `PC Services Checked: Opens: ${openServices.map((s) => s.label).join(", ")}${naParts.map((part) => ` | ${part}`).join("")}`,
+        ...pagesLogLines(pagesAnswer, pagesOutcome, pagesDownloaded),
+        pagesConclusion(pagesAnswer),
+      ];
+      nextState = {
+        isReadyToProceed: true,
+        resolvedByUser: false,
+        summaryLines: ["=== Guided Connectivity Self-Check (Sequential Log) ===", ...steps.map((line, i) => `${i + 1}. ${line}`)],
       };
     } else if (
       outageScope === "partial" &&
@@ -533,6 +565,10 @@ export function NetworkTroubleshooter({
     onStateChange,
     openServices,
     outageScope,
+    pagesAnswer,
+    pagesDownloaded,
+    pagesOutcome,
+    pagesShown,
     partialOutcome,
     partialSubChecksReady,
     pcStart,
@@ -575,6 +611,10 @@ export function NetworkTroubleshooter({
       tenMinWaitOutcome: initialDraft.tenMinWaitOutcome ?? "",
       modemOutcome: initialDraft.modemOutcome ?? "",
       switchPower: initialDraft.switchPower ?? "",
+      pagesAnswer: initialDraft.pagesAnswer ?? "",
+      pagesOutcome: initialDraft.pagesOutcome ?? "",
+      pagesDownloaded: Boolean(initialDraft.pagesDownloaded),
+      guidesSeen: readGuidesSeen(initialDraft.guidesSeen),
       // a draft saved before the question existed has no answer; one whose items were already tried is read as "the PC starts"
       pcStart: initialDraft.pcStart ?? (Object.values(initialDraft.serviceStatus ?? {}).some((v) => v !== "") ? "ok" : ""),
     };
@@ -599,7 +639,11 @@ export function NetworkTroubleshooter({
     setModemOutcome(restoredSnapshot.modemOutcome ?? "");
     setSwitchPower(restoredSnapshot.switchPower ?? "");
     setPcStart(restoredSnapshot.pcStart ?? "");
-  }, [initialDraft, draftVersion]);
+    setPagesAnswer(restoredSnapshot.pagesAnswer ?? "");
+    setPagesOutcome(restoredSnapshot.pagesOutcome ?? "");
+    setPagesDownloaded(Boolean(restoredSnapshot.pagesDownloaded));
+    restoreGuides(restoredSnapshot.guidesSeen);
+  }, [initialDraft, draftVersion, restoreGuides]);
 
   // An admin raising for a caller has no way out of the check, so I put a saved "Request Visit Directly" back to the check.
   React.useEffect(() => {
@@ -626,13 +670,18 @@ export function NetworkTroubleshooter({
     if (sapShortcutPresent === "present") return "raise-anchor-sap-check-2";
     if (failingServices.includes("sap")) return "raise-anchor-sap-check-1";
     if (failingServices.includes("ilink")) return "raise-anchor-ilink-check";
+    if (pagesShown) return pagesAnchor(pagesAnswer, { historySeen: guidesSeen.history, proxySeen: guidesSeen.proxy, downloaded: pagesDownloaded });
     return "raise-anchor-connectivity-services";
   }, [
     afterRestartOutcome,
     failingServices,
     lanLightsOutcome,
+    guidesSeen,
     modemDone,
     outageScope,
+    pagesAnswer,
+    pagesDownloaded,
+    pagesShown,
     pcStart,
     sapLogonEntriesStatus,
     sapShortcutPresent,
@@ -660,6 +709,10 @@ export function NetworkTroubleshooter({
       modemOutcome,
       switchPower,
       pcStart,
+      pagesAnswer,
+      pagesOutcome,
+      pagesDownloaded,
+      guidesSeen,
     };
     const serialized = JSON.stringify(snapshot);
     if (serialized === lastSnapshotJsonRef.current) return;
@@ -669,11 +722,15 @@ export function NetworkTroubleshooter({
     activeAnchor,
     afterRestartOutcome,
     forcedPartialFromRestart,
+    guidesSeen,
     ilinkShortcutPresent,
     lanLightsOutcome,
     mode,
     modemOutcome,
     onDraftChange,
+    pagesAnswer,
+    pagesDownloaded,
+    pagesOutcome,
     partialOutcome,
     pcStart,
     restartedBeforePartial,
@@ -696,7 +753,8 @@ export function NetworkTroubleshooter({
       sapRestartOutcome === "resolved" ||
       afterRestartOutcome === "resolved" ||
       modemOutcome === "fixed" ||
-      tenMinWaitOutcome === "resolved");
+      tenMinWaitOutcome === "resolved" ||
+      (pagesShown && pagesResolved(pagesAnswer, pagesOutcome)));
 
   return (
     <div className="space-y-4 rounded-2xl border border-sky-500/25 bg-sky-500/6 p-4 dark:border-sky-400/25 dark:bg-sky-950/35">
@@ -819,25 +877,46 @@ export function NetworkTroubleshooter({
           {pcStart === "ok" && (
           <>
           {/* Guided Step 2: Per-service availability checks */}
-          <div id="raise-anchor-connectivity-services">
-            <StepTitle number={2}>
-              On that PC, select the items which are currently unavailable:{" "}
-              <span className="text-red-500">*</span>
-            </StepTitle>
-            <p className={`mt-0.5 ${STEP_NOTE_INDENT} text-[0.75rem] leading-relaxed text-ink-soft`}>
+          <StepCard
+            id="raise-anchor-connectivity-services"
+            number={2}
+            title={<>On that PC, select the items which are currently unavailable:{" "}<span className="text-red-500">*</span></>}
+            note={<>
               <code>www.dsp.com</code>, <code>SAP</code> &amp; <code>iLink</code>{" "}
               work inside DSP Intranet (<code>10.141.x.x</code>) even without
               Internet. <code>sail.in</code> &amp; <code>Google</code> work only
               when Internet &amp; Windows Proxy are configured.
-            </p>
-
+            </>}
+          >
             <ServiceChecks
               statuses={serviceStatus}
               onSet={setOneServiceStatus}
               onMarkRemainingNotApplicable={markRemainingNotApplicable}
               onOpenProxyGuide={() => setProxyModalOpen(true)}
+              proxyButtonElsewhere={outageScope === "partial" && !isResolvedByUser && failingServices.includes("internet")}
             />
-          </div>
+          </StepCard>
+
+          {/* Every item opens: is a specific page of dsp.com not opening? (lib/dsp-pages.ts) */}
+          {pagesShown && (
+            <DspPagesCheck
+              answer={pagesAnswer}
+              onAnswer={(next) => {
+                setPagesAnswer(next);
+                setPagesOutcome("");
+                setPagesDownloaded(false);
+                guides.reset();
+              }}
+              outcome={pagesOutcome}
+              onOutcome={setPagesOutcome}
+              onDownloaded={() => setPagesDownloaded(true)}
+              onOpenProxyGuide={() => setProxyModalOpen(true)}
+              onOpenHistoryGuide={() => setHistoryGuideOpen(true)}
+              historyDone={guidesSeen.history}
+              proxyDone={guidesSeen.proxy}
+              downloaded={pagesDownloaded}
+            />
+          )}
 
           {/* Partial Branch: Application-Level Checks */}
           {outageScope === "partial" && !isResolvedByUser && (
@@ -1062,34 +1141,27 @@ export function NetworkTroubleshooter({
           {/* Total Outage Branch: Step 3 (Restart + 30s) -> Step 4 (Modem) -> Step 5 (LAN Port Lights) -> Step 6 (power at the switch's place when the lights are dead, or the 10 Min Wait when they glow) */}
           {outageScope === "total" && !isResolvedByUser && (
             <div className="space-y-4">
-              <div
+              <StepCard
                 id="raise-anchor-total-outage-restart"
-                className="space-y-3 rounded-xl border border-amber-500/30 bg-amber-500/6 p-4 dark:border-amber-400/25 dark:bg-amber-950/25"
+                number={3}
+                title="Restart That PC & Wait 30 Seconds (~50% Resolve Here)"
+                note={<>
+                  Windows LAN cards occasionally hang and clear automatically
+                  on reboot. Please{" "}
+                  <strong>restart that Windows PC now</strong>, wait{" "}
+                  <strong>30 seconds</strong> after the desktop appears, and
+                  check{" "}
+                  <strong>
+                    {failingLabels.length > 0
+                      ? failingLabels.join(", ")
+                      : "www.dsp.com"}
+                  </strong>{" "}
+                  one by one.
+                </>}
               >
-                <div>
-                  <StepTitle number={3}>
-                    Restart That PC &amp; Wait 30 Seconds (~50% Resolve Here)
-                  </StepTitle>
-                  <div className={`${STEP_NOTE_INDENT} text-[0.8125rem] leading-relaxed text-ink`}>
-                    <p className="mt-0.5 text-ink-soft">
-                      Windows LAN cards occasionally hang and clear automatically
-                      on reboot. Please{" "}
-                      <strong>restart that Windows PC now</strong>, wait{" "}
-                      <strong>30 seconds</strong> after the desktop appears, and
-                      check{" "}
-                      <strong>
-                        {failingLabels.length > 0
-                          ? failingLabels.join(", ")
-                          : "www.dsp.com"}
-                      </strong>{" "}
-                      one by one.
-                    </p>
-                  </div>
-                </div>
-
                 <ResumeHint />
 
-                <OutcomeGroup value={afterRestartOutcome} className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
+                <OutcomeGroup value={afterRestartOutcome} className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                   <button
                     type="button"
                     onClick={() => {
@@ -1139,10 +1211,10 @@ export function NetworkTroubleshooter({
                     Still Down — Nothing Opens
                   </button>
                 </OutcomeGroup>
-              </div>
+              </StepCard>
 
               {afterRestartOutcome === "still_down" && (
-                <div className="rounded-xl border border-amber-500/30 bg-amber-500/6 p-4 dark:border-amber-400/25 dark:bg-amber-950/25">
+                <>
                   <ModemQuestion
                     id="raise-anchor-modem-check"
                     number={4}
@@ -1155,29 +1227,24 @@ export function NetworkTroubleshooter({
                       setSwitchPower("");
                     }}
                   />
-                </div>
+                </>
               )}
 
               {afterRestartOutcome === "still_down" && modemDone && (
-                <div id="raise-anchor-lan-lights" className="space-y-3">
-                  <LanPortVisual
-                    isAdmin={isAdmin}
-                    outcome={lanLightsOutcome}
-                    onOutcome={chooseLanLights}
-                  />
+                <div className="space-y-4">
+                  <StepCard
+                    id="raise-anchor-lan-lights"
+                    number={5}
+                    title="Check the Two Small Round Lights on the LAN Port of That PC"
+                    note="Look at the LAN port behind the CPU of that PC and match with the picture below. (Most DSP PCs have only 1 LAN port; only if your PC is one of the very few with 2 LAN cards, switch the cable to the other port and recheck.)"
+                  >
+                    <LanPortVisual
+                      isAdmin={isAdmin}
+                      outcome={lanLightsOutcome}
+                      onOutcome={chooseLanLights}
+                    />
 
-                  <div className="rounded-xl border border-sky-500/25 bg-white/75 p-4 dark:border-sky-400/25 dark:bg-white/3">
-                    <StepTitle number={5}>
-                      Check the Two Small Round Lights on the LAN Port of That PC
-                    </StepTitle>
-                    <p className={`mt-0.5 ${STEP_NOTE_INDENT} text-[0.75rem] text-ink-soft`}>
-                      Look at the LAN port behind the CPU of that PC and match with the
-                      picture above. (Most DSP PCs have only 1 LAN port; only if
-                      your PC is one of the very few with 2 LAN cards, switch
-                      the cable to the other port and recheck.)
-                    </p>
-
-                    <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                       <button
                         type="button"
                         onClick={() => chooseLanLights("off")}
@@ -1215,21 +1282,20 @@ export function NetworkTroubleshooter({
                         </span>
                       </button>
                     </div>
+                  </StepCard>
 
                     {lanLightsOutcome === "off" && (
-                      <div className="mt-3 rounded-xl border border-amber-500/30 bg-amber-500/6 p-3.5 dark:border-amber-400/25 dark:bg-amber-950/25">
-                        <SwitchPowerQuestion
-                          id="raise-anchor-switch-power"
-                          number={6}
-                          whose="this PC's area"
-                          value={switchPower}
-                          onChange={(next) => setSwitchPower((cur) => (cur === next ? "" : next))}
-                        />
-                      </div>
+                      <SwitchPowerQuestion
+                        id="raise-anchor-switch-power"
+                        number={6}
+                        whose="this PC's area"
+                        value={switchPower}
+                        onChange={(next) => setSwitchPower((cur) => (cur === next ? "" : next))}
+                      />
                     )}
 
                     {lanLightsOutcome === "off" && switchPower === "cut" && (
-                      <div className="mt-3 space-y-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-[0.75rem] text-ink">
+                      <div className="space-y-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-[0.75rem] text-ink">
                         <div className="flex items-start gap-2">
                           <AlertCircle className="mt-0.5 size-4 shrink-0 text-amber-700 dark:text-amber-300" />
                           <div className="space-y-1.5">
@@ -1242,7 +1308,7 @@ export function NetworkTroubleshooter({
                     )}
 
                     {lanLightsOutcome === "off" && (switchPower === "on" || switchPower === "unknown") && (
-                      <div className="mt-3 space-y-2.5 rounded-xl border border-emerald-500/35 bg-emerald-500/10 p-3 text-[0.75rem] text-ink">
+                      <div className="space-y-2.5 rounded-xl border border-emerald-500/35 bg-emerald-500/10 p-3 text-[0.75rem] text-ink">
                         <div className="flex items-start gap-2">
                           <AlertCircle className="mt-0.5 size-4 shrink-0 text-emerald-700 dark:text-emerald-300" />
                           <p>
@@ -1273,31 +1339,23 @@ export function NetworkTroubleshooter({
                         )}
                       </div>
                     )}
-                  </div>
                 </div>
               )}
 
               {afterRestartOutcome === "still_down" &&
                 modemDone &&
                 lanLightsOutcome === "blinking_ok" && (
-                  <div
+                  <StepCard
                     id="raise-anchor-10min-wait"
-                    className="space-y-3 rounded-xl border border-amber-500/35 bg-amber-500/8 p-4 dark:border-amber-400/30 dark:bg-amber-950/30"
+                    number={6}
+                    title="Physical Link Healthy — Wait 10 Minutes & Restart Again"
+                    note={<>
+                      One fixed light + one blinking light confirms your LAN port is
+                      receiving signal cleanly. In most such cases,{" "}
+                      <code>10.141.x.x</code> connectivity restores within{" "}
+                      <strong>10 minutes</strong> after one more PC restart.
+                    </>}
                   >
-                    <div>
-                      <StepTitle number={6}>
-                        Physical Link Healthy — Wait 10 Minutes &amp;
-                        Restart Again
-                      </StepTitle>
-                      <div className={`${STEP_NOTE_INDENT} text-[0.8125rem] leading-relaxed text-ink`}>
-                        <p className="mt-0.5 text-ink-soft">
-                          One fixed light + one blinking light confirms your LAN port is
-                          receiving signal cleanly. In most such cases,{" "}
-                          <code>10.141.x.x</code> connectivity restores within{" "}
-                          <strong>10 minutes</strong> after one more PC restart.
-                        </p>
-                      </div>
-                    </div>
 
                     <div className="flex items-center gap-2 rounded-xl border border-sky-500/25 bg-white/75 px-3 py-2 text-[0.75rem] text-ink dark:border-sky-400/20 dark:bg-white/4">
                       <PhoneCall className="size-4 shrink-0 text-sky-600 dark:text-sky-300" />
@@ -1357,7 +1415,7 @@ export function NetworkTroubleshooter({
                           </Button>
                         </div>
                       )}
-                  </div>
+                  </StepCard>
                 )}
             </div>
           )}
@@ -1373,6 +1431,7 @@ export function NetworkTroubleshooter({
                 setAfterRestartOutcome("");
                 setModemOutcome("");
                 setTenMinWaitOutcome("");
+                setPagesOutcome("");
               }}
             >
               Thank you for your co-operation. Since your issue was resolved during troubleshooting, you do not need to submit an incident.
@@ -1387,6 +1446,7 @@ export function NetworkTroubleshooter({
         !isResolvedByUser &&
         pcStart !== "broken" &&
         !(
+          (pagesShown && pagesReady(pagesAnswer, pagesOutcome)) ||
           (outageScope === "partial" &&
             partialOutcome === "proceed" &&
             partialSubChecksReady) ||
@@ -1410,7 +1470,17 @@ export function NetworkTroubleshooter({
 
       <WindowsProxyGuideModal
         open={proxyModalOpen}
-        onOpenChange={setProxyModalOpen}
+        onOpenChange={(open) => {
+          setProxyModalOpen(open);
+          if (!open) guides.mark("proxy");
+        }}
+      />
+      <ChromeHistoryGuideModal
+        open={historyGuideOpen}
+        onOpenChange={(open) => {
+          setHistoryGuideOpen(open);
+          if (!open) guides.mark("history");
+        }}
       />
     </div>
   );

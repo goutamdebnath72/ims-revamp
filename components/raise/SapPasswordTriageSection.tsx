@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { Badge, Input } from "@/components/ui";
 import { cn } from "dsp-shared/cn";
-import { STEP_NOTE_INDENT, StepTitle } from "@/components/raise/shared/StepTitle";
+import { StepCard } from "@/components/raise/shared/StepCard";
 import type {
   SapMultiAction,
   SapMultiLockStatus,
@@ -208,43 +208,20 @@ export function SapPasswordTriageSection({
             />
 
             {/* Multi-User Rule 1: SAP Lock Status */}
-            <div className="rounded-2xl border border-amber-500/30 bg-amber-500/[0.06] p-4 dark:border-amber-400/25 dark:bg-amber-950/25">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <StepTitle number={1}>
-                    Is this SAP ID currently showing{" "}
-                    <span className="font-bold text-rose-600 dark:text-rose-400">
-                      Locked (in red)
-                    </span>
-                    ? <span className="text-red-500">*</span>
-                  </StepTitle>
-                  <p className={`mt-0.5 ${STEP_NOTE_INDENT} text-[0.75rem] leading-relaxed text-ink-soft`}>
-                    Check the status bar at the bottom of the SAP login screen.
-                    Until the ID gets locked (red status message), the
-                    administrator cannot take action from their end.
-                  </p>
-                </div>
-                <Badge
-                  tone={
-                    sapMultiLockStatus === "locked"
-                      ? "success"
-                      : sapMultiLockStatus === "not_locked"
-                        ? "danger"
-                        : "warning"
-                  }
-                >
-                  {sapMultiLockStatus === "locked"
-                    ? "Locked Confirmed"
-                    : sapMultiLockStatus === "not_locked"
-                      ? "Lock Required First"
-                      : "Required"}
+            <StepCard
+              number={1}
+              title={<>Is this SAP ID currently showing{" "}<span className="font-bold text-rose-600 dark:text-rose-400">Locked (in red)</span>? <span className="text-red-500">*</span></>}
+              note="Check the status bar at the bottom of the SAP login screen. Until the ID gets locked (red status message), the administrator cannot take action from their end."
+              aside={
+                <Badge tone={sapMultiLockStatus === "locked" ? "success" : sapMultiLockStatus === "not_locked" ? "danger" : "warning"}>
+                  {sapMultiLockStatus === "locked" ? "Locked Confirmed" : sapMultiLockStatus === "not_locked" ? "Lock Required First" : "Required"}
                 </Badge>
-              </div>
-
+              }
+            >
               <div
                 role="radiogroup"
                 aria-label="SAP Multi-User Lock Status"
-                className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2"
+                className="grid grid-cols-1 gap-3 sm:grid-cols-2"
               >
                 <label
                   className={cn(
@@ -349,31 +326,20 @@ export function SapPasswordTriageSection({
                   {errors.sapMultiLockStatus}
                 </p>
               )}
-            </div>
+            </StepCard>
 
             {/* Multi-User Rule 2: Action When Locked */}
             {sapMultiLockStatus === "locked" && (
-              <div className="rounded-2xl border border-sky-500/30 bg-sky-500/[0.06] p-4 dark:border-sky-400/25 dark:bg-sky-950/40">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <StepTitle number={2}>
-                      Choose Requested Admin Action{" "}
-                      <span className="text-red-500">*</span>
-                    </StepTitle>
-                    <p className={`mt-0.5 ${STEP_NOTE_INDENT} text-[0.75rem] leading-relaxed text-ink-soft`}>
-                      Once the ID is locked, the admin can perform one of the
-                      following two actions from their end:
-                    </p>
-                  </div>
-                  <Badge tone={sapMultiAction ? "success" : "warning"}>
-                    {sapMultiAction ? "Action Selected" : "Selection Required"}
-                  </Badge>
-                </div>
-
+              <StepCard
+                number={2}
+                title={<>Choose Requested Admin Action{" "}<span className="text-red-500">*</span></>}
+                note="Once the ID is locked, the admin can perform one of the following two actions from their end:"
+                aside={<Badge tone={sapMultiAction ? "success" : "warning"}>{sapMultiAction ? "Action Selected" : "Selection Required"}</Badge>}
+              >
                 <div
                   role="radiogroup"
                   aria-label="Requested SAP Multi-User Action"
-                  className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2"
+                  className="grid grid-cols-1 gap-3 sm:grid-cols-2"
                 >
                   <label
                     className={cn(
@@ -461,7 +427,7 @@ export function SapPasswordTriageSection({
                     {errors.sapMultiAction}
                   </p>
                 )}
-              </div>
+              </StepCard>
             )}
           </div>
         )}

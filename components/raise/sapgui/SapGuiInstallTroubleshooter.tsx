@@ -13,18 +13,12 @@ import { BookOpenText, CircleCheck, ListChecks, CircleX, Download, FileDown, Fol
 import { Alert, Badge, Button, KeyCap } from "@/components/ui";
 import { ChoiceCard as Choice } from "@/components/raise/connectivity/PowerQuestions";
 import { DownloadButton } from "@/components/raise/DownloadButton";
-import { SapFolderGuideModal } from "@/components/raise/guide/SapFolderGuideModal";
-import { AppInstalledGuideModal } from "@/components/raise/guide/AppInstalledGuideModal";
-import { SapLogonCheckGuideModal } from "@/components/raise/guide/SapLogonCheckGuideModal";
-import { SapLogonSettingsGuideModal } from "@/components/raise/guide/SapLogonSettingsGuideModal";
-import { WindowsProxyGuideModal } from "@/components/raise/connectivity/WindowsProxyGuideModal";
+import { AppInstalledGuideModal, GuidePdfModal, SapFolderGuideModal, SapLogonCheckGuideModal, SapLogonSettingsGuideModal, SapProgramsGuideModal, WindowsProxyGuideModal } from "@/components/raise/guide/lazyGuides";
 import { SapProgramList } from "@/components/raise/guide/SapProgramList";
-import { SapProgramsGuideModal } from "@/components/raise/guide/SapProgramsGuideModal";
 import { OutcomeGroup, ResolvedExitCard } from "@/components/raise/outcome";
-import { StepTitle } from "@/components/raise/shared/StepTitle";
+import { StepCard } from "@/components/raise/shared/StepCard";
 import { WindowsVersionQuestion } from "@/components/raise/shared/WindowsVersionQuestion";
 import type { ConnectivityTriageState, SapGuiDraftSnapshot } from "@/components/raise/types";
-import { GuidePdfModal } from "./GuidePdfModal";
 import {
   INITIAL_SAP_GUI_ANSWERS,
   SAP_GUI_VERSIONS,
@@ -68,13 +62,12 @@ export interface SapGuiInstallTroubleshooterProps {
 /** The order of the stages, to know which cards are on the screen. */
 const ORDER: SapGuiStage[] = ["os", "programs", "folder", "restart", "version", "winrar", "jre", "download", "install", "done"];
 
-/** One numbered card of the check. */
+/** One numbered card of the check: the shared StepCard (the active one is lifted and has the thin rainbow). */
 function StepBox({ n, id, title, children }: { n: number; id: string; title: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section id={id} className="space-y-3 rounded-2xl border border-sky-500/20 bg-white/70 p-3.5 dark:border-sky-400/15 dark:bg-white/[0.03]">
-      <StepTitle as="h3" size="lg" number={n}>{title}</StepTitle>
-      <div className="space-y-3 pl-0 sm:pl-[2.375rem]">{children}</div>
-    </section>
+    <StepCard id={id} number={n} title={title} size="lg">
+      {children}
+    </StepCard>
   );
 }
 

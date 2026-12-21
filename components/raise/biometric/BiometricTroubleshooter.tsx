@@ -7,8 +7,6 @@ import {
   AlertTriangle,
   ArrowRight,
   CheckCircle2,
-  Copy,
-  Check,
   Fingerprint,
   Clock,
   Info,
@@ -17,44 +15,33 @@ import {
   MessageSquareWarning,
   RefreshCw,
   ShieldAlert,
-  Smartphone,
   Sparkles,
   Trash2,
   UserCheck,
   Users,
 } from "lucide-react";
 import { Badge, Button, Input, KeyCap, Textarea, WindowsKey, TicketNoInput } from "@/components/ui";
-import { StepTitle } from "@/components/raise/shared/StepTitle";
+import { StepCard } from "@/components/raise/shared/StepCard";
+import { ClearHistoryStep, ProxyExceptionsStep } from "@/components/raise/shared/BrowserFixSteps";
+import { readGuidesSeen, useGuideProgress } from "@/components/raise/shared/useGuideProgress";
+import { PROXY_TRIGGER_CLASS } from "@/components/raise/connectivity/ServiceChecks";
 import { WindowsVersionQuestion } from "@/components/raise/shared/WindowsVersionQuestion";
 import { isTicketNo } from "dsp-shared/ticketNo";
-import {
-  WindowsProxyGuideModal,
-  type ProxyGuideTab,
-} from "@/components/raise/connectivity/WindowsProxyGuideModal";
-import { OtpSpamGuideModal } from "@/components/raise/biometric/OtpSpamGuideModal";
+import type { ProxyGuideTab } from "@/components/raise/connectivity/WindowsProxyGuideModal";
+import { ChromeHistoryGuideModal, ChromeUninstallGuideModal, OtpSpamGuideModal, WindowsProxyGuideModal } from "@/components/raise/guide/lazyGuides";
 import { ResumeAssurance } from "@/components/raise/resume/ResumeAssurance";
 import { ResumeHint } from "@/components/raise/resume/ResumeHint";
 import { DownloadButton } from "@/components/raise/DownloadButton";
-import {
-  ChromeHistoryGuideModal,
-  ChromeUninstallGuideModal,
-} from "@/components/raise/guide";
 import type {
   BiometricDraftSnapshot,
   ConnectivityTriageState,
 } from "@/components/raise/types";
 import { clearServerRestartPass, clearTabSession } from "@/lib/tabSession";
 import { cn } from "dsp-shared/cn";
-import { copyText } from "@/lib/clipboard";
 import { OutcomeGroup, ResolvedExitCard } from "@/components/raise/outcome";
 import { AbsentBranch, MachineBranch } from "@/components/raise/biometric/BamsAttendanceChecks";
 import { absentLog, machineLog, type BamsStepAnswer, type MachineProblem } from "@/lib/bams-attendance";
 import type { WindowsVersion } from "@/lib/windows-version";
-
-const PROXY_EXCEPTIONS_VALUE = "10.*;128.*;www.dsp.com;*.saildsp.co.*";
-
-const PROXY_TRIGGER_CLASS =
-  "inline-flex cursor-pointer items-center gap-1 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 px-2.5 py-0.5 text-[0.75rem] font-extrabold text-white shadow-[0_2px_10px_-2px_rgb(245_158_11/0.65)] ring-1 ring-amber-300/60 transition hover:from-amber-600 hover:to-orange-600 dark:from-amber-400 dark:to-orange-500 dark:text-slate-950";
 
 export interface BiometricTroubleshooterProps {
   currentUserName?: string | null;
@@ -97,37 +84,6 @@ function OptionHeading({
       </span>
       <span className="text-[0.8125rem] font-semibold text-ink">{children}</span>
     </p>
-  );
-}
-
-function CopyExceptionsChip() {
-  const [copied, setCopied] = React.useState(false);
-
-  const handleCopy = async () => {
-    if (await copyText(PROXY_EXCEPTIONS_VALUE)) {
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1800);
-    }
-  };
-
-  return (
-    <button
-      type="button"
-      onClick={handleCopy}
-      className={cn(
-        "press inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-2.5 py-1 text-[0.75rem] font-bold transition",
-        copied
-          ? "border-emerald-500/50 bg-emerald-500/15 text-emerald-800 dark:text-emerald-200"
-          : "border-line bg-field text-ink hover:border-primary-500/45"
-      )}
-    >
-      <code className="font-mono">{PROXY_EXCEPTIONS_VALUE}</code>
-      {copied ? (
-        <Check className="size-3.5 text-emerald-600 dark:text-emerald-300" />
-      ) : (
-        <Copy className="size-3.5 text-ink-soft" />
-      )}
-    </button>
   );
 }
 
@@ -182,6 +138,8 @@ export function BiometricTroubleshooter({
   const [otpModalOpen, setOtpModalOpen] = React.useState(false);
   const [uninstallGuideOpen, setUninstallGuideOpen] = React.useState(false);
   const [historyGuideOpen, setHistoryGuideOpen] = React.useState(false);
+  const guides = useGuideProgress();
+  const { seen: guidesSeen, restore: restoreGuides } = guides;
 
   // Branch selection
   const [issueKind, setIssueKind] = React.useState<BiometricDraftSnapshot["issueKind"]>("");
@@ -431,6 +389,7 @@ export function BiometricTroubleshooter({
       attendanceHod: initialDraft.attendanceHod ?? "",
       machineProblem: initialDraft.machineProblem ?? "",
       machineVendor: initialDraft.machineVendor ?? "",
+      guidesSeen: readGuidesSeen(initialDraft.guidesSeen),
     };
 
     lastSnapshotJsonRef.current = JSON.stringify(restored);
@@ -449,7 +408,8 @@ export function BiometricTroubleshooter({
     setAttendanceHod(restored.attendanceHod ?? "");
     setMachineProblem(restored.machineProblem ?? "");
     setMachineVendor(restored.machineVendor ?? "");
-  }, [initialDraft, draftVersion]);
+    restoreGuides(restored.guidesSeen);
+  }, [initialDraft, draftVersion, restoreGuides]);
 
   const activeAnchor = React.useMemo(() => {
     if (issueKind === "portal_not_opening") {
@@ -490,6 +450,7 @@ export function BiometricTroubleshooter({
       attendanceHod,
       machineProblem,
       machineVendor,
+      guidesSeen,
     };
     const serialized = JSON.stringify(snapshot);
     if (serialized === lastSnapshotJsonRef.current) return;
@@ -500,6 +461,7 @@ export function BiometricTroubleshooter({
     activeAnchor,
     attendanceHod,
     colleagueTargetTicket,
+    guidesSeen,
     issueKind,
     machineProblem,
     machineVendor,
@@ -614,13 +576,9 @@ export function BiometricTroubleshooter({
       ) : (
         <div className="space-y-4">
           {/* Step 1: Select Specific Biometric Symptom */}
-          <div id="raise-anchor-bio-issue-kind">
-            <StepTitle number={1}>
-              Which Biometric problem are you facing?{" "}
-              <span className="text-red-500">*</span>
-            </StepTitle>
+          <StepCard id="raise-anchor-bio-issue-kind" number={1} title={<>Which Biometric problem are you facing?{" "}<span className="text-red-500">*</span></>}>
             {SYMPTOM_GROUPS.map((group) => (
-              <div key={group.caption} className="mt-2.5 first:mt-2">
+              <div key={group.caption}>
                 <p className="mb-1.5 text-[0.6875rem] font-extrabold uppercase tracking-wider text-ink-soft">
                   {group.caption}
                 </p>
@@ -648,11 +606,11 @@ export function BiometricTroubleshooter({
                 </div>
               </div>
             ))}
-          </div>
+          </StepCard>
 
           {/* BRANCH 1: PORTAL LOGIN PAGE NOT APPEARING */}
           {issueKind === "portal_not_opening" && !isResolvedByUser && (
-            <div className="space-y-4 rounded-xl border border-sky-500/30 bg-white/70 p-4 dark:border-sky-400/25 dark:bg-white/[0.03]">
+            <div className="space-y-4">
               <div className="flex items-start gap-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-[0.75rem] text-ink">
                 <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-300" />
                 <span>
@@ -666,107 +624,32 @@ export function BiometricTroubleshooter({
 
               {/* Steps B, C, D: the same order for every Windows version. proxy exceptions -> clean history -> check */}
               {showProxyAndHistorySteps && (
-                <div
-                  id="raise-anchor-bio-proxy-cache"
-                  className="space-y-3.5 border-t border-sky-500/15 pt-3.5 dark:border-sky-400/15"
-                >
-                  {/* Step B: Proxy Exceptions (the usual fix) */}
-                  <div className="rounded-xl border border-amber-500/40 bg-amber-500/[0.08] p-3.5 dark:border-amber-400/30 dark:bg-amber-950/25">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <StepTitle number="B" group={BIO_FIX_GROUP}>
-                        Check the Windows Proxy Settings, Especially the Exceptions
-                        <span className="ml-1.5 inline-flex rounded-full bg-amber-500/20 px-2 py-0.5 align-middle text-[0.625rem] font-extrabold uppercase tracking-wider text-amber-800 dark:text-amber-200">Most Common Fix</span>
-                      </StepTitle>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setProxyModalTab("windows");
-                          setProxyModalOpen(true);
-                        }}
-                        className={PROXY_TRIGGER_CLASS}
-                      >
-                        Windows Proxy Visual Guide
-                      </button>
-                    </div>
+                <div id="raise-anchor-bio-proxy-cache" className="space-y-4">
+                  {/* Step B: Proxy Exceptions (the usual fix), then Step C: clean history (components/raise/shared/BrowserFixSteps.tsx) */}
+                  <ProxyExceptionsStep
+                    number="B"
+                    group={BIO_FIX_GROUP}
+                    done={guidesSeen.proxy}
+                    tag="Most Common Fix"
+                    onOpenGuide={() => {
+                      setProxyModalTab("windows");
+                      setProxyModalOpen(true);
+                    }}
+                  />
 
-                    <p className="mt-1.5 text-[0.75rem] leading-relaxed text-ink-soft">
-                      Open the <strong className="text-ink">Exceptions</strong>{" "}
-                      box in <strong className="text-ink">Windows Proxy</strong>{" "}
-                      (see guide), <strong className="text-ink">delete</strong>{" "}
-                      everything currently inside, copy-paste the exact text
-                      below, and close all open dialog boxes one by one by
-                      clicking <strong className="text-ink">OK</strong>:
-                    </p>
-                    <div className="mt-2 flex flex-wrap items-center gap-2">
-                      <span className="text-[0.75rem] font-bold text-ink">
-                        Copy Exceptions:
-                      </span>
-                      <CopyExceptionsChip />
-                    </div>
-                  </div>
-
-                  {/* Step C: clean history */}
-                  <div className="rounded-xl border border-violet-500/30 bg-violet-500/[0.07] p-3.5 dark:border-violet-400/25 dark:bg-violet-950/25">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <StepTitle number="C" group={BIO_FIX_GROUP}>
-                        Clear Browser History Completely &amp; Open Biometric via www.dsp.com
-                      </StepTitle>
-                      <button
-                        type="button"
-                        onClick={() => setHistoryGuideOpen(true)}
-                        className={PROXY_TRIGGER_CLASS}
-                      >
-                        Clear History Visual Guide
-                      </button>
-                    </div>
-                    <ol className="mt-2 list-decimal space-y-1 pl-5 text-[0.75rem] leading-relaxed text-ink/90">
-                      <li>
-                        Open Google Chrome and press{" "}
-                        <KeyCap size="sm">Ctrl</KeyCap> +{" "}
-                        <KeyCap size="sm">H</KeyCap> to open History.
-                      </li>
-                      <li>
-                        On the left, click{" "}
-                        <strong>Clear browsing data</strong> /{" "}
-                        <strong>Delete browsing data</strong>.
-                      </li>
-                      <li>
-                        Select <strong>All time</strong> (if not shown at top on
-                        older Chrome, click the <strong>Advanced</strong> tab
-                        first and pick <strong>All time</strong> from the
-                        dropdown).
-                      </li>
-                      <li>
-                        Keep these boxes ticked: browsing history, cookies,
-                        cached files, download history, site settings and
-                        hosted app data (see the guide). Leave{" "}
-                        <strong>Passwords</strong> and <strong>Autofill</strong>{" "}
-                        unticked, then click <strong>Clear data</strong> /{" "}
-                        <strong>Delete data</strong>.
-                      </li>
-                      <li>
-                        Wait until finished,{" "}
-                        <strong>close Google Chrome completely</strong>, reopen
-                        it, go to <code>www.dsp.com</code> first, and click the{" "}
-                        <strong>Biometric</strong> link there.
-                      </li>
-                    </ol>
-
-                    <div className="mt-3">
-                      <ResumeAssurance
-                        reason="close-browser"
-                        anchorId="raise-anchor-bio-proxy-cache"
-                      />
-                    </div>
-                  </div>
+                  <ClearHistoryStep
+                    number="C"
+                    group={BIO_FIX_GROUP}
+                    done={guidesSeen.history}
+                    onOpenGuide={() => setHistoryGuideOpen(true)}
+                    finish={<>go to <code>www.dsp.com</code> first, and click the <strong>Biometric</strong> link there.</>}
+                  >
+                    <ResumeAssurance reason="close-browser" anchorId="raise-anchor-bio-proxy-cache" />
+                  </ClearHistoryStep>
 
                   {/* Step D: check */}
-                  <div>
-                    <StepTitle number="D" group={BIO_FIX_GROUP}>
-                      After setting the Proxy Exceptions and clearing the
-                      history, did the Biometric login page open?
-                    </StepTitle>
-                    <OutcomeGroup value={portalOutcome} className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <StepCard number="D" group={BIO_FIX_GROUP} title="After setting the Proxy Exceptions and clearing the history, did the Biometric login page open?">
+                    <OutcomeGroup value={portalOutcome} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                       <button
                         type="button"
                         onClick={() => {
@@ -795,18 +678,15 @@ export function BiometricTroubleshooter({
                         No — Still not opening (show me the last option)
                       </button>
                     </OutcomeGroup>
-                  </div>
+                  </StepCard>
 
                   {/* Step E: the last resort, only after a failed check */}
                   {showLastResort && (
-                    <div
+                    <StepCard
                       id="raise-anchor-bio-last-resort"
-                      className="space-y-3 rounded-xl border border-rose-500/35 bg-rose-500/[0.07] p-3.5 dark:border-rose-400/30 dark:bg-rose-950/25"
+                      number="E"
+                      title={<>Try ONE of these two, then check Biometric again<span className="ml-1.5 inline-flex rounded-full bg-amber-500/20 px-2 py-0.5 align-middle text-[0.625rem] font-extrabold uppercase tracking-wider text-amber-800 dark:text-amber-200">Last Option</span></>}
                     >
-                      <StepTitle number="E">
-                        Try ONE of these two, then check Biometric again
-                        <span className="ml-1.5 inline-flex rounded-full bg-amber-500/20 px-2 py-0.5 align-middle text-[0.625rem] font-extrabold uppercase tracking-wider text-amber-800 dark:text-amber-200">Last Option</span>
-                      </StepTitle>
                       {oldWindows && (
                         <p className="text-[0.75rem] leading-relaxed text-ink-soft">
                           Google no longer offers Chrome download for{" "}
@@ -948,7 +828,7 @@ export function BiometricTroubleshooter({
                           </button>
                         </OutcomeGroup>
                       </div>
-                    </div>
+                    </StepCard>
                   )}
                 </div>
               )}
@@ -959,9 +839,9 @@ export function BiometricTroubleshooter({
           {issueKind === "login_fails" && !isResolvedByUser && (
             <div
               id="raise-anchor-bio-login-context"
-              className="space-y-3.5 rounded-xl border border-amber-500/35 bg-amber-500/[0.07] p-4 dark:border-amber-400/25 dark:bg-amber-950/25"
+              className="space-y-4"
             >
-              <div className="flex items-start gap-2.5">
+              <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/35 bg-amber-500/[0.07] p-4 dark:border-amber-400/25 dark:bg-amber-950/25">
                 <KeyRound className="mt-0.5 size-4.5 shrink-0 text-amber-600 dark:text-amber-300" />
                 <div className="text-[0.8125rem] leading-relaxed text-ink">
                   <p className="font-bold">
@@ -982,12 +862,8 @@ export function BiometricTroubleshooter({
                 </div>
               </div>
 
-              <div>
-                <StepTitle number={2}>
-                  Whose IMS login is currently signed in right now?{" "}
-                  <span className="text-red-500">*</span>
-                </StepTitle>
-                <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <StepCard number={2} title={<>Whose IMS login is currently signed in right now?{" "}<span className="text-red-500">*</span></>}>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <button
                     type="button"
                     onClick={() => {
@@ -1019,7 +895,7 @@ export function BiometricTroubleshooter({
                     Colleague&apos;s / Admin Account (Raising for someone else)
                   </button>
                 </div>
-              </div>
+              </StepCard>
 
               {accountContext === "own_account" && (
                 <div className="space-y-3 rounded-xl border border-rose-500/40 bg-rose-500/10 p-3.5 text-[0.75rem] leading-relaxed text-ink">
@@ -1130,33 +1006,23 @@ export function BiometricTroubleshooter({
           {issueKind === "otp_not_received" && !isResolvedByUser && (
             <div className="space-y-4">
               {/* OTP Step 1: Mobile Restart + SMS Inbox Cleanup */}
-              <div
+              <StepCard
                 id="raise-anchor-bio-otp-1"
-                className="rounded-xl border border-amber-500/30 bg-amber-500/[0.06] p-4 dark:border-amber-400/25 dark:bg-amber-950/25"
+                number="OTP 1"
+                title="Restart Your Mobile Phone & Clear Old SMS"
+                note={<>
+                  Sometimes the mobile SMS app hangs or gets overcrowded so
+                  new OTPs fail to arrive. Please{" "}
+                  <strong className="text-ink">restart your mobile phone</strong>{" "}
+                  and{" "}
+                  <span className="inline-flex items-center gap-1 font-semibold text-ink">
+                    <Trash2 className="size-3.5 text-amber-600 dark:text-amber-300" />
+                    delete unwanted old SMS
+                  </span>{" "}
+                  from your inbox, then request OTP again.
+                </>}
               >
-                <div className="flex items-start gap-2.5">
-                  <Smartphone className="mt-0.5 size-4.5 shrink-0 text-amber-600 dark:text-amber-300" />
-                  <div className="text-[0.8125rem] leading-relaxed text-ink">
-                    <StepTitle number="OTP 1">
-                      Restart Your Mobile Phone &amp; Clear Old SMS
-                    </StepTitle>
-                    <p className="mt-1 text-ink-soft">
-                      Sometimes the mobile SMS app hangs or gets overcrowded so
-                      new OTPs fail to arrive. Please{" "}
-                      <strong className="text-ink">
-                        restart your mobile phone
-                      </strong>{" "}
-                      and{" "}
-                      <span className="inline-flex items-center gap-1 font-semibold text-ink">
-                        <Trash2 className="size-3.5 text-amber-600 dark:text-amber-300" />
-                        delete unwanted old SMS
-                      </span>{" "}
-                      from your inbox, then request OTP again.
-                    </p>
-                  </div>
-                </div>
-
-                <OutcomeGroup value={otpStep1} className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <OutcomeGroup value={otpStep1} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <button
                     type="button"
                     onClick={() => setOtpStep1("resolved")}
@@ -1185,46 +1051,37 @@ export function BiometricTroubleshooter({
                     No — OTP still not received
                   </button>
                 </OutcomeGroup>
-              </div>
+              </StepCard>
 
               {/* OTP Step 2: Check Spam and Blocked in Google Messages */}
               {otpStep1 === "still_missing" && (
-                <div
+                <StepCard
                   id="raise-anchor-bio-otp-2"
-                  className="space-y-3 rounded-xl border border-sky-500/30 bg-white/75 p-4 dark:border-sky-400/25 dark:bg-white/[0.03]"
-                >
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div>
-                      <StepTitle number="OTP 2">
-                        Check &ldquo;Spam and blocked&rdquo; in SMS App
-                      </StepTitle>
-                      <ol className="mt-2 list-decimal space-y-1 pl-5 text-[0.75rem] leading-relaxed text-ink-soft">
-                        <li>
-                          Open <strong>Google Messages</strong> on your phone and
-                          tap your <strong>Profile Icon</strong> (top right).
-                        </li>
-                        <li>
-                          Tap <strong>Spam and blocked</strong> and check if the
-                          Biometric OTP SMS is sitting there.
-                        </li>
-                        <li>
-                          If found, tap that message once and tap{" "}
-                          <strong>Report as safe</strong> /{" "}
-                          <strong>Not spam</strong> — it moves straight to your
-                          Inbox permanently.
-                        </li>
-                      </ol>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => setOtpModalOpen(true)}
-                      className={PROXY_TRIGGER_CLASS}
-                    >
+                  number="OTP 2"
+                  title={<>Check &ldquo;Spam and blocked&rdquo; in SMS App</>}
+                  aside={
+                    <button type="button" onClick={() => setOtpModalOpen(true)} className={PROXY_TRIGGER_CLASS}>
                       <MessageSquareWarning className="size-3.5" />
                       View SMS Screenshots Guide
                     </button>
-                  </div>
+                  }
+                >
+                  <ol className="list-decimal space-y-1 pl-5 text-[0.75rem] leading-relaxed text-ink-soft">
+                    <li>
+                      Open <strong>Google Messages</strong> on your phone and
+                      tap your <strong>Profile Icon</strong> (top right).
+                    </li>
+                    <li>
+                      Tap <strong>Spam and blocked</strong> and check if the
+                      Biometric OTP SMS is sitting there.
+                    </li>
+                    <li>
+                      If found, tap that message once and tap{" "}
+                      <strong>Report as safe</strong> /{" "}
+                      <strong>Not spam</strong> — it moves straight to your
+                      Inbox permanently.
+                    </li>
+                  </ol>
 
                   <OutcomeGroup value={otpStep2} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     <button
@@ -1252,7 +1109,7 @@ export function BiometricTroubleshooter({
                       Not in Spam either — Proceed <ArrowRight className="inline size-3.5" />
                     </button>
                   </OutcomeGroup>
-                </div>
+                </StepCard>
               )}
             </div>
           )}
@@ -1324,13 +1181,19 @@ export function BiometricTroubleshooter({
 
       <WindowsProxyGuideModal
         open={proxyModalOpen}
-        onOpenChange={setProxyModalOpen}
+        onOpenChange={(open) => {
+          setProxyModalOpen(open);
+          if (!open && proxyModalTab === "windows") guides.mark("proxy");
+        }}
         initialTab={proxyModalTab}
       />
       <OtpSpamGuideModal open={otpModalOpen} onOpenChange={setOtpModalOpen} />
       <ChromeHistoryGuideModal
         open={historyGuideOpen}
-        onOpenChange={setHistoryGuideOpen}
+        onOpenChange={(open) => {
+          setHistoryGuideOpen(open);
+          if (!open) guides.mark("history");
+        }}
       />
       <ChromeUninstallGuideModal
         open={uninstallGuideOpen}

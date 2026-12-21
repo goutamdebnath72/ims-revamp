@@ -12,7 +12,8 @@ import { encode } from "next-auth/jwt";
 import { redeemCode } from "dsp-shared/gateCodes";
 import { SESSION_COOKIE, SESSION_SECONDS, findImsUser } from "@/lib/auth";
 import { FRESH_ENTER_COOKIE } from "@/lib/tabSession";
-import { getActiveRaiseDraft } from "@/lib/raiseDraftRepo";
+import { getActiveRaiseDraft, revokeRaiseDraftRestartPass } from "@/lib/raiseDraftRepo";
+import { RESTART_PASS_COOKIE } from "@/lib/restartPass";
 import { getCurrentShift } from "@/lib/date-helpers";
 import { toSessionUser, userToToken } from "@/lib/sessionIdentity";
 import { typeormCodeStore } from "@/lib/gate/gateStore";
@@ -46,10 +47,13 @@ export async function POST(request: Request) {
     const user = toSessionUser(row, getCurrentShift());
     const jwt = await encode({ token: { sub: user.id, ...userToToken(user) }, secret, maxAge: SESSION_SECONDS });
     const activeDraft = await getActiveRaiseDraft(user.id).catch(() => null);
+    // The person came back through the intranet and typed the password, so a waiting "skip sign-in" pass (the 20-minute one from the Raise page) has done its work: I cancel it here, in the database and in this browser's cookie, so nobody else can use what is left of the 20 minutes (my rule, 2026-12-21). If this fails the sign-in still goes on: the pass ends by itself at its time.
+    await revokeRaiseDraftRestartPass(user.id).catch((e) => console.error("[GATE] could not cancel the waiting restart pass:", e instanceof Error ? e.message : e));
     const targetPath = activeDraft?.resumable ? "/raise?resume=1" : "/";
     const res = NextResponse.redirect(new URL(targetPath, request.url), 303);
     res.headers.set("Cache-Control", "no-store");
     res.cookies.set(SESSION_COOKIE.name, jwt, SESSION_COOKIE.options);
+    res.cookies.set(RESTART_PASS_COOKIE.name, "", { ...RESTART_PASS_COOKIE.options, maxAge: 0 });
     res.cookies.set(FRESH_ENTER_COOKIE, "1", {
       httpOnly: false,
       sameSite: "lax",

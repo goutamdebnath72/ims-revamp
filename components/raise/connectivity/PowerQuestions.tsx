@@ -11,7 +11,7 @@
 import * as React from "react";
 import { Cable, CircleHelp, Router, Zap, ZapOff } from "lucide-react";
 import { OutcomeGroup } from "@/components/raise/outcome";
-import { STEP_NOTE_INDENT, StepTitle } from "@/components/raise/shared/StepTitle";
+import { StepCard } from "@/components/raise/shared/StepCard";
 import { MODEM_RESTART_STEPS, type ModemAnswer, type PowerAnswer } from "@/lib/connectivity-power";
 import { cn } from "dsp-shared/cn";
 
@@ -31,7 +31,6 @@ export function ChoiceCard({ chosen, onClick, icon, title, note }: { chosen: boo
   );
 }
 
-const QUESTION_NOTE = `mt-0.5 ${STEP_NOTE_INDENT} text-[0.75rem] leading-relaxed text-ink-soft`;
 
 export interface ModemQuestionProps {
   /** The number the screen gives the question ("5."). */
@@ -47,14 +46,13 @@ export interface ModemQuestionProps {
 export function ModemQuestion({ number, value, onChange, kind, id }: ModemQuestionProps) {
   const looks = kind === "services" ? "the items above" : "the network";
   return (
-    <div id={id}>
-      <StepTitle number={number}>
-        Does this PC get its connection through a modem? <span className="text-red-500">*</span>
-      </StepTitle>
-      <p className={QUESTION_NOTE}>
-        A modem is a small box with blinking lights between the wall socket and the PC. After running for long it can hang and cut the PC off. <strong>{MODEM_RESTART_STEPS}</strong>, then try {looks} again.
-      </p>
-      <OutcomeGroup value={value} className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
+    <StepCard
+      id={id}
+      number={number}
+      title={<>Does this PC get its connection through a modem? <span className="text-red-500">*</span></>}
+      note={<>A modem is a small box with blinking lights between the wall socket and the PC. After running for long it can hang and cut the PC off. <strong>{MODEM_RESTART_STEPS}</strong>, then try {looks} again.</>}
+    >
+      <OutcomeGroup value={value} className="grid grid-cols-1 gap-2 sm:grid-cols-3">
         <ChoiceCard chosen={value === "none"} onClick={() => onChange("none")} icon={<Cable className="size-4" />} title="No modem" note="A network cable goes straight to the wall socket or switch." />
         <ChoiceCard
           chosen={value === "fixed"}
@@ -71,7 +69,7 @@ export function ModemQuestion({ number, value, onChange, kind, id }: ModemQuesti
           note={kind === "services" ? "Something still does not open after the restart." : "Nothing opens even after the restart."}
         />
       </OutcomeGroup>
-    </div>
+    </StepCard>
   );
 }
 
@@ -86,19 +84,18 @@ export interface SwitchPowerQuestionProps {
 
 export function SwitchPowerQuestion({ number, whose, value, onChange, id }: SwitchPowerQuestionProps) {
   return (
-    <div id={id}>
-      <StepTitle number={number}>
-        Is there load shedding at the place of the network switch that serves {whose}? <span className="text-red-500">*</span>
-      </StepTitle>
-      <p className={QUESTION_NOTE}>
-        The network reaches an area through a switch, and the switch needs power too. When the switch&apos;s place has a power cut, the connection of the whole area is lost. Please ask at that place, or check with the MRS department.
-      </p>
-      <OutcomeGroup value={value} className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
+    <StepCard
+      id={id}
+      number={number}
+      title={<>Is there load shedding at the place of the network switch that serves {whose}? <span className="text-red-500">*</span></>}
+      note="The network reaches an area through a switch, and the switch needs power too. When the switch's place has a power cut, the connection of the whole area is lost. Please ask at that place, or check with the MRS department."
+    >
+      <OutcomeGroup value={value} className="grid grid-cols-1 gap-2 sm:grid-cols-3">
         <ChoiceCard chosen={value === "cut"} onClick={() => onChange("cut")} icon={<ZapOff className="size-4" />} title="Yes, power is off" note="Load shedding / no power where the switch is." />
         <ChoiceCard chosen={value === "on"} onClick={() => onChange("on")} icon={<Zap className="size-4" />} title="No, power is on" note="The switch's place has power." />
         <ChoiceCard chosen={value === "unknown"} onClick={() => onChange("unknown")} icon={<CircleHelp className="size-4" />} title="Could not find out" note="Nobody there could be reached." />
       </OutcomeGroup>
-    </div>
+    </StepCard>
   );
 }
 

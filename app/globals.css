@@ -385,3 +385,39 @@ html.theme-fade *::after {
 }
 
 /* No picture or icon can be saved, dragged, selected or printed: the rule and its style are dsp-shared/ImageGuard (mounted in the layout). */
+
+/* THE ACTIVE STEP CARD of a self-check (components/raise/shared/StepCard.tsx; my rule, 2026-12-20, look chosen 2026-12-21): the step being followed is lifted a little and wears a thin red border that glows and fades again, slowly. The steps already followed stay flat and quiet.
+   The ring is a solid red layer of which only the edge is shown (the mask cuts out the middle); the glow around it is the card's own shadow. Under reduced motion the border stands still and fully red. */
+@keyframes step-red-ring {
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 1; }
+}
+@keyframes step-red-halo {
+  0%, 100% { box-shadow: 0 0.25rem 0.9rem -0.4rem rgb(0 0 0 / 0.45), 0 0 0 0 rgb(239 68 68 / 0); }
+  50% { box-shadow: 0 0.25rem 0.9rem -0.4rem rgb(0 0 0 / 0.45), 0 0 1.1rem 0.1rem rgb(239 68 68 / 0.65); }
+}
+.step-card {
+  position: relative;
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.35s ease, background-color 0.35s ease;
+}
+.step-card[data-step-active="true"] {
+  transform: translateY(-0.1875rem);
+  animation: step-red-halo 2s ease-in-out infinite;
+}
+.step-card[data-step-active="true"]::before {
+  content: "";
+  position: absolute;
+  inset: -0.125rem;
+  border-radius: inherit;
+  padding: 0.125rem;
+  background: #ef4444;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: step-red-ring 2s ease-in-out infinite;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .step-card[data-step-active="true"],
+  .step-card[data-step-active="true"]::before { animation: none; opacity: 1; }
+}

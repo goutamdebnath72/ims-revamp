@@ -112,7 +112,10 @@ export function ResumeAssurance({ reason, anchorId = "raise-anchor-card-1", comp
             <p className="text-[0.75rem] font-semibold leading-snug text-white">{SKIP_SIGN_IN_COPY.armed}</p>
           ) : (
             <div className="flex flex-wrap items-center justify-between gap-2.5">
-              <p className="min-w-0 flex-1 text-[0.75rem] leading-snug text-white/95">{SKIP_SIGN_IN_COPY.warning}</p>
+              <div className="min-w-0 flex-1 space-y-1 text-[0.75rem] leading-snug text-white/95">
+                <p>{SKIP_SIGN_IN_COPY.warning}</p>
+                <p className="font-bold text-white">{SKIP_SIGN_IN_COPY.keepSignedIn}</p>
+              </div>
               <button
                 type="button"
                 disabled={resume.passArming || look !== "saved"}

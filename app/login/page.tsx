@@ -7,6 +7,7 @@ import { notify } from "@/context/NotificationContext";
 import LoginInfoPanel from "@/components/LoginInfoPanel";
 import { Aurora, BrandMark, ThemeToggle } from "@/components/ui";
 import { NeuLoginCard, neuSuccessHoldMs, type NeuLoginStatus } from "dsp-shared/login";
+import { preloadRememberedCheck } from "@/components/raise/lazyChecks";
 import { LoginSettleStyle, loginSettleStyle } from "dsp-shared/loginSettle";
 import { announceSignIn, signInWithCredentials, warmSignIn } from "dsp-shared/directSignIn";
 import {
@@ -38,11 +39,28 @@ export default function LoginPage() {
     // The timer behind the green side is deliberately NOT cleared here: the transition that opens the next page waits for it, and a transition that never ends would hold every later navigation.
   }, [router]);
 
+  // Whether the page may show the sign-in card yet. A person who comes back with a saved session (the skip-sign-in pass after a restart, or a stale cookie) must NOT see the card for a moment before being taken on or signed out (my rule, 2026-12-21).
+  // "checking" until the session is known and, for a signed-in visitor, until the tab check has answered; "open" when the card may be shown. A time limit keeps a slow check from hiding the card for long.
+  const [entry, setEntry] = React.useState<"checking" | "open">(status === "unauthenticated" ? "open" : "checking"); // a visitor with no session sees the card at once, also in the server-rendered page
+  React.useEffect(() => {
+    const t = window.setTimeout(() => setEntry("open"), 4000);
+    return () => window.clearTimeout(t);
+  }, []);
+  React.useEffect(() => {
+    if (status === "unauthenticated") setEntry("open");
+  }, [status]);
+
   // If /login opens with a stale cookie after closing an earlier tab/browser without logout,
   // auto-clear the abandoned session so the app stays cleanly logged out.
   React.useEffect(() => {
     if (status !== "authenticated" || isSubmitting || isSuccess) return;
-    if (window.sessionStorage.getItem(TAB_AUTH_KEY) === "1") return;
+    if (window.sessionStorage.getItem(TAB_AUTH_KEY) === "1") {
+      setEntry("open");
+      return;
+    }
+    // A person who may be taken on to a saved incident: the Raise page and the check of the last visit start downloading while the pass is being checked.
+    router.prefetch("/raise");
+    preloadRememberedCheck();
 
     let cancelled = false;
     verifyTabSessionDetailed().then(({ allowed, redirectTo }) => {
@@ -54,7 +72,8 @@ export default function LoginPage() {
       clearTabSession();
       signOut({ redirect: false })
         .then(() => updateSession())
-        .catch(() => {});
+        .catch(() => {})
+        .finally(() => setEntry("open"));
     });
     return () => {
       cancelled = true;
@@ -140,34 +159,36 @@ export default function LoginPage() {
       </header>
 
       <main className="page relative z-10 flex flex-1 items-center py-4 lg:py-6">
-        <div className="flex w-full flex-col items-center justify-between gap-8 lg:flex-row lg:items-center lg:px-4 xl:pl-14 xl:pr-16">
-          <div className="order-2 flex w-full min-w-0 flex-1 max-w-[46.5rem] lg:order-1" style={loginSettleStyle()}>
-            <LoginInfoPanel />
-          </div>
+        {(entry === "open" || isSubmitting || isSuccess) && (
+          <div className="flex w-full flex-col items-center justify-between gap-8 lg:flex-row lg:items-center lg:px-4 xl:pl-14 xl:pr-16">
+            <div className="order-2 flex w-full min-w-0 flex-1 max-w-[46.5rem] lg:order-1" style={loginSettleStyle()}>
+              <LoginInfoPanel />
+            </div>
 
-          <NeuLoginCard
-            className="order-1 lg:order-2"
-            style={loginSettleStyle()}
-            subtitle="IMS · Durgapur Steel Plant"
-            userId={userId}
-            onUserIdChange={(value) => {
-              setUserId(value);
-              clearError();
-            }}
-            userIdPlaceholder="User ID / Ticket No."
-            userIdLabel="User ID or Ticket No."
-            password={password}
-            onPasswordChange={(value) => {
-              setPassword(value);
-              clearError();
-            }}
-            status={cardStatus}
-            error={errorMessage}
-            shakeKey={tiltCount}
-            onSubmit={handleLogin}
-            success={{ title: "Welcome Back!", subtitle: "Login Successful", note: "Opening dashboard..." }}
-          />
-        </div>
+            <NeuLoginCard
+              className="order-1 lg:order-2"
+              style={loginSettleStyle()}
+              subtitle="IMS · Durgapur Steel Plant"
+              userId={userId}
+              onUserIdChange={(value) => {
+                setUserId(value);
+                clearError();
+              }}
+              userIdPlaceholder="User ID / Ticket No."
+              userIdLabel="User ID or Ticket No."
+              password={password}
+              onPasswordChange={(value) => {
+                setPassword(value);
+                clearError();
+              }}
+              status={cardStatus}
+              error={errorMessage}
+              shakeKey={tiltCount}
+              onSubmit={handleLogin}
+              success={{ title: "Welcome Back!", subtitle: "Login Successful", note: "Opening dashboard..." }}
+            />
+          </div>
+        )}
       </main>
 
       <footer className="page relative z-10 flex items-center justify-between py-4 text-xs text-ink-soft sm:text-sm">

@@ -1,4 +1,4 @@
-// Every step of every self-check is written with the one shared <StepTitle> (components/raise/shared/StepTitle.tsx), so every incident type with a troubleshooting process shows the active step the same way (my rule, 2026-12-20).
+// Every step of every self-check is written with the one shared <StepCard> (components/raise/shared/StepCard.tsx), so every incident type with a troubleshooting process shows the active step the same way (my rule, 2026-12-20).
 // This reads the screen files and fails when a step is written by hand again: a number typed into a heading ("3. Restart …") or a hand-made coloured "Step B" / "SAP Check 2" pill.
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -11,7 +11,7 @@ function screenFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
     if (statSync(path).isDirectory()) return name === "guide" ? [] : screenFiles(path);
-    return name.endsWith(".tsx") && name !== "StepTitle.tsx" ? [path] : [];
+    return name.endsWith(".tsx") && name !== "StepCard.tsx" ? [path] : [];
   });
 }
 
@@ -22,13 +22,13 @@ test("the check screens were found", () => {
 });
 
 test("no heading carries a hand-typed step number", () => {
-  const typed = /<(p|h3)\s[^>]*className="[^"]*font-(bold|semibold)[^"]*"[^>]*>\s*(\{number\}|\d+)\.\s/;
+  const typed = /<(p|h3)\s[^>]*className="[^"]*font-(bold|semibold)[^"]*"[^>]*>\s*(\{number\}|\{[^{}]*\?[^{}]*\}|\d+)\.\s/;
   const bad = files.filter((f) => typed.test(readFileSync(f, "utf8")));
-  assert.deepEqual(bad, [], "write <StepTitle number={n}> instead of a typed 'n.'");
+  assert.deepEqual(bad, [], "write <StepCard number={n} title={…}> instead of a typed 'n.'");
 });
 
 test("no hand-made coloured step pill", () => {
   const pill = /rounded-full bg-gradient-to-r[^"]*uppercase tracking-wider text-white[^>]*>\s*(Step [A-Z0-9]|(SAP|OTP) Check|iLink Check)/;
   const bad = files.filter((f) => pill.test(readFileSync(f, "utf8")));
-  assert.deepEqual(bad, [], "write <StepTitle number=\"B\"> instead of a hand-made pill");
+  assert.deepEqual(bad, [], "write <StepCard number=\"B\" title={…}> instead of a hand-made pill");
 });

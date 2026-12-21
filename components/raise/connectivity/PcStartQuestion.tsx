@@ -8,7 +8,7 @@
 
 import { MonitorCheck, MonitorOff } from "lucide-react";
 import { OutcomeGroup } from "@/components/raise/outcome";
-import { STEP_NOTE_INDENT, StepTitle } from "@/components/raise/shared/StepTitle";
+import { StepCard } from "@/components/raise/shared/StepCard";
 import { ChoiceCard, MrsPaxChips } from "@/components/raise/connectivity/PowerQuestions";
 import { PC_NOT_STARTING_HEADLINE, pcNotStartingAdvice, type PcStartAnswer } from "@/lib/pc-start";
 
@@ -25,18 +25,12 @@ export interface PcStartQuestionProps {
 
 export function PcStartQuestion({ number, lead, value, onChange, id }: PcStartQuestionProps) {
   return (
-    <div id={id}>
-      <StepTitle number={number}>
-        {lead} Does it start properly: Windows loads and the desktop (icons and taskbar) appears? <span className="text-red-500">*</span>
-      </StepTitle>
-      <p className={`mt-0.5 ${STEP_NOTE_INDENT} text-[0.75rem] leading-relaxed text-ink-soft`}>
-        Answer No if it stays on a black screen, a logo or an error message, or restarts again and again.
-      </p>
-      <OutcomeGroup value={value} className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+    <StepCard id={id} number={number} title={<>{lead} Does it start properly: Windows loads and the desktop (icons and taskbar) appears? <span className="text-red-500">*</span></>} note="Answer No if it stays on a black screen, a logo or an error message, or restarts again and again.">
+      <OutcomeGroup value={value} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <ChoiceCard chosen={value === "ok"} onClick={() => onChange("ok")} icon={<MonitorCheck className="size-4" />} title="Yes, the desktop appears" note="Windows has loaded and the icons and the taskbar are on the screen." />
         <ChoiceCard chosen={value === "broken"} onClick={() => onChange("broken")} icon={<MonitorOff className="size-4" />} title="No, it does not start properly" note="Black screen, logo or error message, restarts again and again, or no desktop after signing in." />
       </OutcomeGroup>
-    </div>
+    </StepCard>
   );
 }
 

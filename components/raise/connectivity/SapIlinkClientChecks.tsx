@@ -1,11 +1,11 @@
 "use client";
 
 import * as React from "react";
-import { Download, Loader2, RefreshCw } from "lucide-react";
+import { Download, Loader2 } from "lucide-react";
 import { ResumeAssurance } from "@/components/raise/resume/ResumeAssurance";
 import { Button } from "@/components/ui";
 import { cn } from "dsp-shared/cn";
-import { StepTitle } from "@/components/raise/shared/StepTitle";
+import { StepCard } from "@/components/raise/shared/StepCard";
 import { OutcomeGroup, ResolvedExitCard } from "@/components/raise/outcome";
 
 export interface SapIlinkClientChecksProps {
@@ -54,45 +54,37 @@ export function SapIlinkClientChecks({
   return (
     <>
       {showSap && (
-        <div
+        <StepCard
           id="raise-anchor-sap-check-1"
-          className="space-y-3 rounded-xl border border-sky-500/25 bg-white/70 p-3.5 dark:border-sky-400/20 dark:bg-white/[0.04]"
+          number="SAP 1"
+          title={<>Is the SAP Logon Pad shortcut present on your Desktop?{" "}<span className="text-red-500">*</span></>}
+          note="Sometimes the desktop icon disappears if deleted by mistake or removed by antivirus."
         >
-          <div>
-            <StepTitle number="SAP 1">
-              Is the SAP Logon Pad shortcut present on your Desktop?{" "}
-              <span className="text-red-500">*</span>
-            </StepTitle>
-            <p className="mt-1 text-[0.75rem] text-ink-soft">
-              Sometimes the desktop icon disappears if deleted by mistake or
-              removed by antivirus.
-            </p>
-            <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
-              <button
-                type="button"
-                onClick={() => onSelectSapShortcut("present")}
-                className={cn(
-                  "press cursor-pointer rounded-xl border px-3 py-2 text-left text-[0.75rem] font-bold transition",
-                  sapShortcutPresent === "present"
-                    ? "border-emerald-500/55 bg-emerald-500/15 text-ink"
-                    : "border-line bg-white/80 text-ink-soft hover:text-ink dark:bg-white/[0.04]"
-                )}
-              >
-                Yes — Shortcut is on Desktop
-              </button>
-              <button
-                type="button"
-                onClick={() => onSelectSapShortcut("missing")}
-                className={cn(
-                  "press cursor-pointer rounded-xl border px-3 py-2 text-left text-[0.75rem] font-bold transition",
-                  sapShortcutPresent === "missing"
-                    ? "border-rose-500/55 bg-rose-500/15 text-ink"
-                    : "border-line bg-white/80 text-ink-soft hover:text-ink dark:bg-white/[0.04]"
-                )}
-              >
-                No — Shortcut Missing / Vanished
-              </button>
-            </div>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <button
+              type="button"
+              onClick={() => onSelectSapShortcut("present")}
+              className={cn(
+                "press cursor-pointer rounded-xl border px-3 py-2 text-left text-[0.75rem] font-bold transition",
+                sapShortcutPresent === "present"
+                  ? "border-emerald-500/55 bg-emerald-500/15 text-ink"
+                  : "border-line bg-white/80 text-ink-soft hover:text-ink dark:bg-white/[0.04]"
+              )}
+            >
+              Yes — Shortcut is on Desktop
+            </button>
+            <button
+              type="button"
+              onClick={() => onSelectSapShortcut("missing")}
+              className={cn(
+                "press cursor-pointer rounded-xl border px-3 py-2 text-left text-[0.75rem] font-bold transition",
+                sapShortcutPresent === "missing"
+                  ? "border-rose-500/55 bg-rose-500/15 text-ink"
+                  : "border-line bg-white/80 text-ink-soft hover:text-ink dark:bg-white/[0.04]"
+              )}
+            >
+              No — Shortcut Missing / Vanished
+            </button>
           </div>
 
           {sapShortcutPresent === "missing" && (
@@ -101,245 +93,209 @@ export function SapIlinkClientChecks({
               will restore it or reinstall SAP GUI.
             </div>
           )}
+        </StepCard>
+      )}
 
-          {sapShortcutPresent === "present" && (
-            <div
-              id="raise-anchor-sap-check-2"
-              className="border-t border-sky-500/15 pt-3 dark:border-sky-400/15"
+      {showSap && sapShortcutPresent === "present" && (
+        <StepCard
+          id="raise-anchor-sap-check-2"
+          number="SAP 2"
+          title={<>On double-clicking the shortcut, does it show{" "}<span className="text-violet-700 dark:text-violet-300">ECC Production</span>{" "}(usually ~4 options)? <span className="text-red-500">*</span></>}
+        >
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            <button
+              type="button"
+              onClick={() => onSelectSapLogonStatus("entries_present")}
+              className={cn(
+                "press cursor-pointer rounded-xl border px-3 py-2 text-left text-[0.75rem] font-bold transition",
+                sapLogonEntriesStatus === "entries_present"
+                  ? "border-primary-500/55 bg-primary-500/15 text-ink"
+                  : "border-line bg-white/80 text-ink-soft hover:text-ink dark:bg-white/[0.04]"
+              )}
             >
-              <StepTitle number="SAP 2">
-                On double-clicking the shortcut, does it show{" "}
-                <span className="text-violet-700 dark:text-violet-300">
-                ECC Production
-                </span>{" "}
-                (usually ~4 options)? <span className="text-red-500">*</span>
-              </StepTitle>
-              <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
-                <button
-                  type="button"
-                  onClick={() => onSelectSapLogonStatus("entries_present")}
-                  className={cn(
-                    "press cursor-pointer rounded-xl border px-3 py-2 text-left text-[0.75rem] font-bold transition",
-                    sapLogonEntriesStatus === "entries_present"
-                      ? "border-primary-500/55 bg-primary-500/15 text-ink"
-                      : "border-line bg-white/80 text-ink-soft hover:text-ink dark:bg-white/[0.04]"
-                  )}
-                >
-                  Yes — ECC Production visible, still fails
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onSelectSapLogonStatus("entries_missing")}
-                  className={cn(
-                    "press cursor-pointer rounded-xl border px-3 py-2 text-left text-[0.75rem] font-bold transition",
-                    sapLogonEntriesStatus === "entries_missing"
-                      ? "border-amber-500/55 bg-amber-500/15 text-ink"
-                      : "border-line bg-white/80 text-ink-soft hover:text-ink dark:bg-white/[0.04]"
-                  )}
-                >
-                  No — Options / ECC Production missing
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onSelectSapLogonStatus("dialog_not_opening")}
-                  className={cn(
-                    "press cursor-pointer rounded-xl border px-3 py-2 text-left text-[0.75rem] font-bold transition",
-                    sapLogonEntriesStatus === "dialog_not_opening"
-                      ? "border-rose-500/55 bg-rose-500/15 text-ink"
-                      : "border-line bg-white/80 text-ink-soft hover:text-ink dark:bg-white/[0.04]"
-                  )}
-                >
-                  Dialog box does not open at all
-                </button>
-              </div>
-
-              {sapLogonEntriesStatus === "entries_missing" && (
-                <div
-                  id="raise-anchor-sap-check-3-patch"
-                  className="mt-3 space-y-3 rounded-xl border-2 border-cyan-500/45 bg-cyan-500/[0.08] p-3.5 dark:border-cyan-400/40 dark:bg-cyan-950/30"
-                >
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="max-w-xl text-[0.75rem] leading-relaxed text-ink">
-                      <StepTitle number="SAP 3">
-                        Download &amp; Run SAPLIFELINE Patch
-                      </StepTitle>
-                      <p className="mt-1 text-ink-soft">
-                        Because the SAP Logon list opened empty, download and
-                        run the <strong className="text-ink">SAPLIFELINE</strong>{" "}
-                        patch program directly here, then re-open SAP Logon Pad
-                        and double-click{" "}
-                        <strong className="text-ink">ECC Production</strong>.
-                      </p>
-                    </div>
-
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="primary"
-                      disabled={sapPatchDownloading}
-                      onClick={onDownloadSapLifeline}
-                      className="shrink-0 gap-1.5"
-                    >
-                      {sapPatchDownloading ? (
-                        <Loader2 className="size-3.5 animate-spin" />
-                      ) : (
-                        <Download className="size-3.5" />
-                      )}
-                      {sapPatchDownloading
-                        ? "Downloading..."
-                        : sapPatchDownloaded
-                          ? "Download SAPLIFELINE Again"
-                          : "Download SAPLIFELINE Patch"}
-                    </Button>
-                  </div>
-
-                  {sapPatchDownloaded && (
-                    <p className="text-[0.75rem] font-semibold text-emerald-700 dark:text-emerald-300">
-                      SAPLIFELINE downloaded. Run it on your PC, then test SAP
-                      Logon Pad below:
-                    </p>
-                  )}
-
-                  {sapPatchError && (
-                    <p className="rounded-lg border border-amber-500/40 bg-amber-500/12 px-3 py-2 text-[0.75rem] font-medium text-amber-900 dark:text-amber-200">
-                      {sapPatchError}
-                    </p>
-                  )}
-
-                  <OutcomeGroup value={sapPatchOutcome} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                    <button
-                      type="button"
-                      onClick={() => onSelectSapPatchOutcome("resolved")}
-                      className={cn(
-                        "press cursor-pointer rounded-xl border px-3 py-2 text-left text-[0.75rem] font-bold transition",
-                        sapPatchOutcome === "resolved"
-                          ? "border-emerald-500/55 bg-emerald-500/15 text-ink"
-                          : "border-line bg-white/80 text-ink-soft hover:text-ink dark:bg-white/[0.04]"
-                      )}
-                    >
-                      Yes — ECC Production &amp; SAP Login open now!
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onSelectSapPatchOutcome("still_missing")}
-                      className={cn(
-                        "press cursor-pointer rounded-xl border px-3 py-2 text-left text-[0.75rem] font-bold transition",
-                        sapPatchOutcome === "still_missing"
-                          ? "border-rose-500/55 bg-rose-500/15 text-ink"
-                          : "border-line bg-white/80 text-ink-soft hover:text-ink dark:bg-white/[0.04]"
-                      )}
-                    >
-                      No — Still empty / failing (Proceed to raise)
-                    </button>
-                  </OutcomeGroup>
-                </div>
+              Yes — ECC Production visible, still fails
+            </button>
+            <button
+              type="button"
+              onClick={() => onSelectSapLogonStatus("entries_missing")}
+              className={cn(
+                "press cursor-pointer rounded-xl border px-3 py-2 text-left text-[0.75rem] font-bold transition",
+                sapLogonEntriesStatus === "entries_missing"
+                  ? "border-amber-500/55 bg-amber-500/15 text-ink"
+                  : "border-line bg-white/80 text-ink-soft hover:text-ink dark:bg-white/[0.04]"
               )}
-
-              {sapLogonEntriesStatus === "dialog_not_opening" && (
-                <div
-                  id="raise-anchor-sap-check-3-restart"
-                  className="mt-3 space-y-2.5 rounded-xl border-2 border-amber-500/50 bg-amber-500/[0.08] p-3.5 dark:border-amber-400/40 dark:bg-amber-950/30"
-                >
-                  <div className="flex items-start gap-2.5">
-                    <RefreshCw className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-300" />
-                    <div className="text-[0.75rem] leading-relaxed text-ink">
-                      <StepTitle number="SAP 3">
-                        Restart Your PC to Clear OS Hang
-                      </StepTitle>
-                      <p className="mt-1 text-ink-soft">
-                        On slower Windows PCs, clicking SAP Logon Pad multiple
-                        times can hang the SAP process in the background so the
-                        dialog stops appearing.{" "}
-                        <strong className="text-ink">
-                          Please restart your Windows PC once
-                        </strong>
-                        , double-click SAP Logon Pad once, and check if{" "}
-                        <strong className="text-ink">ECC Production</strong>{" "}
-                        opens SAP Login.
-                      </p>
-                    </div>
-                  </div>
-
-                  <ResumeAssurance
-                    reason="restart-pc"
-                    anchorId="raise-anchor-sap-check-3-restart"
-                  />
-
-                  <OutcomeGroup value={sapRestartOutcome} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                    <button
-                      type="button"
-                      onClick={() => onSelectSapRestartOutcome("resolved")}
-                      className={cn(
-                        "press cursor-pointer rounded-xl border px-3 py-2 text-left text-[0.75rem] font-bold transition",
-                        sapRestartOutcome === "resolved"
-                          ? "border-emerald-500/55 bg-emerald-500/15 text-ink"
-                          : "border-line bg-white/80 text-ink-soft hover:text-ink dark:bg-white/[0.04]"
-                      )}
-                    >
-                      Yes — Dialog, ECC Production &amp; SAP Login open!
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onSelectSapRestartOutcome("still_blocked")
-                      }
-                      className={cn(
-                        "press cursor-pointer rounded-xl border px-3 py-2 text-left text-[0.75rem] font-bold transition",
-                        sapRestartOutcome === "still_blocked"
-                          ? "border-rose-500/55 bg-rose-500/15 text-ink"
-                          : "border-line bg-white/80 text-ink-soft hover:text-ink dark:bg-white/[0.04]"
-                      )}
-                    >
-                      Still does not open after PC restart
-                    </button>
-                  </OutcomeGroup>
-                </div>
+            >
+              No — Options / ECC Production missing
+            </button>
+            <button
+              type="button"
+              onClick={() => onSelectSapLogonStatus("dialog_not_opening")}
+              className={cn(
+                "press cursor-pointer rounded-xl border px-3 py-2 text-left text-[0.75rem] font-bold transition",
+                sapLogonEntriesStatus === "dialog_not_opening"
+                  ? "border-rose-500/55 bg-rose-500/15 text-ink"
+                  : "border-line bg-white/80 text-ink-soft hover:text-ink dark:bg-white/[0.04]"
               )}
-            </div>
+            >
+              Dialog box does not open at all
+            </button>
+          </div>
+        </StepCard>
+      )}
+
+      {showSap && sapShortcutPresent === "present" && sapLogonEntriesStatus === "entries_missing" && (
+        <StepCard
+          id="raise-anchor-sap-check-3-patch"
+          number="SAP 3"
+          title="Download & Run SAPLIFELINE Patch"
+          note={<>
+            Because the SAP Logon list opened empty, download and run the{" "}
+            <strong className="text-ink">SAPLIFELINE</strong> patch program directly here, then re-open SAP Logon Pad and double-click{" "}
+            <strong className="text-ink">ECC Production</strong>.
+          </>}
+          aside={
+              <Button
+                type="button"
+                size="sm"
+                variant="primary"
+                disabled={sapPatchDownloading}
+                onClick={onDownloadSapLifeline}
+                className="shrink-0 gap-1.5"
+              >
+                {sapPatchDownloading ? (
+                  <Loader2 className="size-3.5 animate-spin" />
+                ) : (
+                  <Download className="size-3.5" />
+                )}
+                {sapPatchDownloading
+                  ? "Downloading..."
+                  : sapPatchDownloaded
+                    ? "Download SAPLIFELINE Again"
+                    : "Download SAPLIFELINE Patch"}
+              </Button>
+          }
+        >
+          {sapPatchDownloaded && (
+            <p className="text-[0.75rem] font-semibold text-emerald-700 dark:text-emerald-300">
+              SAPLIFELINE downloaded. Run it on your PC, then test SAP
+              Logon Pad below:
+            </p>
           )}
-        </div>
+
+          {sapPatchError && (
+            <p className="rounded-lg border border-amber-500/40 bg-amber-500/12 px-3 py-2 text-[0.75rem] font-medium text-amber-900 dark:text-amber-200">
+              {sapPatchError}
+            </p>
+          )}
+
+          <OutcomeGroup value={sapPatchOutcome} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <button
+              type="button"
+              onClick={() => onSelectSapPatchOutcome("resolved")}
+              className={cn(
+                "press cursor-pointer rounded-xl border px-3 py-2 text-left text-[0.75rem] font-bold transition",
+                sapPatchOutcome === "resolved"
+                  ? "border-emerald-500/55 bg-emerald-500/15 text-ink"
+                  : "border-line bg-white/80 text-ink-soft hover:text-ink dark:bg-white/[0.04]"
+              )}
+            >
+              Yes — ECC Production &amp; SAP Login open now!
+            </button>
+            <button
+              type="button"
+              onClick={() => onSelectSapPatchOutcome("still_missing")}
+              className={cn(
+                "press cursor-pointer rounded-xl border px-3 py-2 text-left text-[0.75rem] font-bold transition",
+                sapPatchOutcome === "still_missing"
+                  ? "border-rose-500/55 bg-rose-500/15 text-ink"
+                  : "border-line bg-white/80 text-ink-soft hover:text-ink dark:bg-white/[0.04]"
+              )}
+            >
+              No — Still empty / failing (Proceed to raise)
+            </button>
+          </OutcomeGroup>
+        </StepCard>
+      )}
+
+      {showSap && sapShortcutPresent === "present" && sapLogonEntriesStatus === "dialog_not_opening" && (
+        <StepCard
+          id="raise-anchor-sap-check-3-restart"
+          number="SAP 3"
+          title="Restart Your PC to Clear OS Hang"
+          note={<>
+            On slower Windows PCs, clicking SAP Logon Pad multiple times can hang the SAP process in the background so the dialog stops appearing.{" "}
+            <strong className="text-ink">Please restart your Windows PC once</strong>, double-click SAP Logon Pad once, and check if{" "}
+            <strong className="text-ink">ECC Production</strong> opens SAP Login.
+          </>}
+        >
+          <ResumeAssurance
+            reason="restart-pc"
+            anchorId="raise-anchor-sap-check-3-restart"
+          />
+
+          <OutcomeGroup value={sapRestartOutcome} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <button
+              type="button"
+              onClick={() => onSelectSapRestartOutcome("resolved")}
+              className={cn(
+                "press cursor-pointer rounded-xl border px-3 py-2 text-left text-[0.75rem] font-bold transition",
+                sapRestartOutcome === "resolved"
+                  ? "border-emerald-500/55 bg-emerald-500/15 text-ink"
+                  : "border-line bg-white/80 text-ink-soft hover:text-ink dark:bg-white/[0.04]"
+              )}
+            >
+              Yes — Dialog, ECC Production &amp; SAP Login open!
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                onSelectSapRestartOutcome("still_blocked")
+              }
+              className={cn(
+                "press cursor-pointer rounded-xl border px-3 py-2 text-left text-[0.75rem] font-bold transition",
+                sapRestartOutcome === "still_blocked"
+                  ? "border-rose-500/55 bg-rose-500/15 text-ink"
+                  : "border-line bg-white/80 text-ink-soft hover:text-ink dark:bg-white/[0.04]"
+              )}
+            >
+              Still does not open after PC restart
+            </button>
+          </OutcomeGroup>
+        </StepCard>
       )}
 
       {showIlink && (
-        <div
+        <StepCard
           id="raise-anchor-ilink-check"
-          className="space-y-2.5 rounded-xl border border-sky-500/25 bg-white/70 p-3.5 dark:border-sky-400/20 dark:bg-white/[0.04]"
+          number="iLink"
+          title={<>Is the iLink shortcut present on your Desktop?{" "}<span className="text-red-500">*</span></>}
+          note="Check if the desktop icon was deleted by mistake or removed by antivirus."
         >
-          <div>
-            <StepTitle number="iLink">
-              Is the iLink shortcut present on your Desktop?{" "}
-              <span className="text-red-500">*</span>
-            </StepTitle>
-            <p className="mt-1 text-[0.75rem] text-ink-soft">
-              Check if the desktop icon was deleted by mistake or removed by
-              antivirus.
-            </p>
-            <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
-              <button
-                type="button"
-                onClick={() => onSelectIlinkShortcut("present")}
-                className={cn(
-                  "press cursor-pointer rounded-xl border px-3 py-2 text-left text-[0.75rem] font-bold transition",
-                  ilinkShortcutPresent === "present"
-                    ? "border-emerald-500/55 bg-emerald-500/15 text-ink"
-                    : "border-line bg-white/80 text-ink-soft hover:text-ink dark:bg-white/[0.04]"
-                )}
-              >
-                Yes — Shortcut is on Desktop
-              </button>
-              <button
-                type="button"
-                onClick={() => onSelectIlinkShortcut("missing")}
-                className={cn(
-                  "press cursor-pointer rounded-xl border px-3 py-2 text-left text-[0.75rem] font-bold transition",
-                  ilinkShortcutPresent === "missing"
-                    ? "border-rose-500/55 bg-rose-500/15 text-ink"
-                    : "border-line bg-white/80 text-ink-soft hover:text-ink dark:bg-white/[0.04]"
-                )}
-              >
-                No — Shortcut Missing / Vanished
-              </button>
-            </div>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <button
+              type="button"
+              onClick={() => onSelectIlinkShortcut("present")}
+              className={cn(
+                "press cursor-pointer rounded-xl border px-3 py-2 text-left text-[0.75rem] font-bold transition",
+                ilinkShortcutPresent === "present"
+                  ? "border-emerald-500/55 bg-emerald-500/15 text-ink"
+                  : "border-line bg-white/80 text-ink-soft hover:text-ink dark:bg-white/[0.04]"
+              )}
+            >
+              Yes — Shortcut is on Desktop
+            </button>
+            <button
+              type="button"
+              onClick={() => onSelectIlinkShortcut("missing")}
+              className={cn(
+                "press cursor-pointer rounded-xl border px-3 py-2 text-left text-[0.75rem] font-bold transition",
+                ilinkShortcutPresent === "missing"
+                  ? "border-rose-500/55 bg-rose-500/15 text-ink"
+                  : "border-line bg-white/80 text-ink-soft hover:text-ink dark:bg-white/[0.04]"
+              )}
+            >
+              No — Shortcut Missing / Vanished
+            </button>
           </div>
           {ilinkShortcutPresent === "present" && (
             <p className="text-[0.75rem] text-ink-soft">
@@ -353,7 +309,7 @@ export function SapIlinkClientChecks({
               restore it for you.
             </div>
           )}
-        </div>
+        </StepCard>
       )}
     </>
   );

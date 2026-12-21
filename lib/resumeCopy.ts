@@ -56,6 +56,8 @@ export const SKIP_SIGN_IN_COPY = {
   button: `Skip sign-in for ${RESTART_PASS_MINUTES} minutes`,
   buttonWorking: "Please wait...",
   warning: `Use this only on your own PC. Anyone who opens IMS in this browser in the next ${RESTART_PASS_MINUTES} minutes can enter as you.`,
+  /** Said before the button is pressed: signing out first cancels the pass (clearServerRestartPass), so the person must close or restart without signing out. */
+  keepSignedIn: "Do not sign out of IMS before you close the tab or the browser, or restart the PC. If you sign out, this is cancelled.",
   armed: `Done. If you open IMS in this browser within ${RESTART_PASS_MINUTES} minutes, you may not need to sign in. Do not sign out: signing out cancels this.`,
 };
 

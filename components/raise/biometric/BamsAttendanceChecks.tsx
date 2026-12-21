@@ -8,10 +8,10 @@
 // Both end the same way: the person is told whom to ring and may still raise the incident (the parent unlocks the form).
 
 import * as React from "react";
-import { CalendarX2, CircleCheck, CircleX, Clock3, PhoneCall, ScanFace, ServerOff, UserRoundCheck } from "lucide-react";
+import { CircleCheck, CircleX, Clock3, PhoneCall, ScanFace, ServerOff } from "lucide-react";
 import { OutcomeGroup } from "@/components/raise/outcome";
 import { ChoiceCard } from "@/components/raise/connectivity/PowerQuestions";
-import { StepTitle } from "@/components/raise/shared/StepTitle";
+import { StepCard } from "@/components/raise/shared/StepCard";
 import { usePersonLive } from "@/hooks/usePersonLive";
 import { officerDesignation } from "dsp-shared/designation";
 import {
@@ -30,7 +30,6 @@ import {
   type MachineProblem,
 } from "@/lib/bams-attendance";
 
-const CARD = "rounded-xl border border-sky-500/30 bg-white/75 p-4 dark:border-sky-400/25 dark:bg-white/[0.03]";
 const AMBER_CARD = "rounded-xl border border-amber-500/45 bg-amber-500/10 p-4 dark:border-amber-400/45";
 const TEXT = "space-y-1.5 text-[0.8125rem] leading-relaxed text-ink";
 const SOFT = "text-ink-soft";
@@ -57,13 +56,13 @@ function ContactChip({ contact }: { contact: BamsContact }) {
   );
 }
 
-/** "Did it help?" with the two answers the Biometric check uses everywhere: fixed (the person is done) or still there (go on). */
-function HelpedQuestion({ number, value, onChange, question, yes, no }: { number: number; value: BamsStepAnswer; onChange: (next: Exclude<BamsStepAnswer, "">) => void; question: string; yes: string; no: string }) {
+/** "Did it help?" with the two answers the Biometric check uses everywhere: fixed (the person is done) or still there (go on). It sits inside the step card that gave the advice. */
+function HelpedQuestion({ value, onChange, question, yes, no }: { value: BamsStepAnswer; onChange: (next: Exclude<BamsStepAnswer, "">) => void; question: string; yes: string; no: string }) {
   return (
-    <div className="mt-3">
-      <StepTitle number={number}>
+    <div>
+      <p className="text-[0.8125rem] font-bold text-ink">
         {question} <span className="text-red-500">*</span>
-      </StepTitle>
+      </p>
       <OutcomeGroup value={value} className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
         <ChoiceCard chosen={value === "resolved"} onClick={() => onChange("resolved")} icon={<CircleCheck className="size-4" />} title={yes} note="No incident is needed." />
         <ChoiceCard chosen={value === "still"} onClick={() => onChange("still")} icon={<CircleX className="size-4" />} title={no} note="You will be told whom to contact next." />
@@ -94,16 +93,9 @@ export interface AbsentBranchProps {
 export function AbsentBranch({ hod, onHod }: AbsentBranchProps) {
   return (
     <div className="space-y-3">
-      <div id="raise-anchor-bio-absent-hod" className={CARD}>
-        <div className="flex items-start gap-2.5">
-          <UserRoundCheck className="mt-0.5 size-4.5 shrink-0 text-sky-600 dark:text-sky-300" />
-          <div className={TEXT}>
-            <p className="font-bold">{HOD_HEADLINE}</p>
-            <p className={SOFT}>{HOD_ASK}</p>
-          </div>
-        </div>
-        <HelpedQuestion number={2} value={hod} onChange={onHod} question={HOD_QUESTION} yes="Yes, my attendance is corrected" no="No, it is still wrong" />
-      </div>
+      <StepCard id="raise-anchor-bio-absent-hod" number={2} title={HOD_HEADLINE} note={HOD_ASK}>
+        <HelpedQuestion value={hod} onChange={onHod} question={HOD_QUESTION} yes="Yes, my attendance is corrected" no="No, it is still wrong" />
+      </StepCard>
       {hod === "still" && <ContactCitCard id="raise-anchor-bio-absent-cit" advice={afterHodAdvice()} />}
     </div>
   );
@@ -126,35 +118,26 @@ const PROBLEM_ICON: Record<Exclude<MachineProblem, "">, React.ReactNode> = {
 export function MachineBranch({ problem, onProblem, vendor, onVendor }: MachineBranchProps) {
   return (
     <div className="space-y-3">
-      <div id="raise-anchor-bio-machine-kind" className={CARD}>
-        <StepTitle number={2}>
-          What is the problem with the face-reading machine? <span className="text-red-500">*</span>
-        </StepTitle>
-        <OutcomeGroup value={problem} className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
+      <StepCard id="raise-anchor-bio-machine-kind" number={2} title={<>What is the problem with the face-reading machine? <span className="text-red-500">*</span></>}>
+        <OutcomeGroup value={problem} className="grid grid-cols-1 gap-2 sm:grid-cols-3">
           {MACHINE_PROBLEMS.map((p) => (
             <ChoiceCard key={p.value} chosen={problem === p.value} onClick={() => onProblem(p.value)} icon={PROBLEM_ICON[p.value]} title={p.title} note={p.note} />
           ))}
         </OutcomeGroup>
-      </div>
+      </StepCard>
 
       {problem && (
-        <div id="raise-anchor-bio-machine-vendor" className={CARD}>
-          <div className="flex items-start gap-2.5">
-            <CalendarX2 className="mt-0.5 size-4.5 shrink-0 text-sky-600 dark:text-sky-300" />
-            <div className={TEXT}>
-              {problem === "not_in_portal" && (
-                <ol className="list-decimal space-y-1 pl-5 font-semibold">
-                  {NOT_IN_PORTAL_POINTS.map((point) => (
-                    <li key={point}>{point}</li>
-                  ))}
-                </ol>
-              )}
-              <p className="font-bold">{vendorAdvice(problem)}</p>
-              <ContactChip contact={BAMS_VENDOR_CONTACT} />
-            </div>
-          </div>
-          <HelpedQuestion number={3} value={vendor} onChange={onVendor} question="Has the machine problem been solved?" yes="Yes, it is solved" no="No, it is still there" />
-        </div>
+        <StepCard id="raise-anchor-bio-machine-vendor" number={3} title={vendorAdvice(problem)}>
+          {problem === "not_in_portal" && (
+            <ol className="list-decimal space-y-1 pl-5 text-[0.8125rem] font-semibold leading-relaxed text-ink">
+              {NOT_IN_PORTAL_POINTS.map((point) => (
+                <li key={point}>{point}</li>
+              ))}
+            </ol>
+          )}
+          <ContactChip contact={BAMS_VENDOR_CONTACT} />
+          <HelpedQuestion value={vendor} onChange={onVendor} question="Has the machine problem been solved?" yes="Yes, it is solved" no="No, it is still there" />
+        </StepCard>
       )}
 
       {problem && vendor === "still" && <ContactCitCard id="raise-anchor-bio-machine-cit" advice={afterVendorAdvice()} />}

@@ -10,7 +10,8 @@ import { canUpdateIncident } from "./incident-access";
 import type { IncidentDTO } from "./types";
 
 const DAY = 24 * 60 * 60 * 1000;
-const T0 = new Date("2026-12-17T10:00:00Z");
+// A moment before the real clock: formHoldNote reads the real clock, so a fixed date made this test fail once the days after it had passed (it did on 2026-12-21).
+const T0 = new Date(Date.now() - 3600_000);
 const at = (days: number) => new Date(+T0 + days * DAY).toISOString();
 const e = (action: string, days = 0, comment = "") => ({ action, comment, timestamp: at(days) });
 const REPORT = "Issue found: cable cut near the switch\nOutcome: solved\nDetails: replaced the cable and tested the port";
