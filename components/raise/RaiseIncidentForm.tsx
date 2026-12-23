@@ -291,7 +291,7 @@ export default function RaiseIncidentForm({
   const placeSuggestion = React.useMemo(() => suggestionFor(isExecutive, rememberedPlaces), [isExecutive, rememberedPlaces]);
   useAutoFill(placeSuggestion.fill, formData.location, locationTouchedRef, (v) => setFormData((prev) => ({ ...prev, location: v })));
 
-  // Ensure arbitrary Multi-User SAP ID never matches any SAIL Personal Number
+  // Ensure arbitrary Group User SAP ID never matches any SAIL Personal Number
   React.useEffect(() => {
     if (!isSapIncidentType || sapUserMode !== "multi") {
       setIsCheckingSapId(false);
@@ -319,7 +319,7 @@ export default function RaiseIncidentForm({
       setErrors((prev) => ({
         ...prev,
         sapMultiUserId:
-          "Multi-User SAP ID cannot match a SAIL Personal Number.",
+          "Group User SAP ID cannot match a SAIL Personal Number.",
       }));
       return;
     }
@@ -1599,7 +1599,7 @@ export default function RaiseIncidentForm({
                     }
                   }}
                   onMultiUserIdChange={(val) => {
-                    setSapMultiUserId(val);
+                    setSapMultiUserId(val.toLowerCase()); // a group ID is always in small letters
                     setSapIdBlockedByDirectory(false);
                     setSapIdVerifiedSafe(false);
                     if (errors.sapMultiUserId) {

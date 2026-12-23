@@ -3,6 +3,8 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { findUserBySailPNo, createAuditLog, findIncidentSummaryById } from "@/lib/imsRepoTypeorm";
 import { verifyAdminPassword } from "@/lib/adminReauth";
+import { parseDescription, parseSapAccount } from "@/lib/raise-journey";
+import { askedGroupAction, groupResetComment, singleResetComment } from "@/lib/sap-reset";
 
 export async function POST(request: Request) {
   // 1. Get the current admin's session
@@ -22,8 +24,8 @@ export async function POST(request: Request) {
       incidentId?: string;
     };
 
-    // 2. Validate input
-    if (!adminPassword || !targetSailPNo || !incidentId) {
+    // 2. Validate input (the person's P/No is needed for a single user only; a group's ID is read from the incident below)
+    if (!adminPassword || !incidentId) {
       return NextResponse.json({ error: "Missing required fields." }, { status: 400 });
     }
 
@@ -40,21 +42,30 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Action failed: This incident has already been resolved or closed." }, { status: 409 });
     }
 
-    // 4. Find the target user by SAIL P/No
-    const targetUser = await findUserBySailPNo(targetSailPNo);
-    if (!targetUser) {
-      return NextResponse.json(
-        { error: `Employee with SAIL P/No ${targetSailPNo} not found.` },
-        { status: 404 }
-      );
+    // 4. What kind of account this is comes from the incident itself (what the person entered when raising), never from the request: a group user's ID is read from the stored line (lib/sap-reset.ts)
+    const account = parseSapAccount(parseDescription(incident.description).sapAccount);
+    let comment: string;
+    let doneFor: string;
+    if (account.mode === "group") {
+      if (!account.loginId) return NextResponse.json({ error: "This incident has no group SAP ID recorded." }, { status: 422 });
+      // what to do is the person's own choice, made when raising: nobody changes it here (a changed mind is a fresh incident)
+      comment = groupResetComment({ loginId: account.loginId, action: askedGroupAction(account) });
+      doneFor = `the group SAP ID ${account.loginId}`;
+    } else {
+      if (!targetSailPNo) return NextResponse.json({ error: "Missing required fields." }, { status: 400 });
+      // Find the target user by SAIL P/No
+      const targetUser = await findUserBySailPNo(targetSailPNo);
+      if (!targetUser) {
+        return NextResponse.json(
+          { error: `Employee with SAIL P/No ${targetSailPNo} not found.` },
+          { status: 404 }
+        );
+      }
+      comment = singleResetComment({ name: targetUser.name, sailPNo: targetUser.sailPNo ?? targetSailPNo });
+      doneFor = targetUser.name;
     }
 
-    // 5. MOCK ACTION: Generate a random temporary password
-    const newDefaultPassword = "welcome123";
-    const spacing = "&nbsp;&nbsp;&nbsp;";
-    const comment = `SAP Password for user ${targetUser.name} (${targetUser.sailPNo}) was reset.\n**ID : ${targetUser.sailPNo} ;${spacing}New Password : ${newDefaultPassword}**`;
-
-    // 6. Create the audit trail entry for this action
+    // 5. Create the audit trail entry for this action (SAP is not connected: the admin did the work in SAP, this records it)
     await createAuditLog({
       incidentId,
       author: adminUser.name,
@@ -62,9 +73,9 @@ export async function POST(request: Request) {
       comment,
     });
 
-    // 7. Return success
+    // 6. Return success
     return NextResponse.json({
-      message: `SAP Password successfully reset for ${targetUser.name}`,
+      message: `SAP Password successfully reset for ${doneFor}`,
     });
   } catch (error) {
     console.error("Error in /api/admin/change-sap-password:", error);

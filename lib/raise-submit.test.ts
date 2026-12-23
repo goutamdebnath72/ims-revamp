@@ -82,7 +82,7 @@ test("an executive's typed area PAX must be a PAX and confirmed working", () => 
   assert.equal(submitProblems({ ...exec, formData: { ...exec.formData, areaPaxConfirmed: true } }).ready, true);
 });
 
-test("a single-user SAP request needs the policy confirmed; a multi-user one needs its ID, the red lock and an action", () => {
+test("a single-user SAP request needs the policy confirmed; a group user one needs its ID, the red lock and an action", () => {
   const sap = { ...base, isSapIncidentType: true, formData: { ...form, incidentType: "SAP Password" } };
   assert.ok(submitProblems(sap).errors.sapUserMode, "no mode chosen");
   assert.ok(submitProblems({ ...sap, sapUserMode: "single", ctx: { ...base.ctx, sapUserMode: "single" } }).errors.sapSingleConfirmed);
@@ -139,7 +139,7 @@ test("the SAP, connectivity and biometric lines are added to the description in 
   assert.equal(single.sapUserMode, "single");
   assert.equal(buildPayload({ ...pay, isSapIncidentType: true, sapUserMode: "single", userSailPNo: null }).description, "It is slow.\n\nSAP Account Type: Single User (SAIL P/No: from profile)");
   const multi = buildPayload({ ...pay, isSapIncidentType: true, sapUserMode: "multi", sapMultiUserId: " SHARED01 ", sapMultiLockStatus: "locked", sapMultiAction: "reset_and_unlock" });
-  assert.match(multi.description, /Multi User \(SAP Login ID: SHARED01 \| SAP Screen Status: Locked in Red \| Requested Action: Reset password & unlock the ID/);
+  assert.match(multi.description, /Group User \(SAP Login ID: shared01 \| SAP Screen Status: Locked in Red \| Requested Action: Reset password & unlock the ID/);
   assert.deepEqual([multi.sapMultiUserId, multi.sapMultiLockStatus, multi.sapMultiAction], ["SHARED01", "locked", "reset_and_unlock"]);
   const all = buildPayload({ ...pay, isConnectivityType: true, connectivitySummaryLines: ["Ping: ok"], isBiometricType: true, biometricSummaryLines: ["Finger: dry"] });
   assert.equal(all.description, "It is slow.\n\nPing: ok\n\nFinger: dry");

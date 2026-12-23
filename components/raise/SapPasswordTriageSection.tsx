@@ -68,7 +68,7 @@ export function SapPasswordTriageSection({
             </p>
             <p className="text-[0.75rem] text-ink-soft">
               Specify whether your SAP login uses your SAIL Personal Number or
-              a shared departmental Multi-User ID.
+              a shared departmental Group User ID.
             </p>
           </div>
           <Badge
@@ -81,7 +81,7 @@ export function SapPasswordTriageSection({
             }
           >
             {sapUserMode === "multi"
-              ? "Multi-User ID Required"
+              ? "Group User ID Required"
               : sapUserMode === "single"
                 ? "Confirmation Required"
                 : "Selection Required"}
@@ -165,7 +165,7 @@ export function SapPasswordTriageSection({
             </span>
             <span className="min-w-0">
               <span className="block text-[0.875rem] font-bold text-ink">
-                Multi User (ID - Shared ID)
+                Group User (ID - Shared ID)
               </span>
               <span className="block text-[0.75rem] leading-snug text-ink-soft">
                 Common SAP ID &amp; password shared within a department
@@ -183,7 +183,7 @@ export function SapPasswordTriageSection({
         {sapUserMode === "multi" && (
           <div className="mt-3 space-y-4">
             <Input
-              label="Multi-User SAP ID"
+              label="Group User SAP ID"
               name="sapMultiUserId"
               required
               maxLength={32}
@@ -207,7 +207,7 @@ export function SapPasswordTriageSection({
               }
             />
 
-            {/* Multi-User Rule 1: SAP Lock Status */}
+            {/* Group User Rule 1: SAP Lock Status */}
             <StepCard
               number={1}
               title={<>Is this SAP ID currently showing{" "}<span className="font-bold text-rose-600 dark:text-rose-400">Locked (in red)</span>? <span className="text-red-500">*</span></>}
@@ -220,7 +220,7 @@ export function SapPasswordTriageSection({
             >
               <div
                 role="radiogroup"
-                aria-label="SAP Multi-User Lock Status"
+                aria-label="SAP Group User Lock Status"
                 className="grid grid-cols-1 gap-3 sm:grid-cols-2"
               >
                 <label
@@ -328,7 +328,7 @@ export function SapPasswordTriageSection({
               )}
             </StepCard>
 
-            {/* Multi-User Rule 2: Action When Locked */}
+            {/* Group User Rule 2: Action When Locked */}
             {sapMultiLockStatus === "locked" && (
               <StepCard
                 number={2}
@@ -338,7 +338,7 @@ export function SapPasswordTriageSection({
               >
                 <div
                   role="radiogroup"
-                  aria-label="Requested SAP Multi-User Action"
+                  aria-label="Requested SAP Group User Action"
                   className="grid grid-cols-1 gap-3 sm:grid-cols-2"
                 >
                   <label

@@ -108,7 +108,7 @@ export function submitProblems(input: SubmitInput): { errors: Record<string, str
   }
 
   if (input.isSapIncidentType && !input.sapUserMode) {
-    errors.sapUserMode = "Please select Single User (SAIL P/No) or Multi User (Shared ID).";
+    errors.sapUserMode = "Please select Single User (SAIL P/No) or Group User (Shared ID).";
   }
   if (input.isSapIncidentType && input.sapUserMode === "single" && !input.sapSingleConfirmed) {
     errors.sapSingleConfirmed = "Please confirm the Single User SAP security policy before submitting.";
@@ -189,7 +189,7 @@ export function buildPayload(input: PayloadInput): RaiseIncidentPayload {
     const sapDetails =
       input.sapUserMode === "single"
         ? `Single User (SAIL P/No: ${input.userSailPNo ?? "from profile"})`
-        : `Multi User (SAP Login ID: ${input.sapMultiUserId.trim()} | SAP Screen Status: Locked in Red | Requested Action: ${multiActionLabel})`;
+        : `Group User (SAP Login ID: ${input.sapMultiUserId.trim().toLowerCase()} | SAP Screen Status: Locked in Red | Requested Action: ${multiActionLabel})`;
     payload.description = `${trimmed.description}\n\nSAP Account Type: ${sapDetails}`;
   }
   if (input.isConnectivityType && input.connectivitySummaryLines.length > 0) {

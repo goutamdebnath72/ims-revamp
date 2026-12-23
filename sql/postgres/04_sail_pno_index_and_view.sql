@@ -2,7 +2,7 @@
 --
 -- Creates partial case-insensitive B-tree indexes on SAIL Personal Numbers
 -- in both Intranet (`public."user"`) and IMS (`ims.users`), plus a fast
--- union-all view `ims.v_all_sail_pno` used by Multi-User SAP ID verification.
+-- union-all view `ims.v_all_sail_pno` used by Group User SAP ID verification.
 
 BEGIN;
 

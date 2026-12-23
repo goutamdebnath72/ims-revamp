@@ -68,7 +68,7 @@ test("the SAP line is named after the mode and done by its own rules", () => {
   const single = buildChecklist({ ...sap, sapUserMode: "single", sapSingleConfirmed: true })[1];
   assert.deepEqual([single.label, single.done], ["Security Confirmation", true]);
   const multi = { ...sap, sapUserMode: "multi" as const, sapMultiUserId: "SHARED01", sapIdVerifiedSafe: true, sapMultiLockStatus: "locked" as const, sapMultiAction: "unlock_only" as const };
-  assert.deepEqual([buildChecklist(multi)[1].label, buildChecklist(multi)[1].done], ["Multi-User ID & Lock Rules", true]);
+  assert.deepEqual([buildChecklist(multi)[1].label, buildChecklist(multi)[1].done], ["Group User ID & Lock Rules", true]);
   assert.equal(buildChecklist({ ...multi, sapIdVerifiedSafe: false })[1].done, false, "the directory check has not cleared the ID");
   assert.equal(buildChecklist({ ...multi, isCheckingSapId: true })[1].done, false);
   assert.equal(buildChecklist({ ...multi, sapIdBlockedByDirectory: true })[1].done, false);

@@ -129,13 +129,13 @@ export function validateRaiseField(
       }
       return "";
     case "sapMultiUserId":
-      if (!value) return "Please enter your Multi-User SAP ID.";
+      if (!value) return "Please enter your Group User SAP ID.";
       if (
         SAIL_PNO_PATTERN.test(value) ||
         (ctx.userSailPNo &&
           value.toLowerCase() === ctx.userSailPNo.trim().toLowerCase())
       ) {
-        return "Multi-User SAP ID cannot match a SAIL Personal Number.";
+        return "Group User SAP ID cannot match a SAIL Personal Number.";
       }
       return "";
     case "location":

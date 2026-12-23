@@ -2,7 +2,7 @@
 // Run: node --import ./lib/test-alias.mjs --test lib/raise-journey.test.ts
 import test from "node:test";
 import assert from "node:assert/strict";
-import { journeySummary, parseDescription, partTone } from "./raise-journey";
+import { parseSapAccount, journeySummary, parseDescription, partTone } from "./raise-journey";
 import { cctvTriage, INITIAL_CCTV_ANSWERS } from "./cctv-triage";
 import { INITIAL_SERVICE_STATUS } from "./connectivity-services";
 
@@ -83,4 +83,15 @@ test("an old 'Not Installed / Proxy N/A' piece is read back as the two true part
   const d = "=== Guided Connectivity Self-Check (Sequential Log) ===\n1. PC Start (that PC): ok\n2. PC Services Checked: Does Not Open: www.dsp.com (Intranet), Internet (Google / sail.in) | Not Installed / Proxy N/A: SAP, iLink";
   const step = parseDescription(d).checks[0].steps[1];
   assert.deepEqual(step.parts, ["Does Not Open: www.dsp.com (Intranet), Internet (Google / sail.in)", "Not Installed: SAP, iLink"]);
+});
+
+test("the SAP account line is read into the group ID, the screen status and the action (old 'Multi User' lines too)", () => {
+  const line = "Group User (SAP Login ID: CCMSI | SAP Screen Status: Locked in Red | Requested Action: Reset password & unlock the ID (user unsure of current password))";
+  const a = parseSapAccount(line);
+  assert.deepEqual([a.mode, a.loginId, a.screenStatus, a.action], ["group", "ccmsi", "Locked in Red", "Reset password & unlock the ID (user unsure of current password)"]);
+  assert.equal(parseSapAccount(line.replace("Group User", "Multi User")).loginId, "ccmsi");
+  const s = parseSapAccount("Single User (SAIL P/No: 123)");
+  assert.deepEqual([s.mode, s.pNo, s.loginId], ["single", "123", ""]);
+  assert.equal(parseSapAccount("something else").mode, "other");
+  assert.equal(parseSapAccount("").mode, "other");
 });

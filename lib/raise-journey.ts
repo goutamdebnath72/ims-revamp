@@ -108,6 +108,45 @@ export function parseDescription(description: string | null | undefined): Parsed
   return { text: words.join("\n").trim(), sapAccount, checks };
 }
 
+export interface SapAccount {
+  /** "group" for a shared (group) SAP ID, "single" for the person's own P/No, "other" for text this code does not know. */
+  mode: "group" | "single" | "other";
+  /** The group's SAP login ID in small letters ("" unless mode is "group"). */
+  loginId: string;
+  /** The SAIL P/No of a single-user request ("" unless mode is "single"). */
+  pNo: string;
+  /** "Locked in Red" and the like, "" when the line has none. */
+  screenStatus: string;
+  /** What the person asked the administrator to do, "" when the line has none. */
+  action: string;
+  /** The line as stored. */
+  raw: string;
+}
+
+/**
+ * Reads the stored "SAP Account Type" line (my rule, 2026-12-23): "Group User (SAP Login ID: ccmsi | SAP Screen Status: Locked in Red | Requested Action: ...)" or "Single User (SAIL P/No: 123)".
+ * Incidents raised before the rename say "Multi User"; both are read as a group. Never throws.
+ */
+export function parseSapAccount(line: string): SapAccount {
+  const raw = line.trim();
+  const out: SapAccount = { mode: "other", loginId: "", pNo: "", screenStatus: "", action: "", raw };
+  const m = /^(Group|Multi) User\s*\(([\s\S]*)\)\s*$/i.exec(raw) ?? /^(Single) User\s*\(([\s\S]*)\)\s*$/i.exec(raw);
+  if (!m) return out;
+  const group = m[1].toLowerCase() !== "single";
+  out.mode = group ? "group" : "single";
+  for (const part of m[2].split(" | ")) {
+    const cut = part.indexOf(":");
+    if (cut < 0) continue;
+    const key = part.slice(0, cut).trim().toLowerCase();
+    const value = part.slice(cut + 1).trim();
+    if (key === "sap login id") out.loginId = value.toLowerCase(); // a group ID is always shown in small letters
+    else if (key === "sail p/no") out.pNo = value;
+    else if (key === "sap screen status") out.screenStatus = value;
+    else if (key === "requested action") out.action = value;
+  }
+  return out;
+}
+
 /** The words of a "Does Not Open: ..." / "Opens: ..." piece: which side it is on, for the colour. */
 export function partTone(part: string): "bad" | "good" | "plain" {
   if (/^does not open\b/i.test(part)) return "bad";

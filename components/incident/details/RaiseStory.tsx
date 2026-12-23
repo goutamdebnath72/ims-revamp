@@ -19,6 +19,7 @@ import { affectedTicketOf } from "@/lib/on-behalf";
 import { journeySummary, parseDescription, partTone, type CheckKind, type JourneyCheck } from "@/lib/raise-journey";
 import type { IncidentDTO } from "@/lib/types";
 import { IncidentImageGrid, useIncidentImages } from "./IncidentImages";
+import { SapAccountDetails } from "./SapAccountDetails";
 
 const LONG_WORDS = 300;
 
@@ -135,7 +136,7 @@ export function RaiseStory({ incident, onOpenDescription, showImages, defaultOpe
       <>
         <p className="leading-relaxed">
           <strong>{r?.name ?? "The requestor"}</strong>
-          {r?.ticketNo ? ` (#${r.ticketNo})` : ""} raised this incident on {when(incident.reportedOn).toFormat("dd MMM yyyy, h:mm a")}
+          {r?.ticketNo ? ` (#${r.ticketNo})` : ""} raised this incident on <strong>{when(incident.reportedOn).toFormat("ccc, dd MMM yyyy, h:mm a")}</strong>
           {affected ? <> on behalf of <strong>{incident.affectedUser?.name ?? `#${affected}`}</strong> (#{affected})</> : !affected && incident.jobFrom ? <> on the phone for <strong>{incident.jobFrom}</strong>, who is not a DSP employee</> : null}.
         </p>
         <div className="flex flex-wrap gap-1.5">
@@ -149,7 +150,7 @@ export function RaiseStory({ incident, onOpenDescription, showImages, defaultOpe
     nodes.push({ key: `check-${i}`, icon: CHECK_ICON[c.kind], tone: "amber", title: `Self-check before raising: ${c.title}`, body: <CheckSteps check={c} /> });
   }
   if (parsed.sapAccount) {
-    nodes.push({ key: "sap", icon: <KeyRound />, tone: "violet", title: "SAP account type", body: <p className="leading-relaxed">{parsed.sapAccount}</p> });
+    nodes.push({ key: "sap", icon: <KeyRound />, tone: "violet", title: "SAP account type", body: <SapAccountDetails line={parsed.sapAccount} /> });
   }
   nodes.push({
     key: "words",
