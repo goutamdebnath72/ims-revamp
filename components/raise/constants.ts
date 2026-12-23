@@ -1,4 +1,5 @@
 import { ticketNoProblem } from "dsp-shared/ticketNo";
+import { isBamsTypeName } from "@/lib/bams-type";
 import type {
   FieldValidationContext,
   RaiseIncidentFormData,
@@ -71,11 +72,9 @@ export function isConnectivityIncidentType(typeName?: string | null): boolean {
   );
 }
 
+/** The BAMS type (formerly "Biometric"): its self-check is the Biometric troubleshooter. The name rule lives once in lib/bams-type.ts. */
 export function isBiometricIncidentType(typeName?: string | null): boolean {
-  const n = String(typeName ?? "")
-    .trim()
-    .toLowerCase();
-  return n.includes("biometric");
+  return isBamsTypeName(typeName);
 }
 
 /** The CCTV type (camera views not showing): its self-check is lib/cctv-triage.ts. Any type whose name has "cctv" in it. */

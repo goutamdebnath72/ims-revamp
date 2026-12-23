@@ -21,6 +21,7 @@ import { VENDOR_GATE_FROM } from "./troubleshooting";
 import { VENDOR_ROLES } from "./vendor-wait";
 import { FirstReplyRefused, firstReplyOf, firstReplyVerdict } from "./first-reply-race";
 import { isSameSubmission, type Submission } from "./duplicate-incident";
+import { BAMS_TYPE_NAMES_LOWER } from "./bams-type";
 import { AUDIT_ACTIONS, INCIDENT_STATUS, INCIDENT_TYPES, TEAMS, USER_ROLES } from "./constants";
 import { rangeColumn, shiftOfHour } from "./shift-day";
 
@@ -273,8 +274,8 @@ export function createIncidentRepository(deps: RepoDeps) {
     } else if (user?.role === USER_ROLES.BIOMETRIC_AMC) {
       roleForcedType = true;
       onlyReferredToVendor(qb, entities);
-      qb.andWhere("LOWER(incidentType.name) = LOWER(:roleTypeName)", {
-        roleTypeName: "Biometric",
+      qb.andWhere("LOWER(incidentType.name) IN (:...roleTypeNames)", {
+        roleTypeNames: [...BAMS_TYPE_NAMES_LOWER],
       });
       roleStatuses = [
         INCIDENT_STATUS.PROCESSED,

@@ -1,6 +1,7 @@
 // lib/role-dashboards.ts
 // THE FOUR TEAM DASHBOARDS AS DATA (Telecom, ETL, Network AMC, Biometric AMC). They were four copies of one screen that differed only in which statuses they count, what the cards are called and which incidents they look at. Here each is a small description (RoleDashboardSpec), and one function turns a description and the incidents into the cards and charts the page draws. A new team = one more description, no new screen.
 // Pure (no React), tested by role-dashboards.test.ts.
+import { isBamsTypeName } from "./bams-type";
 import { INCIDENT_PRIORITY, INCIDENT_STATUS, USER_ROLES } from "./constants";
 
 export type RoleDashboardKey = "telecom" | "etl" | "network" | "biometric";
@@ -25,8 +26,8 @@ export interface RoleDashboardSpec {
   cards: RoleCardSpec[];
   /** the "still to be done" statuses: the priority ring counts the incidents in these */
   openStatuses: string[];
-  /** only the incidents of this type (exact name), when the team's view is one type of incident */
-  onlyType?: string;
+  /** only the incidents whose type name passes this, when the team's view is one type of incident */
+  onlyType?: (typeName?: string | null) => boolean;
 }
 
 export const ROLE_DASHBOARDS: Record<RoleDashboardKey, RoleDashboardSpec> = {
@@ -70,7 +71,7 @@ export const ROLE_DASHBOARDS: Record<RoleDashboardKey, RoleDashboardSpec> = {
       { title: "Closed", status: INCIDENT_STATUS.CLOSED, color: "default", bar: "Closed" },
     ],
     openStatuses: [INCIDENT_STATUS.PROCESSED],
-    onlyType: "BIOMETRIC",
+    onlyType: isBamsTypeName,
   },
 };
 
@@ -94,7 +95,7 @@ interface CountableIncident {
 /** The incidents this team's dashboard looks at. */
 export function incidentsFor<T extends CountableIncident>(spec: RoleDashboardSpec, incidents: T[] | undefined | null): T[] {
   const all = incidents ?? [];
-  return spec.onlyType ? all.filter((i) => i.incidentType?.name === spec.onlyType) : all;
+  return spec.onlyType ? all.filter((i) => spec.onlyType?.(i.incidentType?.name)) : all;
 }
 
 /** The cards, the bars and the priority ring of one team's dashboard. `scoped` is what incidentsFor gave. */

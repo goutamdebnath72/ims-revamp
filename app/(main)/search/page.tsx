@@ -11,12 +11,10 @@
 
 import React, { useContext, useEffect, useMemo, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import useSWR from "swr";
+import { useDepartments, useIncidentTypes } from "@/hooks/useLists";
 import { FileSearch } from "lucide-react";
-import { jsonFetcher } from "@/lib/fetcher";
 import { SearchContext, createDefaultCriteria } from "@/context/SearchContext";
 import { useLoading } from "@/context/LoadingContext";
-import type { DepartmentDTO, IncidentTypeDTO } from "@/lib/types";
 import { Badge, PageHeader } from "@/components/ui";
 import { SearchFilters } from "@/components/search/SearchFilters";
 import { ActiveFilterChips } from "@/components/search/ActiveFilterChips";
@@ -28,8 +26,6 @@ import { ResultsFooter } from "@/components/search/ResultsFooter";
 import { BeforeSearch, NoResults, SearchFailed } from "@/components/search/SearchStates";
 import { activeFilters, criteriaToSend, periodText, quickStarts, fieldsFor, type ActiveFilter, type QuickStart } from "@/lib/search-rules";
 
-const fetcher = jsonFetcher;
-const STATIC_LISTS = { revalidateOnFocus: false } as const;
 
 export default function SearchPage() {
   const searchParams = useSearchParams();
@@ -43,8 +39,8 @@ export default function SearchPage() {
   const role = user?.role;
   const [view, setView] = useResultView();
 
-  const { data: typesData } = useSWR<IncidentTypeDTO[]>("/api/incident-types", fetcher, STATIC_LISTS);
-  const { data: deptsData } = useSWR<DepartmentDTO[]>("/api/departments", fetcher, STATIC_LISTS);
+  const { data: typesData } = useIncidentTypes({ quiet: true });
+  const { data: deptsData } = useDepartments({ quiet: true });
 
   useEffect(() => { setIsLoading(isLoading); }, [isLoading, setIsLoading]);
 

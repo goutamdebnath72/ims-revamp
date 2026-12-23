@@ -45,6 +45,8 @@ export const INCIDENT_TYPES = {
   ESS_PASSWORD: "ESS PASSWORD",
   NETWORK: "NETWORK",
   PC_PERIPHERALS: "PC & PERIPHERALS",
+  /** Replaces "BIOMETRIC" (lib/bams-type.ts) */
+  BAMS: "BAMS",
 } as const;
 
 export const DIALOG_CONTEXTS = {

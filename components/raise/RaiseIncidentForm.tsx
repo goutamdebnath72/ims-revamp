@@ -26,7 +26,6 @@ import { planDepartment } from "@/lib/raise-department";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
-import useSWR from "swr";
 import {
   BookmarkCheck,
   CheckCircle2,
@@ -89,16 +88,11 @@ import type {
 import { Badge, Button, ChoiceChips, Input, Select, SuggestInput, TicketNoInput } from "@/components/ui";
 import { cn } from "dsp-shared/cn";
 import SlideSwitch from "dsp-shared/SlideSwitch";
-import { jsonFetcher } from "@/lib/fetcher";
+import { useDepartments, useIncidentTypes } from "@/hooks/useLists";
+import { departmentOptions, incidentTypeOptions } from "@/lib/list-options";
 import type { SaveFailure, SaveState } from "@/lib/resumeCopy";
 import { citName } from "dsp-shared/citName";
-import type {
-  DepartmentDTO,
-  IncidentTypeDTO,
-  UserSummaryDTO,
-} from "@/lib/types";
-
-const fetcher = jsonFetcher;
+import type { UserSummaryDTO } from "@/lib/types";
 
 interface ServerDraft {
   snapshot?: RaiseDraftSnapshot;
@@ -217,12 +211,8 @@ export default function RaiseIncidentForm({
     lastAnchor: string;
   } | null>(null);
 
-  const { data: incidentTypesData, isLoading: isLoadingTypes } = useSWR<
-    IncidentTypeDTO[]
-  >("/api/incident-types", fetcher);
-  const { data: departmentsData, isLoading: isLoadingDepts } = useSWR<
-    DepartmentDTO[]
-  >("/api/departments", fetcher);
+  const { data: incidentTypesData, isLoading: isLoadingTypes } = useIncidentTypes();
+  const { data: departmentsData, isLoading: isLoadingDepts } = useDepartments();
 
   const isSapIncidentType = formData.incidentType
     ?.toLowerCase()
@@ -1242,23 +1232,9 @@ export default function RaiseIncidentForm({
     ],
   );
 
-  const incidentTypeOptions = React.useMemo(
-    () =>
-      (incidentTypesData ?? []).map((type) => ({
-        value: type.name,
-        label: type.name,
-      })),
-    [incidentTypesData]
-  );
+  const incidentTypeChoices = React.useMemo(() => incidentTypeOptions(incidentTypesData), [incidentTypesData]);
 
-  const departmentOptions = React.useMemo(
-    () =>
-      (departmentsData ?? []).map((dept) => ({
-        value: dept.id,
-        label: citName(dept.name),
-      })),
-    [departmentsData]
-  );
+  const departmentChoices = React.useMemo(() => departmentOptions(departmentsData), [departmentsData]);
 
   // What the "your work is saved" notices (components/raise/resume) read: handed down by context, so the troubleshooters pass nothing.
   const resumeContextValue = React.useMemo<ResumeContextValue>(
@@ -1506,7 +1482,7 @@ export default function RaiseIncidentForm({
                     onValueChange={(val) =>
                       handleFieldChange("incidentType", val)
                     }
-                    options={incidentTypeOptions}
+                    options={incidentTypeChoices}
                     error={errors.incidentType}
                   />
                   {errors.incidentType && (
@@ -1753,7 +1729,7 @@ export default function RaiseIncidentForm({
 
               <StepCard number={<MapPin className="size-3" />} title="Department and Location" group="form" done={isPlaceFilled} enabled={isCard1TopValid}>
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                  {departmentPlan.kind !== "none" && <DepartmentField plan={departmentPlan} value={formData.department} options={departmentOptions} error={errors.department} onChange={(id) => handleFieldChange("department", id)} />}
+                  {departmentPlan.kind !== "none" && <DepartmentField plan={departmentPlan} value={formData.department} options={departmentChoices} error={errors.department} onChange={(id) => handleFieldChange("department", id)} />}
 
                   <SuggestInput
                     label="Location"

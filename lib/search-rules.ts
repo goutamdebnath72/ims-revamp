@@ -55,7 +55,7 @@ export interface SearchFields {
 export function lockedTypeFor(role?: string | null): string | null {
   if (role === "network_amc" || role === "telecom_user") return INCIDENT_TYPES.NETWORK;
   if (role === "etl") return INCIDENT_TYPES.PC_PERIPHERALS; // the server forces this type for the ETL team (the old form wrongly said NETWORK)
-  if (role === "biometric_amc") return "BIOMETRIC";
+  if (role === "biometric_amc") return INCIDENT_TYPES.BAMS;
   return null;
 }
 

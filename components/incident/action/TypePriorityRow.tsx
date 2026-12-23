@@ -5,6 +5,7 @@
 import * as React from "react";
 import { Lock, LockOpen } from "lucide-react";
 import { Select, Tooltip } from "@/components/ui";
+import { incidentTypeOptions } from "@/lib/list-options";
 import type { IncidentDTO, IncidentTypeDTO } from "@/lib/types";
 
 const PRIORITIES = ["Low", "Medium", "High"] as const;
@@ -13,7 +14,7 @@ export function TypePriorityRow({ incident, types, typesLoading, newType, onType
   incident: IncidentDTO; types: IncidentTypeDTO[] | undefined; typesLoading: boolean; newType: string; onType: (v: string) => void; newPriority: string; onPriority: (v: string) => void; permanentlyLocked: boolean; busy: boolean; held: boolean; onUnlockType: () => void;
 }) {
   const isNew = incident.status === "New";
-  const typeOptions = (types ?? []).map((t) => ({ value: t.name, label: t.name }));
+  const typeOptions = incidentTypeOptions(types);
   const locked = isNew || permanentlyLocked || Boolean(incident.isTypeLocked) || held;
   const lockWhy = permanentlyLocked ? "Type is permanently locked after a password reset." : incident.isTypeLocked ? "Press to unlock the type" : "Type is unlocked";
   return (

@@ -5,6 +5,7 @@
 // Each check answers { ok: true } or { ok: false, status, message } so that a route can answer with it directly.
 
 import { vendorMayView } from "./troubleshooting";
+import { isBamsTypeName } from "./bams-type";
 import { INCIDENT_STATUS, USER_ROLES, TEAMS, INCIDENT_TYPES, AUDIT_ACTIONS, RESOLUTION_ACTIONS } from "./constants";
 import type { SessionUserLike } from "./types";
 import { isOwnerOf, isRaiserOf, type OnBehalfTarget } from "./on-behalf";
@@ -75,7 +76,7 @@ const VENDOR_VIEW: Record<string, (i: IncidentAccessTarget) => boolean> = {
       ] as string[]
     ).includes(i.status),
   [USER_ROLES.BIOMETRIC_AMC]: (i) =>
-    typeIs(i, "Biometric") &&
+    isBamsTypeName(i.incidentType?.name) &&
     vendorMayView(i) &&
     ([INCIDENT_STATUS.PROCESSED, INCIDENT_STATUS.RESOLVED, INCIDENT_STATUS.CLOSED] as string[]).includes(i.status),
 };

@@ -14,6 +14,7 @@
 // The screens: components/incident/action/FieldReportForm.tsx, components/incident/dialogs/ResolutionForm.tsx, components/incident/action/ActionPanel.tsx. The server applies the same rules: lib/incident-update-rules.ts.
 
 import { DEPT_PAX_REGEX, EXECUTIVE_CUG_REGEX } from "dsp-shared/contactNo";
+import { isBamsTypeName } from "./bams-type";
 import { AUDIT_ACTIONS, INCIDENT_STATUS, INCIDENT_TYPES, RESOLUTION_ACTIONS, TEAMS, USER_ROLES } from "./constants";
 
 export type ReportOutcome = "solved" | "not_solved";
@@ -112,7 +113,7 @@ export function canFileReport(role: string | undefined, incident: ReportTarget |
     case USER_ROLES.NETWORK_AMC:
       return incident.status === INCIDENT_STATUS.PROCESSED && type === lower(INCIDENT_TYPES.NETWORK);
     case USER_ROLES.BIOMETRIC_AMC:
-      return incident.status === INCIDENT_STATUS.PROCESSED && type === "biometric";
+      return incident.status === INCIDENT_STATUS.PROCESSED && isBamsTypeName(type);
     case USER_ROLES.TELECOM_USER:
       return incident.status === INCIDENT_STATUS.PENDING_TELECOM_ACTION && incident.assignedTeam === TEAMS.TELECOM;
     case USER_ROLES.ETL:

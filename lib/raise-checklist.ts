@@ -4,6 +4,7 @@
 // It was a 120-line block inside RaiseIncidentForm; here it is pure, so the order of the lines and the meaning of "done" can be read and tested alone (lib/raise-checklist.test.ts).
 // The lines in order: [Affected Employee, when an administrator raises for another person], Incident Type, [the extra line of the incident type: Biometric Self-Check, Connectivity Triage, CCTV Self-Check, SAP, or Target Ticket No.], Department & Location, Contact Number, Job Title, Detailed Description.
 import { validateRaiseField } from "@/components/raise/constants";
+import { BAMS_SELF_CHECK_LABEL } from "@/lib/bams-type";
 import { JOB_TITLE_MAX } from "@/lib/raise-rules";
 import type { ChecklistItem, FieldValidationContext, RaiseIncidentFormData, SapMultiAction, SapMultiLockStatus, SapUserMode } from "@/components/raise/types";
 
@@ -75,7 +76,7 @@ export function buildChecklist(i: ChecklistInput): ChecklistItem[] {
     });
   }
   if (i.isConnectivityType) items.splice(1, 0, { label: "Connectivity Triage", done: i.connectivityReady });
-  if (i.isBiometricType) items.splice(1, 0, { label: "Biometric Self-Check", done: i.biometricReady });
+  if (i.isBiometricType) items.splice(1, 0, { label: BAMS_SELF_CHECK_LABEL, done: i.biometricReady });
   if (i.isCctvType) items.splice(1, 0, { label: "CCTV Self-Check", done: i.cctvReady });
   if (i.isNeedCheckType) items.splice(1, 0, { label: i.needCheckLabel || "Check", done: Boolean(i.needCheckReady) });
   if (i.forOtherByAdmin) items.unshift({ label: i.outsideCaller ? "Caller (not DSP)" : "Affected Employee", done: i.affectedFound });

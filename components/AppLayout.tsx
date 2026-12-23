@@ -1,7 +1,6 @@
 "use client";
 
-import { preload } from "swr";
-import { jsonFetcher } from "@/lib/fetcher";
+import { preloadLists } from "@/hooks/useLists";
 import * as React from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
@@ -197,8 +196,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     const load = () => {
       menuHrefs.split("|").forEach((href) => { if (href !== "/search") router.prefetch(href); });
       // The two lists the raise form needs are asked for now, so they are in the browser when the form opens (same key and fetcher as the form's).
-      preload("/api/incident-types", jsonFetcher).catch(() => {});
-      preload("/api/departments", jsonFetcher).catch(() => {});
+      preloadLists();
     };
     const w = window as Window & { requestIdleCallback?: (cb: () => void) => number; cancelIdleCallback?: (id: number) => void };
     if (w.requestIdleCallback) { const id = w.requestIdleCallback(load); return () => w.cancelIdleCallback?.(id); }

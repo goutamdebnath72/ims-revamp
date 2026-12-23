@@ -40,9 +40,9 @@ test("a typed line that looks like a label cannot fake the other part", () => {
 test("who may file, and what the status becomes", () => {
   const inc = (status: string, type = "NETWORK", team = "") => ({ status, assignedTeam: team, incidentType: { name: type } });
   assert.equal(canFileReport("network_amc", inc("Processed")), true);
-  assert.equal(canFileReport("network_amc", inc("Processed", "BIOMETRIC")), false);
+  assert.equal(canFileReport("network_amc", inc("Processed", "BAMS")), false);
   assert.equal(canFileReport("network_amc", inc("New")), false);
-  assert.equal(canFileReport("biometric_amc", inc("Processed", "BIOMETRIC")), true);
+  assert.equal(canFileReport("biometric_amc", inc("Processed", "BAMS")), true);
   assert.equal(canFileReport("telecom_user", inc("Pending Telecom Action", "NETWORK", "Telecom")), true);
   assert.equal(canFileReport("telecom_user", inc("Processed", "NETWORK", "Telecom")), false);
   assert.equal(canFileReport("etl", inc("Pending ETL Action", "PC & PERIPHERALS")), true);

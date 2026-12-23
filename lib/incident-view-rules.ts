@@ -7,6 +7,7 @@
 //   lifecycle        the progress line at the top (Raised, In progress, then the fork into Resolved and Closed) and where the incident stands on it
 //   finalEntryIndex  which entry of the audit trail is the last "resolved"/"closed" one (it is drawn in green)
 // The server stays the authority (app/api/incidents/[id]); this only decides what to show.
+import { isBamsTypeName } from "@/lib/bams-type";
 import { AUDIT_ACTIONS, INCIDENT_STATUS, INCIDENT_TYPES, RESOLUTION_ACTIONS, TEAMS, USER_ROLES } from "@/lib/constants";
 import type { AuditEntryDTO, IncidentDTO } from "@/lib/types";
 import { isAffectedPerson, isOwnerOf } from "@/lib/on-behalf";
@@ -69,7 +70,7 @@ export function viewerFlags(user: Viewer | null | undefined, incident: IncidentD
   const isEtlUser = role === USER_ROLES.ETL;
   const isAssignedTelecomUser = user?.department === TEAMS.TELECOM && incident.assignedTeam === TEAMS.TELECOM;
   const isNetworkAMC = role === USER_ROLES.NETWORK_AMC && sameName(typeName, INCIDENT_TYPES.NETWORK);
-  const isBiometricAMC = role === USER_ROLES.BIOMETRIC_AMC && sameName(typeName, "BIOMETRIC");
+  const isBiometricAMC = role === USER_ROLES.BIOMETRIC_AMC && isBamsTypeName(typeName);
   const isAssignedAMC = (isNetworkAMC || isBiometricAMC) && incident.status.toLowerCase() !== INCIDENT_STATUS.NEW.toLowerCase();
   const showActionArea = isAdmin || isRequestor || isAssignedTelecomUser || isAssignedAMC || isTelecomUser || isEtlUser;
   const isResolved = incident.status === INCIDENT_STATUS.RESOLVED || incident.status === INCIDENT_STATUS.CLOSED || optimisticallyResolved;

@@ -13,7 +13,7 @@ test("a role bound to one kind of incident is bound to it, others are not", () =
   assert.equal(lockedTypeFor("network_amc"), "NETWORK");
   assert.equal(lockedTypeFor("telecom_user"), "NETWORK");
   assert.equal(lockedTypeFor("etl"), "PC & PERIPHERALS", "the server forces this type for the ETL team; the old form wrongly showed NETWORK");
-  assert.equal(lockedTypeFor("biometric_amc"), "BIOMETRIC");
+  assert.equal(lockedTypeFor("biometric_amc"), "BAMS");
   for (const r of ["admin", "sys_admin", "standard", undefined]) assert.equal(lockedTypeFor(r), null);
 });
 
@@ -28,7 +28,7 @@ test("who sees which boxes (the same as the old form)", () => {
 
 test("a bound role always searches its own type, whatever the form held", () => {
   const c = { ...blank(), incidentType: "sap" };
-  assert.equal(criteriaToSend(c, "biometric_amc").incidentType, "BIOMETRIC");
+  assert.equal(criteriaToSend(c, "biometric_amc").incidentType, "BAMS");
   assert.equal(criteriaToSend(c, "etl").incidentType, "PC & PERIPHERALS");
   assert.equal(criteriaToSend(c, "admin").incidentType, "sap");
   assert.equal(c.incidentType, "sap", "the form's own criteria are not changed");
@@ -102,15 +102,15 @@ test("quick starts: dates for the roles that have dates, status only for the oth
   assert.equal(b.status, "any");
 });
 
-const TYPES = [{ name: "NETWORK" }, { name: "SAP FUNCTIONAL - FI" }, { name: "BIOMETRIC" }];
+const TYPES = [{ name: "NETWORK" }, { name: "SAP FUNCTIONAL - FI" }, { name: "BAMS" }];
 
 test("incident type choices: an admin never sees system types; a locked system view only system types; a system admin follows the category", () => {
   const names = (c: { label: string }[]) => c.map((x) => x.label);
-  assert.deepEqual(names(incidentTypeChoices(TYPES, "admin", "any", false)), ["Any type", "NETWORK", "BIOMETRIC"]);
+  assert.deepEqual(names(incidentTypeChoices(TYPES, "admin", "any", false)), ["Any type", "NETWORK", "BAMS"]);
   assert.deepEqual(names(incidentTypeChoices(TYPES, "sys_admin", "any", true)), ["Any type", "SAP FUNCTIONAL - FI"]);
   assert.deepEqual(names(incidentTypeChoices(TYPES, "sys_admin", "system", false)), ["Any type", "SAP FUNCTIONAL - FI"]);
-  assert.deepEqual(names(incidentTypeChoices(TYPES, "sys_admin", "general", false)), ["Any type", "NETWORK", "BIOMETRIC"]);
-  assert.deepEqual(names(incidentTypeChoices(TYPES, "standard", "any", false)), ["Any type", "NETWORK", "SAP FUNCTIONAL - FI", "BIOMETRIC"]);
+  assert.deepEqual(names(incidentTypeChoices(TYPES, "sys_admin", "general", false)), ["Any type", "NETWORK", "BAMS"]);
+  assert.deepEqual(names(incidentTypeChoices(TYPES, "standard", "any", false)), ["Any type", "NETWORK", "SAP FUNCTIONAL - FI", "BAMS"]);
   assert.equal(incidentTypeChoices(TYPES, "admin", "any", false)[1].value, "network", "values are lower case");
 });
 

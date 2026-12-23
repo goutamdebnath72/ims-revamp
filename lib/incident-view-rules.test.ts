@@ -27,7 +27,7 @@ test("who gets the action area: admins, the requestor, telecom/etl users, and an
   assert.equal(viewerFlags(as("network_amc"), inc({ status: "New" })).showActionArea, false);
   assert.equal(viewerFlags(as("network_amc"), inc({ status: "Processed" })).isAssignedAMC, true);
   assert.equal(viewerFlags(as("biometric_amc"), inc({ status: "Processed" })).isAssignedAMC, false, "a biometric AMC only has biometric incidents");
-  assert.equal(viewerFlags(as("biometric_amc"), inc({ status: "Processed", incidentType: { id: "9", name: "BIOMETRIC" } })).isAssignedAMC, true);
+  assert.equal(viewerFlags(as("biometric_amc"), inc({ status: "Processed", incidentType: { id: "9", name: "BAMS" } })).isAssignedAMC, true);
   assert.equal(viewerFlags(as("standard", "999999", "Telecom"), inc({ assignedTeam: "Telecom" })).showActionArea, true, "a person of the Telecom department when it is assigned to Telecom");
   assert.equal(viewerFlags(as("standard"), inc()).showActionArea, false);
 });

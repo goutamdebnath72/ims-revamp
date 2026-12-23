@@ -48,7 +48,7 @@ test("a job title over 35 letters is not done", () => {
 test("the extra line of the incident type sits second, and an administrator's 'Affected Employee' first", () => {
   assert.deepEqual(labels({ ...base, isEssPasswordType: true }).slice(0, 3), ["Incident Type", "Target Ticket No.", "Department & Location"]);
   assert.deepEqual(labels({ ...base, isConnectivityType: true }).slice(0, 2), ["Incident Type", "Connectivity Triage"]);
-  assert.deepEqual(labels({ ...base, isBiometricType: true }).slice(0, 2), ["Incident Type", "Biometric Self-Check"]);
+  assert.deepEqual(labels({ ...base, isBiometricType: true }).slice(0, 2), ["Incident Type", "BAMS Self-Check"]);
   assert.deepEqual(labels({ ...base, forOtherByAdmin: true }).slice(0, 2), ["Affected Employee", "Incident Type"]);
   assert.equal(buildChecklist({ ...base, forOtherByAdmin: true, affectedFound: true })[0].done, true);
 });

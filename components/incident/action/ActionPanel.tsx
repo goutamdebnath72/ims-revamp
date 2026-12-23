@@ -3,12 +3,11 @@
 // components/incident/action/ActionPanel.tsx
 // THE "TAKE ACTION" CARD: a note when the form is on hold (and why), the admin's type and priority, the comment box, and the buttons of the person's role. The roles and the rules are lib/incident-view-rules.ts; the buttons are ActionButtons.tsx; this holds the three typed values and puts them together.
 import * as React from "react";
-import useSWR from "swr";
+import { useIncidentTypes } from "@/hooks/useLists";
 import { useSession } from "next-auth/react";
 import { PenLine } from "lucide-react";
 import { SettingsContext } from "@/context/SettingsContext";
 import { useLoading } from "@/context/LoadingContext";
-import { jsonFetcher } from "@/lib/fetcher";
 import { INCIDENT_STATUS, INCIDENT_TYPES } from "@/lib/constants";
 import { formHoldNote, type ActionFormKind } from "@/lib/incident-view-rules";
 import { callLine, firstReplyProblem, type ReportInput } from "@/lib/field-report";
@@ -16,7 +15,7 @@ import { setAsideBy, setAsideNotice } from "@/lib/first-reply-race";
 import { SEARCH_ZONE } from "@/lib/search-rules";
 import { DateTime } from "luxon";
 import { splitComment, type UpdateInput } from "@/lib/incident-update";
-import type { IncidentDTO, IncidentTypeDTO } from "@/lib/types";
+import type { IncidentDTO } from "@/lib/types";
 import { Alert, Textarea } from "@/components/ui";
 import { TypePriorityRow } from "./TypePriorityRow";
 import { AdminButtons, AmcButtons, RequestorAnswerButtons, RequestorButtons } from "./ActionButtons";
@@ -72,7 +71,7 @@ export function ActionPanel(p: ActionPanelProps) {
   const [comment, setComment] = React.useState("");
   const [newType, setNewType] = React.useState("");
   const [newPriority, setNewPriority] = React.useState("");
-    const { data: types, isLoading: typesLoading } = useSWR<IncidentTypeDTO[]>(kind === "admin" ? "/api/incident-types" : null, jsonFetcher);
+    const { data: types, isLoading: typesLoading } = useIncidentTypes({ enabled: kind === "admin" });
 
   React.useEffect(() => {
     setNewType(incident.incidentType?.name || "");

@@ -10,6 +10,7 @@
 // The vagueness of the free-text part ("what was found") is judged by lib/remark-review.ts. The screens: components/incident/action/AdminTroubleshootForm.tsx and ActionPanel.tsx.
 
 import { AUDIT_ACTIONS, INCIDENT_TYPES, RESOLUTION_ACTIONS } from "./constants";
+import { BAMS_TYPE_NAME, isBamsTypeName } from "./bams-type";
 import { parseDescription, type CheckKind } from "./raise-journey";
 
 export type Answer = "Yes" | "No" | "N/A";
@@ -23,7 +24,7 @@ const lower = (v: unknown) => String(v ?? "").trim().toLowerCase();
 const RULES: TypeRule[] = [
   { match: (t) => t === lower(INCIDENT_TYPES.NETWORK), key: "network", selfCheck: "connectivity", referrals: ["telecom", "network_vendor"], title: "Network" },
   { match: (t) => t === lower(INCIDENT_TYPES.PC_PERIPHERALS), key: "pc", selfCheck: null, referrals: ["etl"], title: "PC & Peripherals" },
-  { match: (t) => t === "biometric", key: "biometric", selfCheck: "biometric", referrals: ["biometric_vendor"], title: "Biometric" },
+  { match: (t) => isBamsTypeName(t), key: "biometric", selfCheck: "biometric", referrals: ["biometric_vendor"], title: BAMS_TYPE_NAME },
 ];
 const ruleOf = (typeName: string | null | undefined): TypeRule | null => RULES.find((r) => r.match(lower(typeName))) ?? null;
 

@@ -40,7 +40,7 @@ test("Network AMC: four cards; the ring counts Processed and Pending Telecom tog
 
 test("Biometric AMC looks at BIOMETRIC incidents only, and the ring counts Processed", () => {
   const s = ROLE_DASHBOARDS.biometric;
-  const list = [inc("Processed", "High", "BIOMETRIC"), inc("Processed", "High", "NETWORK"), inc("Resolved", "Low", "BIOMETRIC")];
+  const list = [inc("Processed", "High", "BAMS"), inc("Processed", "High", "NETWORK"), inc("Resolved", "Low", "BIOMETRIC")];
   const scoped = incidentsFor(s, list);
   assert.equal(scoped.length, 2);
   const r = buildRoleDashboard(s, scoped);
