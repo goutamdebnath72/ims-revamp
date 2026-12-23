@@ -3,50 +3,12 @@
 // components/raise/shared/StepCard.tsx
 //
 // ONE STEP OF A SELF-CHECK AS ITS OWN CARD, the same in every check (Network, CCTV, SAP GUI, Biometric, "What do you need?", SAP password): a number badge, the question or instruction, and below it the notes and the answer buttons.
-// My rule, 2026-12-20: the step the person is following is the ACTIVE card: lifted a little, with a thin red border that glows and fades (app/globals.css, .step-card). The steps already followed stay flat and quiet.
-// Which step is active, nobody has to say: every StepCard tells this file when it appears and when it goes away, and the LAST one on the page is the active one (lib/step-flow.ts). A new step needs only <StepCard number={n} title="…">…</StepCard>.
+// My rule, 2026-12-20: the step the person is following is the ACTIVE card: lifted a little, with a thin salmon border that glows and fades (app/globals.css, .step-card). The steps already followed stay flat and quiet.
+// Which step is active, nobody has to say: every StepCard tells components/raise/shared/useFlowStep.ts when it appears and when it goes away, and the LAST one on the page is the active one (lib/step-flow.ts). A new step needs only <StepCard number={n} title="…">…</StepCard>.
 
 import * as React from "react";
 import { cn } from "dsp-shared/cn";
-import { activeStepIds, type StepEntry } from "@/lib/step-flow";
-
-// ---------- the list of steps on the page (one for the whole page: only one check is open at a time) ----------
-
-interface Registered extends StepEntry {
-  el: HTMLElement;
-}
-
-const registered = new Map<string, Registered>();
-const listeners = new Set<() => void>();
-const NONE: ReadonlySet<string> = new Set();
-let active: ReadonlySet<string> = NONE;
-let queued = false;
-
-function recompute() {
-  queued = false;
-  const inPageOrder = [...registered.values()].sort((a, b) => (a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
-  const next = activeStepIds(inPageOrder);
-  const same = next.size === active.size && [...next].every((id) => active.has(id));
-  if (same) return;
-  active = next;
-  listeners.forEach((l) => l());
-}
-
-/** Steps that appear in one commit register one by one; I work the answer out once, after them all. */
-function changed() {
-  if (queued) return;
-  queued = true;
-  queueMicrotask(recompute);
-}
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => void listeners.delete(listener);
-}
-
-function useActiveSteps(): ReadonlySet<string> {
-  return React.useSyncExternalStore(subscribe, () => active, () => NONE);
-}
+import { useFlowStep } from "@/components/raise/shared/useFlowStep";
 
 // ---------- the card ----------
 
@@ -65,6 +27,8 @@ export interface StepCardProps {
   group?: string;
   /** The person has followed this step (closed its guide, pressed its download): it goes quiet and the glow moves to the next step of its group (lib/step-flow.ts). */
   done?: boolean;
+  /** false = this card is not part of the flow yet (it is shown, but never the active one and never counted): the Department and Location card waits until the check above it is finished. Default true. */
+  enabled?: boolean;
   /** "md" is a question; "lg" is a bigger card (SAP GUI install). */
   size?: "md" | "lg";
   className?: string;
@@ -76,21 +40,8 @@ const TITLE_SIZE = { md: "text-[0.8125rem] leading-relaxed", lg: "pt-0.5 text-[0
 const BADGE_ACTIVE = "bg-gradient-to-br from-sky-500 to-blue-600 text-white shadow-md shadow-sky-500/40";
 const BADGE_DONE = "bg-slate-500/15 text-ink-soft ring-1 ring-slate-500/20";
 
-export function StepCard({ number, title, note, aside, id, group, done, size = "md", className, children }: StepCardProps) {
-  const stepId = React.useId();
-  const ref = React.useRef<HTMLElement>(null);
-  const isActive = useActiveSteps().has(stepId);
-
-  React.useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    registered.set(stepId, { id: stepId, group, done, el });
-    changed();
-    return () => {
-      registered.delete(stepId);
-      changed();
-    };
-  }, [stepId, group, done]);
+export function StepCard({ number, title, note, aside, id, group, done, enabled, size = "md", className, children }: StepCardProps) {
+  const { ref, isActive } = useFlowStep<HTMLElement>({ group, done, enabled });
 
   return (
     <section

@@ -17,6 +17,9 @@ import { ENLARGE_HINT } from "./hints";
 /** Which mark of the picture own-prereq-730 is the row of the program. */
 const MARK_OF: Record<SapPrereqAppId, number> = { jre: 0, winrar: 1 };
 
+/** The pictures of this window (lib/warm-pictures.ts fetches them before the window is opened). */
+export const appInstalledPictures = ({ app }: { app: SapPrereqAppId }) => [OPEN_PROGRAMS_LIST_STEP.imageSrc, guideImage("own-prereq-730", [MARK_OF[app]]).imageSrc];
+
 export function AppInstalledGuideModal({ open, onOpenChange, app }: { open: boolean; onOpenChange: (open: boolean) => void; app: SapPrereqAppId }) {
   const a = SAP_PREREQ_APPS.find((x) => x.id === app)!;
   const steps: GuideStep[] = [

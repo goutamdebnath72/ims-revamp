@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { DateTime } from "luxon";
 import { useLoading } from "@/context/LoadingContext";
 import { SEARCH_ZONE } from "@/lib/search-rules";
+import { warmIncident } from "@/lib/incident-warm";
 
 export const when = (value: string | Date) => (value instanceof Date ? DateTime.fromJSDate(value) : DateTime.fromISO(String(value))).setZone(SEARCH_ZONE);
 
@@ -11,7 +12,7 @@ export const when = (value: string | Date) => (value instanceof Date ? DateTime.
 export function useOpenIncident() {
   const router = useRouter();
   const { setIsLoading } = useLoading();
-  return (id: string) => { setIsLoading(true); router.push(`/incidents/${id}`); };
+  return (id: string) => { setIsLoading(true); warmIncident(id); router.push(`/incidents/${id}`); };
 }
 
 /** A place as the lists print it: all capitals (the owner's rule; people typed "office", "Shift office", "BF" in every case). Only what is shown changes, never the stored text. */

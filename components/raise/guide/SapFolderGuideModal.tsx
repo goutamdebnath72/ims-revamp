@@ -31,6 +31,9 @@ const STEPS: GuideStep[] = [
   },
 ];
 
+/** The pictures of this window (lib/warm-pictures.ts fetches them before the window is opened). */
+export const sapFolderPictures = () => STEPS.map((s) => s.imageSrc);
+
 export function SapFolderGuideModal({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   return (
     <StepGuideModal

@@ -45,6 +45,9 @@ const TEXTS: { title: string; alt: string; caption: React.ReactNode }[] = [
   },
 ];
 
+/** The pictures of this window (lib/warm-pictures.ts fetches them before the window is opened). */
+export const sapLogonSettingsPictures = ({ version }: { version: "750" | "770" }) => SAP_SECURITY_SETTINGS_PICTURES[version].map((key) => guideImage(key).imageSrc);
+
 export function SapLogonSettingsGuideModal({ open, onOpenChange, version }: { open: boolean; onOpenChange: (open: boolean) => void; version: "750" | "770" }) {
   const steps: GuideStep[] = SAP_SECURITY_SETTINGS_PICTURES[version].map((key, i) => ({
     step: i + 1,

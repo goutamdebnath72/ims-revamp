@@ -62,9 +62,14 @@ const STEPS_730 = (first: number): GuideStep[] => [
   },
 ];
 
+const stepsOf = (os: WindowsVersion): GuideStep[] => (sapMayHaveEarlier750or770(os) ? [OPEN_PROGRAMS_LIST_STEP, STEP_750(2), ...STEPS_730(3)] : [OPEN_PROGRAMS_LIST_STEP, ...STEPS_730(2)]);
+
+/** The pictures of this window (lib/warm-pictures.ts fetches them before the window is opened). */
+export const sapProgramsPictures = ({ os = "win7" }: { os?: WindowsVersion }) => stepsOf(os).map((s) => s.imageSrc);
+
 export function SapProgramsGuideModal({ open, onOpenChange, os = "win7" }: { open: boolean; onOpenChange: (open: boolean) => void; os?: WindowsVersion }) {
   const both = sapMayHaveEarlier750or770(os);
-  const steps: GuideStep[] = both ? [OPEN_PROGRAMS_LIST_STEP, STEP_750(2), ...STEPS_730(3)] : [OPEN_PROGRAMS_LIST_STEP, ...STEPS_730(2)];
+  const steps = stepsOf(os);
   return (
     <StepGuideModal
       open={open}

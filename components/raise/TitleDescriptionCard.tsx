@@ -10,6 +10,7 @@ import InfoTooltip from "@/components/InfoTooltip";
 import { Badge, Input, Textarea } from "@/components/ui";
 import { cn } from "dsp-shared/cn";
 import { ImageAttachments } from "@/components/raise/ImageAttachments";
+import type { FlowStepOptions } from "@/components/raise/shared/useFlowStep";
 import { RaiseCard } from "@/components/raise/shared/RaiseCard";
 import type { PreparedImage } from "@/components/raise/types";
 import { JOB_TITLE_MAX } from "@/lib/raise-rules";
@@ -26,9 +27,11 @@ export interface TitleDescriptionCardProps {
   onBlur: (name: "jobTitle" | "description", value: string) => void;
   images: PreparedImage[];
   onImagesChange: (next: PreparedImage[]) => void;
+  /** The card's place in the page's flow of glowing parts (components/raise/shared/useFlowStep.ts). */
+  flow?: FlowStepOptions;
 }
 
-export function TitleDescriptionCard({ unlocked, valid, jobTitle, description, errors, onChange, onBlur, images, onImagesChange }: TitleDescriptionCardProps) {
+export function TitleDescriptionCard({ unlocked, valid, jobTitle, description, errors, onChange, onBlur, images, onImagesChange, flow }: TitleDescriptionCardProps) {
   return (
     <RaiseCard
       id="raise-anchor-card-2"
@@ -38,6 +41,7 @@ export function TitleDescriptionCard({ unlocked, valid, jobTitle, description, e
       title="Title & Description"
       subtitle="Short job title and detailed symptom description"
       locked={!unlocked}
+      flow={flow}
       aside={
         <Badge tone={!unlocked ? "neutral" : valid ? "success" : "info"}>
           {!unlocked && <LockKeyhole className="size-3" />}

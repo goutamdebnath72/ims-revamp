@@ -23,6 +23,7 @@ import type { PreparedImage } from "@/components/raise/types";
 import { needsFollowUpNote } from "@/lib/follow-up-note";
 import { useLoading } from "@/context/LoadingContext";
 import type { IncidentDTO } from "@/lib/types";
+import { warmIncident } from "@/lib/incident-warm";
 
 export default function RaiseIncidentPage() {
   const router = useRouter();
@@ -108,6 +109,7 @@ export default function RaiseIncidentPage() {
   const handleViewDetails = () => {
     if (!submittedIncidentId) return;
     setIsLoading(true);
+    warmIncident(submittedIncidentId);
     router.push(`/incidents/${submittedIncidentId}`);
   };
 
@@ -138,9 +140,8 @@ export default function RaiseIncidentPage() {
         </div>
       </header>
 
-      {submittedIncidentId && needsFollowUpNote(user.role) && !noteClosed && <FollowUpNote onClose={() => setNoteClosed(true)} />}
-
       {submittedIncidentId ? (
+        <>
         <section className="relative mx-auto max-w-[44rem] overflow-hidden rounded-[2rem] border border-emerald-500/30 bg-gradient-to-br from-emerald-50/95 via-white/92 to-white/98 p-8 text-center shadow-[0_1px_0_rgb(255_255_255/0.85)_inset,0_1.35rem_3rem_-1rem_rgb(16_185_129/0.25)] backdrop-blur-xl sm:p-10 dark:border-emerald-400/30 dark:from-emerald-950/65 dark:via-[#0d2236]/92 dark:to-[#071522]/95 dark:shadow-[0_1px_0_rgb(255_255_255/0.12)_inset,0_1.5rem_3.25rem_-1rem_rgb(0_0_0/0.8)]">
           <span
             aria-hidden
@@ -185,6 +186,10 @@ export default function RaiseIncidentPage() {
             </Button>
           </div>
         </section>
+
+        {/* my rule, 2026-12-23: the reminder sits BELOW the success message, full page width as before, so its two messages stand side by side */}
+        {needsFollowUpNote(user.role) && !noteClosed && <FollowUpNote onClose={() => setNoteClosed(true)} />}
+        </>
       ) : (
         <RaiseIncidentForm
           onSubmit={handleFormSubmit}

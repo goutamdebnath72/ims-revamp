@@ -27,6 +27,8 @@ import { isOutsideAccount } from "dsp-shared/outsideAccounts";
 import { getCurrentShift } from "@/lib/date-helpers";
 import { cn } from "dsp-shared/cn";
 import { noteNavigation } from "@/lib/back-nav";
+import { navIntent } from "@/lib/nav-warm";
+import { usePaxPending } from "@/components/pax/usePaxPending";
 import { clearServerRestartPass, clearTabSession } from "@/lib/tabSession";
 import {
   AccountMenu,
@@ -184,6 +186,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const visibleMenuItems = allMenuItems.filter((item) =>
     user?.role ? item.roles.includes(user.role) : false
   );
+  // the number of PAX numbers waiting for a look, shown on the "PAX Directory Check" item (components/pax/usePaxPending.ts)
+  const paxPending = usePaxPending(user?.role === "admin" || user?.role === "sys_admin");
 
   // The menu items are buttons (router.push), not links, so Next never loaded the next page ahead of the click: the click then waited for the page's code and its data (the Raise Incident page, with its many forms, took long on Vercel).
   // I ask Next to load every page of the menu ahead, once the page is idle (my rule, 2026-12-20).
@@ -312,6 +316,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={() => handleLinkClick(item.href)}
+              {...navIntent(item.href)}
               className={cn(
                 "press group relative flex w-full cursor-pointer items-center justify-between gap-2.5 overflow-hidden rounded-2xl border px-3 py-2.5 text-left text-[0.875rem] font-semibold transition-all duration-200 disabled:opacity-50",
                 active
@@ -348,6 +353,15 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                   <Icon className="size-4" />
                 </span>
                 <span className="block min-w-0 truncate">{item.text}</span>
+                {item.href === "/pax-check" && paxPending > 0 && (
+                  <span
+                    aria-label={`${paxPending} waiting`}
+                    title={`${paxPending} PAX ${paxPending === 1 ? "number" : "numbers"} waiting for a look`}
+                    className="grid h-[1.25rem] min-w-[1.25rem] shrink-0 place-items-center rounded-full bg-amber-500 px-1.5 text-[0.6875rem] font-extrabold leading-none text-white shadow-sm shadow-amber-500/40"
+                  >
+                    {paxPending > 99 ? "99+" : paxPending}
+                  </span>
+                )}
               </span>
               <ChevronRight
                 className={cn(

@@ -17,6 +17,7 @@ import { groupByDay } from "@/lib/results-view";
 import { incidentDepartment } from "@/lib/incident-department";
 import { useOpenIncident, when, placeLabel } from "./shared";
 import { PersonName } from "@/components/incident/PersonName";
+import { incidentIntent } from "@/lib/incident-warm";
 
 export function TimelineView({ rows }: { rows: IncidentDTO[] }) {
   const open = useOpenIncident();
@@ -45,10 +46,10 @@ export function TimelineView({ rows }: { rows: IncidentDTO[] }) {
                     <span className={cn("relative z-10 mt-[1.35rem] size-3 rounded-full", style.dot)} />
                   </div>
                   <div className="pb-3">
-                    <article onClick={() => open(i.id)} className="tile press group cursor-pointer rounded-2xl p-4 transition hover:border-sky-400/55 dark:hover:bg-white/[0.08]">
+                    <article onClick={() => open(i.id)} {...incidentIntent(i.id)} className="tile press group cursor-pointer rounded-2xl p-4 transition hover:border-sky-400/55 dark:hover:bg-white/[0.08]">
                       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1.5">
                         <div className="min-w-0">
-                          <Link href={`/incidents/${i.id}`} onClick={(e) => { e.stopPropagation(); setIsLoading(true); }} className="block break-all font-mono text-xs font-bold text-primary-700 hover:underline focus-visible:outline-2 focus-visible:outline-primary-500 dark:text-primary-300">#{i.id}</Link>
+                          <Link href={`/incidents/${i.id}`} {...incidentIntent(i.id)} onClick={(e) => { e.stopPropagation(); setIsLoading(true); }} className="block break-all font-mono text-xs font-bold text-primary-700 hover:underline focus-visible:outline-2 focus-visible:outline-primary-500 dark:text-primary-300">#{i.id}</Link>
                           <h4 className="mt-0.5 text-base font-bold leading-snug text-ink">{i.incidentType?.name || "Incident"}</h4>
                         </div>
                         <div className="flex shrink-0 items-center gap-2">

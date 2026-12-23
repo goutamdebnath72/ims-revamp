@@ -32,3 +32,10 @@ test("no hand-made coloured step pill", () => {
   const bad = files.filter((f) => pill.test(readFileSync(f, "utf8")));
   assert.deepEqual(bad, [], "write <StepCard number=\"B\" title={…}> instead of a hand-made pill");
 });
+
+test("the parts below the check enter the page's flow, so the glow leaves a finished check (my rule, 2026-12-21)", () => {
+  const form = readFileSync(join(ROOT, "RaiseIncidentForm.tsx"), "utf8");
+  assert.match(form, /<StepCard number=\{<MapPin[^>]*\/>\} title="Department and Location" group="form" done=\{isPlaceFilled\} enabled=\{isCard1TopValid\}>/);
+  assert.match(form, /flow=\{\{ group: "form", done: isCard2Valid, enabled: isCard1TopValid \}\}/);
+  assert.match(form, /flow=\{\{ group: "form", done: isCard3Valid, enabled: isCard1TopValid \}\}/);
+});

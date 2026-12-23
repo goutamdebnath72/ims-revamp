@@ -3,6 +3,8 @@
 // components/raise/guide/GuideImage.tsx
 //
 // A guide screenshot with its red marks on top. The three places a step picture is shown (equal-height card frame, natural-size card, the enlarged modal) all use this, so the marks can never be left off one of them.
+// ONE ADDRESS FOR ALL THREE (my request, 2026-12-21: the guide pictures lagged): the card and the enlarged view show the same file, so the picture fetched ahead (lib/warm-pictures.ts) and the one in the card are the same answer and the enlarged view needs no new download.
+// It is not resized by Next's image service (that made the first look wait for the server), and it is not loaded lazily: a guide has few pictures and they sit in a scroll pane the browser cannot judge.
 
 import Image from "next/image";
 import { cn } from "dsp-shared/cn";
@@ -38,7 +40,9 @@ export function GuideImage({
         alt={imageAlt}
         width={imageWidth}
         height={imageHeight}
-        unoptimized={fit === "modal"}
+        unoptimized
+        loading="eager"
+        decoding="async"
         className={cn(
           "rounded-md shadow-sm",
           fit === "frame" && "h-full w-full object-contain",

@@ -7,23 +7,13 @@ import {
   FileText,
   Info,
   PhoneCall,
-  ShieldAlert,
   ShieldCheck,
 } from "lucide-react";
-import {
-  Badge,
-  Button,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogRoot,
-  DialogTitle,
-} from "@/components/ui";
+import { Badge } from "@/components/ui/Badge"; // direct file, not the components/ui barrel (which drags every picker and popover into the sign-in page; my rule, 2026-12-23)
+import { LoginInfoDialog, type LoginTopic } from "@/components/login/lazyLoginInfoDialog";
 
 export default function LoginInfoPanel() {
-  const [modalTopic, setModalTopic] = React.useState<"before" | "terms" | null>(
+  const [modalTopic, setModalTopic] = React.useState<LoginTopic | null>(
     null
   );
 
@@ -132,63 +122,8 @@ export default function LoginInfoPanel() {
         </div>
       </section>
 
-      <DialogRoot
-        open={modalTopic !== null}
-        onOpenChange={(open) => {
-          if (!open) setModalTopic(null);
-        }}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2.5">
-              <ShieldAlert className="size-6 text-primary-600 dark:text-primary-400" />
-              {modalTopic === "before" ? "Read Before Login" : "Terms of Use"}
-            </DialogTitle>
-            <DialogDescription>
-              {modalTopic === "before"
-                ? "Sign-in instructions for DSP employees and AMC support vendors."
-                : "Usage guidelines for the Durgapur Steel Plant Incident Management System."}
-            </DialogDescription>
-          </DialogHeader>
-
-          {modalTopic === "before" ? (
-            <div className="space-y-3 text-sm leading-relaxed text-ink">
-              <p>
-                <strong>DSP Employees:</strong> Enter your 6-digit intranet
-                ticket number and your Employee Self Service (ESS) password.
-              </p>
-              <p>
-                <strong>AMC Support Vendors:</strong> Use your assigned vendor
-                account credentials provided by CIT.
-              </p>
-              <p className="text-ink-soft">
-                For password resets or login issues, contact Help Desk PAX{" "}
-                <span className="font-mono font-semibold text-ink">42046</span>.
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-3 text-sm leading-relaxed text-ink">
-              <p>
-                This system is restricted to authorized personnel of SAIL –
-                Durgapur Steel Plant for logging and resolving IT and Telecom
-                incidents.
-              </p>
-              <p className="text-ink-soft">
-                All actions, status updates, and audit entries are recorded
-                against your signed-in account.
-              </p>
-            </div>
-          )}
-
-          <DialogFooter>
-            <DialogClose asChild>
-              <Button variant="primary" size="sm">
-                Got it
-              </Button>
-            </DialogClose>
-          </DialogFooter>
-        </DialogContent>
-      </DialogRoot>
+      {/* the two pop-ups are a separate download, fetched when the browser is idle or at the first click (my rule, 2026-12-23) */}
+      <LoginInfoDialog open={modalTopic} onOpenChange={(open) => { if (!open) setModalTopic(null); }} />
     </>
   );
 }

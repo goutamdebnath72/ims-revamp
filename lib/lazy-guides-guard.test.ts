@@ -32,3 +32,19 @@ test("the Raise form takes its checks only from lazyChecks", () => {
   const src = readFileSync(join(ROOT, "raise", "RaiseIncidentForm.tsx"), "utf8");
   assert.doesNotMatch(src, /from "@\/components\/raise\/(connectivity\/NetworkTroubleshooter|biometric\/BiometricTroubleshooter|cctv\/CctvTroubleshooter|need\/NeedCheck|sapgui\/SapGuiInstallTroubleshooter)"/);
 });
+
+// THE PICTURES OF A GUIDE ARE FETCHED BEFORE ITS WINDOW IS OPENED (my request, 2026-12-21: the guide pictures lagged, the network diagrams did not).
+test("every guide window that has pictures lists them in lazyGuides, so they are fetched when the browser is idle", () => {
+  const guides = readFileSync(join(ROOT, "raise", "guide", "lazyGuides.ts"), "utf8");
+  const withPictures = ["WindowsProxyGuideModal", "OtpSpamGuideModal", "ChromeHistoryGuideModal", "ChromeUninstallGuideModal", "SapFolderGuideModal", "AppInstalledGuideModal", "SapLogonCheckGuideModal", "SapLogonSettingsGuideModal", "SapProgramsGuideModal"];
+  for (const name of withPictures) {
+    assert.match(guides, new RegExp(`export const ${name} = lazyModal<[^\\n]*Pictures\\(`), `${name} must say which pictures it has`);
+  }
+});
+
+test("a guide picture has one address in the card and in the enlarged view, and is not loaded lazily", () => {
+  const src = readFileSync(join(ROOT, "raise", "guide", "GuideImage.tsx"), "utf8");
+  assert.match(src, /\n\s+unoptimized\n/);
+  assert.match(src, /loading="eager"/);
+  assert.doesNotMatch(src, /unoptimized=\{/);
+});

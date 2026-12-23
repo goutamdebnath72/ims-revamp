@@ -50,6 +50,7 @@ import { BiometricTroubleshooter, CctvTroubleshooter, EpmsTroubleshooter, Networ
 import { SapPasswordTriageSection } from "@/components/raise/SapPasswordTriageSection";
 import { RaiseSidebarSummary } from "@/components/raise/RaiseSidebarSummary";
 import { RaiseCard } from "@/components/raise/shared/RaiseCard";
+import { StepCard } from "@/components/raise/shared/StepCard";
 import { TitleDescriptionCard } from "@/components/raise/TitleDescriptionCard";
 import {
   ResumeProvider,
@@ -1062,7 +1063,9 @@ export default function RaiseIncidentForm({
       (sapMultiAction === "unlock_only" ||
         sapMultiAction === "reset_and_unlock"));
 
-  const isCard1Valid = Boolean(
+  // CARD 1 IN TWO PARTS (my rule, 2026-12-21): the TOP is everything up to and including the self-check (who, type, priority, the check's own result); the BOTTOM is Department and Location. When the top is finished the red glow leaves the check and walks down the page:
+  // Department and Location (only if one of them is still empty), card 2, card 3 (components/raise/shared/useFlowStep.ts).
+  const isCard1TopValid = Boolean(
     (!isAdmin ||
       raiseFor !== "other" ||
       (outsideOn ? !callerProblem(callerName, callerOrg) : Boolean(foundUser) && !isLookingUp && !lookupError)) &&
@@ -1084,10 +1087,10 @@ export default function RaiseIncidentForm({
       (!isBiometricType || biometricTriage.isReadyToProceed) &&
       (!isCctvType || cctvTriage.isReadyToProceed) &&
       (!isNeedCheckType || needTriage.isReadyToProceed) &&
-      formData.priority.trim() &&
-      (departmentPlan.kind === "none" || formData.department.trim()) &&
-      formData.location.trim()
+      formData.priority.trim()
   );
+  const isPlaceFilled = Boolean((departmentPlan.kind === "none" || formData.department.trim()) && formData.location.trim());
+  const isCard1Valid = isCard1TopValid && isPlaceFilled;
 
   const isCard2Unlocked = isCard1Valid;
 
@@ -1748,30 +1751,33 @@ export default function RaiseIncidentForm({
 
               <OnBehalfNote subject={subject} />
 
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                {departmentPlan.kind !== "none" && <DepartmentField plan={departmentPlan} value={formData.department} options={departmentOptions} error={errors.department} onChange={(id) => handleFieldChange("department", id)} />}
+              <StepCard number={<MapPin className="size-3" />} title="Department and Location" group="form" done={isPlaceFilled} enabled={isCard1TopValid}>
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                  {departmentPlan.kind !== "none" && <DepartmentField plan={departmentPlan} value={formData.department} options={departmentOptions} error={errors.department} onChange={(id) => handleFieldChange("department", id)} />}
 
-                <SuggestInput
-                  label="Location"
-                  name="location"
-                  required
-                  disabled={lockedForTicket}
-                  placeholder="e.g. SMS-II Control Room / Room 204"
-                  value={formData.location}
-                  onChange={(e) => handleFieldChange("location", capitalsInPlace(e.target))}
-                  onBlur={(e) => handleBlur("location", e.target.value)}
-                  error={errors.location}
-                  icon={<MapPin className="size-4" />}
-                  suggestions={placeSuggestion.choices}
-                  onPick={(p) => handleFieldChange("location", p)}
-                  suggestionsLabel="Places you used before"
-                />
-              </div>
+                  <SuggestInput
+                    label="Location"
+                    name="location"
+                    required
+                    disabled={lockedForTicket}
+                    placeholder="e.g. SMS-II Control Room / Room 204"
+                    value={formData.location}
+                    onChange={(e) => handleFieldChange("location", capitalsInPlace(e.target))}
+                    onBlur={(e) => handleBlur("location", e.target.value)}
+                    error={errors.location}
+                    icon={<MapPin className="size-4" />}
+                    suggestions={placeSuggestion.choices}
+                    onPick={(p) => handleFieldChange("location", p)}
+                    suggestionsLabel="Places you used before"
+                  />
+                </div>
+              </StepCard>
             </div>
           </RaiseCard>
 
           {/* Card 2: Title & Description (components/raise/TitleDescriptionCard.tsx) */}
           <TitleDescriptionCard
+            flow={{ group: "form", done: isCard2Valid, enabled: isCard1TopValid }}
             unlocked={isCard2Unlocked}
             valid={isCard2Valid}
             jobTitle={formData.jobTitle}
@@ -1792,6 +1798,7 @@ export default function RaiseIncidentForm({
             title="Contact & Submit"
             subtitle="Reachable CUG or PAX contact number and final submission"
             locked={!isCard3Unlocked}
+            flow={{ group: "form", done: isCard3Valid, enabled: isCard1TopValid }}
             aside={
               <Badge tone={!isCard3Unlocked ? "neutral" : isCard3Valid ? "success" : "info"}>
                 {!isCard3Unlocked && <LockKeyhole className="size-3" />}

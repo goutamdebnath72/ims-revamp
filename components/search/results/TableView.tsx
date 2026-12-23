@@ -18,6 +18,7 @@ import { incidentDepartment } from "@/lib/incident-department";
 import { useOpenIncident, when, placeLabel } from "./shared";
 import { useRowPeek } from "./useRowPeek";
 import { PersonName } from "@/components/incident/PersonName";
+import { incidentIntent } from "@/lib/incident-warm";
 
 /** The columns of the table with their proportions (rem is only a ratio here: the table is as wide as its box and shares the width in these proportions). */
 const COLS = [
@@ -61,9 +62,9 @@ export function TableView({ rows }: { rows: IncidentDTO[] }) {
               const edge = PRIORITY_STYLE[priorityLevel(i.priority)].edge;
               return (
                 <tbody key={i.id} {...peek.rowProps(String(i.id))} className="border-t border-line first:border-t-0">
-                <tr onClick={() => open(i.id)} style={{ animationDelay: `${Math.min(n, 12) * 28}ms` }} className={cn("row-in group cursor-pointer transition-colors hover:bg-primary-500/[0.07]", shown && "bg-primary-500/[0.07]", edge)}>
+                <tr onClick={() => open(i.id)} {...incidentIntent(i.id)} style={{ animationDelay: `${Math.min(n, 12) * 28}ms` }} className={cn("row-in group cursor-pointer transition-colors hover:bg-primary-500/[0.07]", shown && "bg-primary-500/[0.07]", edge)}>
                   <td className="px-4 py-3.5 align-middle">
-                    <Link href={`/incidents/${i.id}`} onClick={(e) => { e.stopPropagation(); setIsLoading(true); }} className="block truncate font-mono text-sm font-bold text-primary-700 hover:underline focus-visible:outline-2 focus-visible:outline-primary-500 dark:text-primary-300">
+                    <Link href={`/incidents/${i.id}`} {...incidentIntent(i.id)} onClick={(e) => { e.stopPropagation(); setIsLoading(true); }} className="block truncate font-mono text-sm font-bold text-primary-700 hover:underline focus-visible:outline-2 focus-visible:outline-primary-500 dark:text-primary-300">
                       #{i.id}
                     </Link>
                     <span className="block truncate text-sm font-semibold text-ink">{i.incidentType?.name || "Incident"}</span>
@@ -87,7 +88,7 @@ export function TableView({ rows }: { rows: IncidentDTO[] }) {
                   </td>
                 </tr>
                 {/* the strip: closed it takes no room (grid row of 0), open it glides to its height; closed it is also out of reach of the keyboard and of screen readers */}
-                <tr aria-hidden={!shown} className={cn("cursor-pointer", shown && "bg-primary-500/[0.07]", edge)} onClick={() => open(i.id)}>
+                <tr aria-hidden={!shown} className={cn("cursor-pointer", shown && "bg-primary-500/[0.07]", edge)} onClick={() => open(i.id)} {...incidentIntent(i.id)}>
                   <td colSpan={COLS.length + 1} className="p-0">
                     <div inert={!shown} className={cn("grid transition-[grid-template-rows] duration-300 ease-out motion-reduce:transition-none", shown ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}>
                       <div className="min-h-0 overflow-hidden">
@@ -111,12 +112,12 @@ export function TableView({ rows }: { rows: IncidentDTO[] }) {
           const at = when(i.reportedOn);
           return (
             <li key={i.id} className="row-in" style={{ animationDelay: `${Math.min(n, 12) * 28}ms` }}>
-              <article onClick={() => open(i.id)} className={cn("tile press group h-full cursor-pointer rounded-2xl p-4 transition hover:border-sky-400/55 dark:hover:bg-white/[0.08]", PRIORITY_STYLE[priorityLevel(i.priority)].cardEdge)}>
+              <article onClick={() => open(i.id)} {...incidentIntent(i.id)} className={cn("tile press group h-full cursor-pointer rounded-2xl p-4 transition hover:border-sky-400/55 dark:hover:bg-white/[0.08]", PRIORITY_STYLE[priorityLevel(i.priority)].cardEdge)}>
                 <div className="flex items-center justify-between gap-3">
                   <StatusBadge status={i.status} />
                   <span className="text-xs font-medium text-ink-soft">{at.toFormat("dd MMM yyyy, h:mm a")}</span>
                 </div>
-                <Link href={`/incidents/${i.id}`} onClick={(e) => { e.stopPropagation(); setIsLoading(true); }} className="mt-3 block break-all font-mono text-sm font-bold text-primary-700 hover:underline dark:text-primary-300">#{i.id}</Link>
+                <Link href={`/incidents/${i.id}`} {...incidentIntent(i.id)} onClick={(e) => { e.stopPropagation(); setIsLoading(true); }} className="mt-3 block break-all font-mono text-sm font-bold text-primary-700 hover:underline dark:text-primary-300">#{i.id}</Link>
                 <h3 className="text-base font-bold text-ink">{i.incidentType?.name || "Incident"}</h3>
                 {i.jobTitle && <p className="mt-0.5 line-clamp-2 text-sm text-ink-soft">{i.jobTitle}</p>}
                 <OnBehalfTag incident={i} className="mt-2" />

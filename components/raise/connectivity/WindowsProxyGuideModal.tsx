@@ -284,6 +284,10 @@ const FIREFOX_STEPS: GuideStep[] = [
 
 export type ProxyGuideTab = "windows" | "firefox";
 
+/** The pictures of this window, the first tab's first (lib/warm-pictures.ts fetches them before the window is opened). */
+export const windowsProxyPictures = ({ initialTab = "windows" }: { initialTab?: ProxyGuideTab }) =>
+  (initialTab === "firefox" ? [...FIREFOX_STEPS, ...PROXY_STEPS] : [...PROXY_STEPS, ...FIREFOX_STEPS]).map((s) => s.imageSrc);
+
 export interface WindowsProxyGuideModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;

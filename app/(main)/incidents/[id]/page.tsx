@@ -5,7 +5,7 @@
 //   lib/incident-view-rules.ts                    who may see and do what (pure, tested)
 //   components/incident/details/*                 the top (IncidentHero), how it was raised (RaiseStory), the history (AuditThread), the facts (DetailsPanel)
 //   components/incident/action/*                  the "take action" card and the requestor's confirmation
-//   components/incident/dialogs/*                 every dialog, behind one value (IncidentDialogs)
+//   components/incident/dialogs/*                 every dialog, behind one value (IncidentDialogs), downloaded when the first one opens (lazyIncidentDialogs.ts)
 // Wide screens (the page's own width, 56 rem, a container query) show the history and the form on the left and the facts beside them; narrower ones show one of the two at a time, chosen with a switch.
 "use client";
 
@@ -23,7 +23,7 @@ import { ActionPanel } from "@/components/incident/action/ActionPanel";
 import { AdminResolvedCard } from "@/components/incident/action/AdminResolvedCard";
 import { ReopenClosedCard } from "@/components/incident/action/ReopenClosedCard";
 import { ResolvedCard } from "@/components/incident/action/ResolvedCard";
-import { IncidentDialogs, type OpenDialog } from "@/components/incident/dialogs/IncidentDialogs";
+import { IncidentDialogs, type OpenDialog } from "@/components/incident/dialogs/lazyIncidentDialogs";
 import { useIncidentPage } from "@/components/incident/useIncidentPage";
 import useBack from "@/hooks/useBack";
 import { cn } from "dsp-shared/cn";

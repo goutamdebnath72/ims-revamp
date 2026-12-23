@@ -14,6 +14,7 @@ import * as React from "react";
 import { PictureModal } from "dsp-shared/PictureModal";
 import { usePictureSeries } from "dsp-shared/pictureSeries";
 import { cn } from "dsp-shared/cn";
+import { warmPicturesNow } from "@/lib/warm-pictures";
 import { GuideImage } from "./GuideImage";
 import { StepCard } from "./StepCard";
 import type { GuideStep } from "./types";
@@ -37,9 +38,7 @@ export function StepGallery({ steps, natural = true, gridClass = "grid-cols-1", 
   // the pictures either side of the open one are fetched ahead, so a step of the arrows shows at once
   React.useEffect(() => {
     if (!series.isOpen) return;
-    [steps[series.index - 1], steps[series.index + 1]].forEach((s) => {
-      if (s) new window.Image().src = s.imageSrc;
-    });
+    warmPicturesNow([steps[series.index - 1], steps[series.index + 1]].flatMap((s) => (s ? [s.imageSrc] : [])));
   }, [series.isOpen, series.index, steps]);
 
   return (

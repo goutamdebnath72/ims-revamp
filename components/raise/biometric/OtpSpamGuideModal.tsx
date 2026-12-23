@@ -61,6 +61,9 @@ const OTP_STEPS: GuideStep[] = [
   },
 ];
 
+/** The pictures of this window (lib/warm-pictures.ts fetches them before the window is opened). */
+export const otpSpamPictures = () => OTP_STEPS.map((s) => s.imageSrc);
+
 export interface OtpSpamGuideModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;

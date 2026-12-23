@@ -12,6 +12,7 @@ import { OnBehalfTag } from "@/components/incident/OnBehalfTag";
 import { SpAdminTag } from "@/components/incident/SpAdminTag";
 import type { IncidentDTO } from "@/lib/types";
 import { PersonName } from "@/components/incident/PersonName";
+import { incidentIntent, warmIncident } from "@/lib/incident-warm";
 
 function toLuxon(value: string | Date): DateTime {
   if (value instanceof Date) return DateTime.fromJSDate(value);
@@ -39,6 +40,7 @@ export default function RecentIncidentsCard({
 
   const handleItemClick = (id: string) => {
     setIsLoading(true);
+    warmIncident(id);
     router.push(`/incidents/${id}`);
   };
 
@@ -70,6 +72,7 @@ export default function RecentIncidentsCard({
               type="button"
               disabled={isLoading}
               onClick={() => handleItemClick(incident.id)}
+              {...incidentIntent(incident.id)}
               className={`tile press group flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl text-left transition hover:border-sky-400/55 dark:bg-white/[0.04] dark:hover:bg-white/[0.08] disabled:opacity-50 ${size.row}`}
             >
               <div className="min-w-0 flex-1">

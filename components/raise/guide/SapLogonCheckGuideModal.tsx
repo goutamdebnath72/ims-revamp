@@ -81,8 +81,13 @@ const SAP_ERROR88_NETWORK_HINT = (
   <>If ECC Production shows <strong>Logon balancing error 88</strong>: {SAP_ERROR88_NETWORK} The page below tells what to do next.</>
 );
 
+const stepsOf = (version: SapGuiVersion) => (version === "730" ? [...STEPS, STEP_INI] : STEPS);
+
+/** The pictures of this window (lib/warm-pictures.ts fetches them before the window is opened). */
+export const sapLogonCheckPictures = ({ version }: { version: SapGuiVersion }) => stepsOf(version).map((s) => s.imageSrc);
+
 export function SapLogonCheckGuideModal({ open, onOpenChange, version }: { open: boolean; onOpenChange: (open: boolean) => void; version: SapGuiVersion }) {
-  const steps = version === "730" ? [...STEPS, STEP_INI] : STEPS;
+  const steps = stepsOf(version);
   return (
     <StepGuideModal
       open={open}

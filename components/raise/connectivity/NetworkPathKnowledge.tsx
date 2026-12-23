@@ -11,6 +11,7 @@ import { PictureModal } from "dsp-shared/PictureModal";
 import { usePictureSeries } from "dsp-shared/pictureSeries";
 import { CAPTURE_NOTICE, useCaptureShield } from "dsp-shared/captureShield";
 import { Button, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogRoot, DialogTitle } from "@/components/ui";
+import { whenIdle } from "@/lib/warm-pictures";
 import { NETWORK_PICTURE_SIZE } from "@/lib/network-path-diagram";
 import { NETWORK_PATH_LEAD, NETWORK_PATH_NOTE, NETWORK_PATH_POINTS, NETWORK_PATH_TITLE, NETWORK_PICTURES, type NetworkPicturePart } from "@/lib/network-path-knowledge";
 
@@ -28,15 +29,7 @@ export function NetworkPathKnowledge() {
   // THE SIX PICTURES ARE FETCHED BEFORE THE WINDOW IS OPENED (my request, 2026-12-21: the window first showed only words, the pictures came a few moments later). Each picture is an answer of the server that checks the role first, and the server says "no-store", so the browser keeps none of them on disk;
   // but inside one page the browser asks for the same address only once. So, when the browser is idle after the button has appeared, six hidden pictures are put on the page: they ask once, and the pictures in the window (and in the enlarged view) are then the same answers, shown at once.
   const [warm, setWarm] = React.useState(false);
-  React.useEffect(() => {
-    const w = window as Window & { requestIdleCallback?: (cb: () => void) => number; cancelIdleCallback?: (id: number) => void };
-    if (w.requestIdleCallback) {
-      const id = w.requestIdleCallback(() => setWarm(true));
-      return () => w.cancelIdleCallback?.(id);
-    }
-    const id = window.setTimeout(() => setWarm(true), 1200);
-    return () => window.clearTimeout(id);
-  }, []);
+  React.useEffect(() => whenIdle(() => setWarm(true)), []);
 
   // the pictures either side of the open one are fetched ahead, so a step of the arrows shows at once
   React.useEffect(() => {

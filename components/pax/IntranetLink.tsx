@@ -10,8 +10,9 @@ import { ExternalLink } from "lucide-react";
 import { INTRANET_WINDOW_NAME, withClickMark } from "dsp-shared/paxFix";
 import { cn } from "dsp-shared/cn";
 
-export function IntranetLink({ href, children, className }: { href: string; children: React.ReactNode; className?: string }) {
-  const open = (e: React.MouseEvent<HTMLAnchorElement>) => {
+/** The click that opens the intranet by name (see above), for a link or for a whole card. */
+export function openIntranetBy(href: string) {
+  return (e: React.MouseEvent<HTMLAnchorElement>) => {
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; // the browser's own ways of opening a link are left alone
     e.preventDefault();
     const mark = Math.random().toString(36).slice(2, 10); // one mark per click: the intranet asks the question once per click
@@ -20,6 +21,10 @@ export function IntranetLink({ href, children, className }: { href: string; chil
     if (tab) tab.focus();
     else window.open(href, "_blank"); // the browser refused the named window: an ordinary new tab
   };
+}
+
+export function IntranetLink({ href, children, className }: { href: string; children: React.ReactNode; className?: string }) {
+  const open = openIntranetBy(href);
   return (
     <a href={href} target="_blank" rel="noopener noreferrer" onClick={open} className={cn("press inline-flex items-center gap-2 rounded-xl border border-line bg-card-solid/60 px-3.5 py-2 text-sm font-semibold text-ink hover:border-primary-500/40", className)}>
       <ExternalLink className="size-4 shrink-0" aria-hidden />

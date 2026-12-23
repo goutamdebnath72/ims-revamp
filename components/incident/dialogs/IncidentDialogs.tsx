@@ -17,10 +17,12 @@ import { supportHasActed, type AnswerMode } from "@/lib/requestor-answer";
 
 export type OpenDialog = { kind: "resolve"; context: string } | { kind: "answer"; mode: AnswerMode } | { kind: "ess" | "sap" | "description" | "telecom" | "etl" | "spadmin" } | null;
 
-export function IncidentDialogs({ open, onClose, incident, onResolve, onReferral, onReferSpAdmin, onPasswordReset }: {
+export interface IncidentDialogsProps {
   open: OpenDialog; onClose: () => void; incident: IncidentDTO;
   onResolve: (p: ResolutionInput) => unknown; onReferral: (team: "telecom" | "etl", p: ReferralSubmitPayload) => unknown; onReferSpAdmin: (reason: string) => unknown; onPasswordReset: () => void;
-}) {
+}
+
+export function IncidentDialogs({ open, onClose, incident, onResolve, onReferral, onReferSpAdmin, onPasswordReset }: IncidentDialogsProps) {
   const done = () => { onClose(); onPasswordReset(); };
   return (
     <>

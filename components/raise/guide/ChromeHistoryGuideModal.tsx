@@ -72,6 +72,9 @@ const STEPS: GuideStep[] = [
   },
 ];
 
+/** The pictures of this window (lib/warm-pictures.ts fetches them before the window is opened). */
+export const chromeHistoryPictures = () => STEPS.map((s) => s.imageSrc);
+
 export function ChromeHistoryGuideModal({
   open,
   onOpenChange,

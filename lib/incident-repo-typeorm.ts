@@ -171,11 +171,13 @@ async function liveDesignations(dataSource: DataSource, entities: ImsEntityBundl
   if (!directory) return none;
   const nameList = [...new Set(names.map((n) => String(n ?? "").trim()).filter(Boolean))];
   const ticketOfName = new Map<string, string>();
-  if (nameList.length > 0) {
-    const people = await dataSource.getRepository(entities.User).createQueryBuilder("person").select(["person.name", "person.ticketNo"]).where("person.name IN (:...nameList)", { nameList }).getMany();
-    for (const p of people) ticketOfName.set(nameKey(p.name), String(p.ticketNo));
-  }
-  const found = await livePeopleByTicket([...tickets, ...ticketOfName.values()], directory);
+  // two independent reads, made together (the page's speed, my rule 2026-12-22): the tickets I already know go to the directory while the names are being turned into tickets; only the tickets the names add are asked for afterwards
+  const peopleOfNames = nameList.length > 0 ? dataSource.getRepository(entities.User).createQueryBuilder("person").select(["person.name", "person.ticketNo"]).where("person.name IN (:...nameList)", { nameList }).getMany() : Promise.resolve([]);
+  const [people, known] = await Promise.all([peopleOfNames, livePeopleByTicket(tickets, directory)]);
+  for (const p of people) ticketOfName.set(nameKey(p.name), String(p.ticketNo));
+  const asked = new Set(tickets.map((t) => String(t ?? "").trim()).filter(Boolean));
+  const more = [...ticketOfName.values()].filter((t) => !asked.has(t));
+  const found = more.length > 0 ? new Map([...known, ...(await livePeopleByTicket(more, directory))]) : known;
   return {
     ofTicket: (t) => (t && found.has(String(t)) ? found.get(String(t))!.designation : undefined),
     ofName: (n) => {
@@ -524,6 +526,20 @@ export function createIncidentRepository(deps: RepoDeps) {
     return loadFullIncident(dataSource.manager, entities, incidentId);
   }
 
+  /** ONLY WHO AN INCIDENT BELONGS TO (the id, the status and the tickets of the person who raised it and of the person it was raised for), one small read with no trail and no designations (my rule, 2026-12-22). For the answers that need to know no more than "may this
+   *  person see it?" (the pictures: lib/incident-access.ts canViewImages), so they do not load the whole incident a second time. */
+  async function getIncidentOwners(incidentId: string): Promise<IncidentRow | null> {
+    const { dataSource, entities } = await deps.getDb();
+    return dataSource
+      .getRepository(entities.Incident)
+      .createQueryBuilder("incident")
+      .leftJoin("incident.requestor", "requestor")
+      .leftJoin("incident.affectedUser", "affectedUser")
+      .select(["incident.id", "incident.status", "incident.affectedTicketNo", "requestor.ticketNo", "affectedUser.ticketNo"])
+      .where("incident.id = :incidentId", { incidentId })
+      .getOne();
+  }
+
   async function updateIncident(
     incidentId: string,
     updatedData: {
@@ -831,6 +847,7 @@ export function createIncidentRepository(deps: RepoDeps) {
     createIncident,
     findRecentDuplicate,
     getIncidentById,
+    getIncidentOwners,
     withDesignations,
     updateIncident,
     editAuditComment,
@@ -854,6 +871,7 @@ export const {
   createIncident,
   findRecentDuplicate,
   getIncidentById,
+  getIncidentOwners,
   withDesignations,
   updateIncident,
   editAuditComment,

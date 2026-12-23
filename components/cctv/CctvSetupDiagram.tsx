@@ -5,6 +5,7 @@
 // THE ONE PLACE the CCTV setup diagram is shown, wherever the app needs it: the picture of how a camera view reaches a screen at DSP (cameras -> DVR -> a TV or monitor on a video cable, or the LAN -> a PC), with who looks after which part and the power check.
 // It is a small card (the picture's thumbnail and a line about it). A click on the picture opens it ENLARGED in the shared dsp-shared PictureModal, like every other picture of the app; a second click closes it.
 // Used by: the CCTV self-check on the Raise page (components/raise/cctv/CctvTroubleshooter.tsx) and the incident page for a CCTV incident (components/incident/details/DetailsPanel.tsx), which the administrator and the super administrator see too.
+// THE ENLARGED VIEW IS QUICK (my request, 2026-12-21): the small picture is a light copy made by Next; once it is on the screen the big file (750 KB) is fetched when the browser is idle, so a click shows it at once.
 // Another place that needs it only writes <CctvSetupDiagram />. The file is public/images/cctv-guide/dsp-cctv-dvr-setup.jpg; to change the picture replace it and, if its size changed, CCTV_SETUP_DIAGRAM.
 //
 // THE DIAGRAM MUST NOT LEAVE THE APP (owner, 2026-12-10). There is deliberately NO PDF of it and no download link. The picture is a guarded picture like every picture of the apps (dsp-shared pictureGuard / ImageGuard: no right-click menu, no drag, its file cannot be opened on its own or saved,
@@ -16,6 +17,7 @@ import { Maximize2, ShieldOff } from "lucide-react";
 import { PictureModal } from "dsp-shared/PictureModal";
 import { CAPTURE_NOTICE, useCaptureShield } from "dsp-shared/captureShield";
 import { cn } from "dsp-shared/cn";
+import { warmPictures } from "@/lib/warm-pictures";
 
 export const CCTV_SETUP_DIAGRAM = {
   jpg: "/images/cctv-guide/dsp-cctv-dvr-setup.jpg",
@@ -51,7 +53,7 @@ export function CctvSetupDiagram({ className }: { className?: string }) {
           data-photo="cctv-diagram"
           className="group relative block w-full shrink-0 cursor-zoom-in overflow-hidden rounded-xl ring-1 ring-line transition hover:ring-primary-500/60 @md:w-60"
         >
-          <Image src={d.jpg} alt={d.alt} width={d.width} height={d.height} sizes="15rem" className={cn("h-auto w-full", covered && "invisible")} />
+          <Image src={d.jpg} alt={d.alt} width={d.width} height={d.height} sizes="15rem" onLoad={() => void warmPictures([d.jpg])} className={cn("h-auto w-full", covered && "invisible")} />
           {covered ? (
             <Covered compact />
           ) : (

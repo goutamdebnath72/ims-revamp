@@ -9,7 +9,7 @@ import { getServerSession } from "next-auth/next";
 import { sameOrigin } from "dsp-shared/sameOrigin";
 import { createLimiter, retryHeaders } from "dsp-shared/rateLimit";
 import { authOptions } from "@/lib/auth";
-import { getIncidentById } from "@/lib/incident-repo";
+import { getIncidentById, getIncidentOwners } from "@/lib/incident-repo";
 import { canAddImages, canViewImages } from "@/lib/incident-access";
 import { cleanFileName, jpegInfo, MAX_IMAGE_BYTES, uploadProblem } from "@/lib/incident-images";
 import { addImage, countImages, listImages } from "@/lib/incidentImageRepo";
@@ -23,7 +23,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const session = await getServerSession(authOptions);
   if (!session?.user) return NextResponse.json({ message: "Please sign in." }, { status: 401 });
   try {
-    const seen = canViewImages(session.user, await getIncidentById(id));
+    const seen = canViewImages(session.user, await getIncidentOwners(id)); // only who it belongs to: the whole incident is not needed to answer this
     if (!seen.ok) return NextResponse.json({ message: seen.message }, { status: seen.status });
     return NextResponse.json({ images: await listImages(id) }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {

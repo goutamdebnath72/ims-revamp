@@ -13,6 +13,7 @@ import { jsonFetcher } from "@/lib/fetcher";
 import { INCIDENT_STATUS, TEAMS } from "@/lib/constants";
 import type { IncidentListResponse } from "@/lib/types";
 import { PersonName } from "@/components/incident/PersonName";
+import { incidentIntent } from "@/lib/incident-warm";
 
 const KEY = `/api/incidents?${new URLSearchParams({ category: "general", assignedTeam: TEAMS.SP_ADMIN, status: INCIDENT_STATUS.PROCESSED, limit: "20" })}`;
 
@@ -35,7 +36,7 @@ export default function ReferredToMeCard() {
       <ul className="mt-3 space-y-2">
         {rows.map((i) => (
           <li key={i.id}>
-            <Link href={`/incidents/${i.id}`} className="tile press group flex items-center justify-between gap-3 rounded-2xl px-4 py-2.5 transition hover:border-amber-500/55 dark:bg-white/[0.04]">
+            <Link href={`/incidents/${i.id}`} {...incidentIntent(i.id)} className="tile press group flex items-center justify-between gap-3 rounded-2xl px-4 py-2.5 transition hover:border-amber-500/55 dark:bg-white/[0.04]">
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-bold text-ink">{i.incidentType?.name || "Incident"}</p>
                 <p className="truncate text-xs text-ink/75">

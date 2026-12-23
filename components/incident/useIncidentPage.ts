@@ -9,6 +9,7 @@ import { useSession } from "next-auth/react";
 import { NotificationContext } from "@/context/NotificationContext";
 import { useLoading } from "@/context/LoadingContext";
 import { jsonFetcher } from "@/lib/fetcher";
+import { incidentUrl } from "@/lib/incident-warm";
 import { AUDIT_ACTIONS } from "@/lib/constants";
 import type { ReportInput } from "@/lib/field-report";
 import type { AdminRecord } from "@/lib/troubleshooting";
@@ -32,7 +33,7 @@ export function useIncidentPage(id: string | undefined) {
   const router = useRouter();
   const user = session?.user;
   const isAdmin = user?.role === "admin" || user?.role === "sys_admin";
-  const { data: incident, error, isLoading, mutate } = useSWR<IncidentDTO>(id ? `/api/incidents/${id}` : null, jsonFetcher, { refreshInterval: isAdmin ? 15000 : 0, revalidateOnFocus: !isAdmin });
+  const { data: incident, error, isLoading, mutate } = useSWR<IncidentDTO>(id ? incidentUrl(id) : null, jsonFetcher, { refreshInterval: isAdmin ? 15000 : 0, revalidateOnFocus: !isAdmin });
   const [resolvingNow, setResolvingNow] = React.useState(false);
   const trailRef = React.useRef<AuditThreadHandle | null>(null);
 

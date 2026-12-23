@@ -102,6 +102,9 @@ function stepsFor(p: ProgramToRemove): GuideStep[] {
   ];
 }
 
+/** The pictures of this window (lib/warm-pictures.ts fetches them before the window is opened). */
+export const installedProgramsPictures = ({ program }: { program: ProgramToRemove }) => stepsFor(program).map((s) => s.imageSrc);
+
 export function InstalledProgramsGuideModal({ open, onOpenChange, program }: { open: boolean; onOpenChange: (open: boolean) => void; program: ProgramToRemove }) {
   return (
     <StepGuideModal

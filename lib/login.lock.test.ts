@@ -9,11 +9,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { fingerprintOf } from "dsp-shared/lockFingerprint";
 
-const LOCKED_FINGERPRINT = "4ed14aa3125fbace";
+const LOCKED_FINGERPRINT = "54c695e1c07b68b3";
 
 const TSX = [
   "app/login/page.tsx",
   "components/LoginInfoPanel.tsx",
+  "components/login/LoginInfoDialog.tsx", // the panel's two pop-ups, moved out as a lazy piece on 2026-12-23
 ]; // the round card itself (NeuLoginCard and its parts, neu-login.css) is locked once, in dsp-shared (src/login/login.lock.selftest.ts)
 const CSS_FILES: string[] = [];
 

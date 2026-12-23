@@ -6,4 +6,6 @@ import type { PaxDirectoryRow } from "dsp-shared/paxMatch";
 export interface PaxDirectoryPort {
   /** Every line of the directory: department, place (may be empty) and number. */
   listPax(): Promise<PaxDirectoryRow[]>;
+  /** Has the HOD withdrawn this person's right to change the PAX directory (the default right of an IMS admin or super admin)? Throws when the withdrawal list cannot be read (the intranet's sql 36 has not been run). */
+  paxRightWithdrawn(ticketNo: string): Promise<boolean>;
 }

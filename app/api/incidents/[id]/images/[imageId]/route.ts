@@ -6,7 +6,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { pictureRouteAllowed, refusePicture } from "dsp-shared/pictureGuard";
 import { authOptions } from "@/lib/auth";
-import { getIncidentById } from "@/lib/incident-repo";
+import { getIncidentOwners } from "@/lib/incident-repo";
 import { canViewImages } from "@/lib/incident-access";
 import { getImage } from "@/lib/incidentImageRepo";
 
@@ -18,7 +18,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   if (!session?.user) return NextResponse.json({ message: "Please sign in." }, { status: 401 });
   if (!pictureRouteAllowed(request.headers)) return refusePicture();
   try {
-    const seen = canViewImages(session.user, await getIncidentById(id));
+    const seen = canViewImages(session.user, await getIncidentOwners(id));
     if (!seen.ok) return NextResponse.json({ message: seen.message }, { status: seen.status });
     const picture = await getImage(id, imageId);
     if (!picture) return NextResponse.json({ message: "Picture not found" }, { status: 404 });

@@ -10,6 +10,7 @@ import * as React from "react";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "dsp-shared/cn";
 import { panelGlassClass } from "@/components/raise/constants";
+import { useFlowStep, type FlowStepOptions } from "@/components/raise/shared/useFlowStep";
 
 export type RaiseCardTone = "sky" | "violet" | "teal";
 
@@ -46,13 +47,22 @@ export interface RaiseCardProps {
   aside?: React.ReactNode;
   /** A card that is not unlocked yet is a little dimmer; leave out for a card that is never locked. */
   locked?: boolean;
+  /** Takes the card into the page's flow (components/raise/shared/useFlowStep.ts): when it is the part the person works on now, it wears the same glow as a step of a check. Leave out for a card that never glows (card 1 holds the checks, whose steps glow). */
+  flow?: FlowStepOptions;
   children: React.ReactNode;
 }
 
-export function RaiseCard({ id, tone, icon: Icon, step, title, subtitle, aside, locked, children }: RaiseCardProps) {
+export function RaiseCard({ id, tone, icon: Icon, step, title, subtitle, aside, locked, flow, children }: RaiseCardProps) {
   const t = TONES[tone];
+  // a card outside the flow is registered as never enabled, so the hook can always be called
+  const { ref, isActive } = useFlowStep<HTMLElement>(flow ?? { enabled: false });
   return (
-    <section id={id} className={cn(panelGlassClass, locked !== undefined && "transition-opacity duration-200", locked && "opacity-75")}>
+    <section
+      ref={ref}
+      id={id}
+      data-step-active={isActive ? "true" : undefined}
+      className={cn(panelGlassClass, flow && "step-card step-card-panel", isActive && "border-transparent", locked && "opacity-75")}
+    >
       <span aria-hidden className={cn("pointer-events-none absolute inset-x-8 -top-px h-px bg-linear-to-r from-transparent to-transparent", t.line)} />
       <span aria-hidden className={cn("pointer-events-none absolute -right-12 -top-12 size-40 rounded-full opacity-15 blur-3xl dark:opacity-25", t.glow)} />
 

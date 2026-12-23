@@ -26,6 +26,7 @@ export function NewIncidentAlert() {
   const warnedBlocked = React.useRef(false);
 
   const play = useSound("/notification.mp3", {
+    enabled: listens,
     onBlocked: () => {
       if (warnedBlocked.current) return;
       warnedBlocked.current = true;

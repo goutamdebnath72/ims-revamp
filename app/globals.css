@@ -27,6 +27,8 @@
   --app-header-pr: calc(var(--page-gutter) - 1px);
   /* The main column's top and bottom padding; the one-screen pages (components/dashboard/fitPage.css) subtract it from the window's height. */
   --app-main-py: 1.5rem;
+  /* The colour of the active card's border and glow (the Raise page, .step-card), written once. Light page: a deeper terracotta, because the soft salmon is too weak on white (my choice, 2026-12-22). The dark page has the soft salmon, below. */
+  --active-card-rgb: 214 95 66;
 }
 @media (min-width: 64rem) {
   :root {
@@ -154,6 +156,8 @@
 }
 
 :root[data-theme="dark"] {
+  /* The dark page: the soft salmon of the chat box border I liked, measured from a screenshot, 230 141 119 (it was red until 2026-12-22). */
+  --active-card-rgb: 230 141 119;
   color-scheme: dark;
   --ess-page: #04111c;
   --ess-card: rgb(12 30 46 / 0.62);
@@ -386,15 +390,16 @@ html.theme-fade *::after {
 
 /* No picture or icon can be saved, dragged, selected or printed: the rule and its style are dsp-shared/ImageGuard (mounted in the layout). */
 
-/* THE ACTIVE STEP CARD of a self-check (components/raise/shared/StepCard.tsx; my rule, 2026-12-20, look chosen 2026-12-21): the step being followed is lifted a little and wears a thin red border that glows and fades again, slowly. The steps already followed stay flat and quiet.
-   The ring is a solid red layer of which only the edge is shown (the mask cuts out the middle); the glow around it is the card's own shadow. Under reduced motion the border stands still and fully red. */
-@keyframes step-red-ring {
+/* THE ACTIVE STEP CARD of a self-check (components/raise/shared/StepCard.tsx; my rule, 2026-12-20, look chosen 2026-12-21): the step being followed is lifted a little and wears a thin salmon border that glows and fades again, slowly (colour: --active-card-rgb, 2026-12-22; it was red). The steps already followed stay flat and quiet.
+   The ring is a solid layer of that colour of which only the edge is shown (the mask cuts out the middle); the glow around it is the card's own shadow. Under reduced motion the border stands still at full colour. */
+/* The big cards of the page (Title & Description, Contact & Submit: RaiseCard with `flow`) wear the same glow. They hide what lies outside their edge, so their ring is drawn just inside it, and they keep the quick fade of a card that unlocks. */
+@keyframes step-glow-ring {
   0%, 100% { opacity: 0.4; }
   50% { opacity: 1; }
 }
-@keyframes step-red-halo {
-  0%, 100% { box-shadow: 0 0.25rem 0.9rem -0.4rem rgb(0 0 0 / 0.45), 0 0 0 0 rgb(239 68 68 / 0); }
-  50% { box-shadow: 0 0.25rem 0.9rem -0.4rem rgb(0 0 0 / 0.45), 0 0 1.1rem 0.1rem rgb(239 68 68 / 0.65); }
+@keyframes step-glow-halo {
+  0%, 100% { box-shadow: 0 0.25rem 0.9rem -0.4rem rgb(0 0 0 / 0.45), 0 0 0 0 rgb(var(--active-card-rgb) / 0); }
+  50% { box-shadow: 0 0.25rem 0.9rem -0.4rem rgb(0 0 0 / 0.45), 0 0 1.1rem 0.1rem rgb(var(--active-card-rgb) / 0.6); }
 }
 .step-card {
   position: relative;
@@ -402,7 +407,7 @@ html.theme-fade *::after {
 }
 .step-card[data-step-active="true"] {
   transform: translateY(-0.1875rem);
-  animation: step-red-halo 2s ease-in-out infinite;
+  animation: step-glow-halo 2s ease-in-out infinite;
 }
 .step-card[data-step-active="true"]::before {
   content: "";
@@ -410,12 +415,18 @@ html.theme-fade *::after {
   inset: -0.125rem;
   border-radius: inherit;
   padding: 0.125rem;
-  background: #ef4444;
+  background: rgb(var(--active-card-rgb));
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  animation: step-red-ring 2s ease-in-out infinite;
+  animation: step-glow-ring 2s ease-in-out infinite;
   pointer-events: none;
+}
+.step-card-panel {
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.35s ease, opacity 0.2s ease;
+}
+.step-card-panel[data-step-active="true"]::before {
+  inset: 0;
 }
 @media (prefers-reduced-motion: reduce) {
   .step-card[data-step-active="true"],
