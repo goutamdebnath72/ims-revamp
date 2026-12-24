@@ -7,8 +7,8 @@ import { suggestionFor } from "@/lib/raise-location";
 import { paxSuggestion } from "@/lib/raise-pax";
 import { usePaxForLocation } from "./usePaxForLocation";
 import { AreaPaxField } from "./AreaPaxField";
-import { PaxListedTick } from "./PaxListedTick";
-import { askListedTick } from "@/lib/raise-pax-listed";
+import { PaxContactQuestions } from "./PaxContactQuestions";
+import { NO_PAX_ANSWERS, activeChoice, askActive, askPaxQuestions, availableChoice, contactAnswerProblems, showAvailableQuestion, type PaxAnswers } from "@/lib/raise-pax-answers";
 import { areaPaxProblem } from "@/lib/raise-area-pax";
 import { buildChecklist } from "@/lib/raise-checklist";
 import { buildPayload, submitProblems } from "@/lib/raise-submit";
@@ -271,8 +271,8 @@ export default function RaiseIncidentForm({
   const hasTicketSubject = subject.known && !subject.caller;
   const paxHere = usePaxForLocation(hasTicketSubject ? (subject.other ? subject.ticketNo : "") : null, formData.location, hasTicketSubject);
   // A non-executive's Contact Number box gets them (one is filled in); an executive never has one filled in, but the Area PAX box lists them behind its chevron.
-  // The "listed in the PAX directory" tick (lib/raise-pax-listed.ts): kept as the number it was ticked for, so changing the number un-ticks it
-  const [paxTickedFor, setPaxTickedFor] = React.useState("");
+  // The two ticks under a typed PAX (lib/raise-pax-answers.ts): each is kept with the number it was given for, so changing the number clears it
+  const [paxAnswers, setPaxAnswers] = React.useState<PaxAnswers>(NO_PAX_ANSWERS);
   const paxPlan = React.useMemo(() => paxSuggestion(isExecutive, paxHere), [isExecutive, paxHere]);
   useAutoFill(isExecutive ? ownContactFor(true, subject.known ? subject.contactNo : null) : paxPlan.fill, formData.contactNumber, contactTouchedRef, (v) => setFormData((prev) => ({ ...prev, contactNumber: v })));
 
@@ -362,8 +362,9 @@ export default function RaiseIncidentForm({
       userSailPNo: user?.sailPNo,
       foundUser,
       sapUserMode,
+      raisedForOther: subject.other && !outsideOn,
     }),
-    [isExecutive, user?.ticketNo, user?.sailPNo, foundUser, sapUserMode]
+    [isExecutive, user?.ticketNo, user?.sailPNo, foundUser, sapUserMode, subject.other, outsideOn]
   );
 
   const handleFieldChange = (
@@ -1101,39 +1102,46 @@ export default function RaiseIncidentForm({
         formData.contactNumber.trim(),
         validationCtx
       ) &&
-      !areaPaxProblem(isExecutive, formData.areaPax, formData.areaPaxConfirmed)
+      !areaPaxProblem(isExecutive, formData.areaPax, formData.areaPaxConfirmed) &&
+      (outsideOn || !Object.values(contactAnswerProblems(isExecutive, formData.contactNumber, paxAnswers, paxHere, subject.other)).some(Boolean))
   );
+
+  // EVERYTHING the Submit button depends on, asked live (lib/raise-submit.ts): the button stays off until every rule is met, and a press runs the same check again.
+  const submitProblemsNow = submitProblems({
+    formData,
+    ctx: validationCtx,
+    isExecutive,
+    forOtherByAdmin: isAdmin && raiseFor === "other",
+    affectedTicketNoInput,
+    outsideCaller,
+    isSapIncidentType,
+    sapUserMode,
+    sapSingleConfirmed,
+    sapMultiUserId,
+    isCheckingSapId,
+    sapIdBlockedByDirectory,
+    sapMultiLockStatus,
+    sapMultiAction,
+    isConnectivityType,
+    connectivityReady: connectivityTriage.isReadyToProceed,
+    isBiometricType,
+    biometricReady: biometricTriage.isReadyToProceed,
+    isCctvType,
+    cctvReady: cctvTriage.isReadyToProceed,
+    isNeedCheckType,
+    needCheckReady: needTriage.isReadyToProceed,
+    isCard2Unlocked,
+    isCard3Unlocked,
+    paxAnswers,
+    paxHere,
+    raisedForOther: subject.other,
+  });
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (isSubmitting) return; // already on its way (Enter pressed again, say)
     // The checks and the payload are the pure rules of lib/raise-submit.ts.
-    const { errors: found, ready } = submitProblems({
-      formData,
-      ctx: validationCtx,
-      isExecutive,
-      forOtherByAdmin: isAdmin && raiseFor === "other",
-      affectedTicketNoInput,
-      outsideCaller,
-      isSapIncidentType,
-      sapUserMode,
-      sapSingleConfirmed,
-      sapMultiUserId,
-      isCheckingSapId,
-      sapIdBlockedByDirectory,
-      sapMultiLockStatus,
-      sapMultiAction,
-      isConnectivityType,
-      connectivityReady: connectivityTriage.isReadyToProceed,
-      isBiometricType,
-      biometricReady: biometricTriage.isReadyToProceed,
-      isCctvType,
-      cctvReady: cctvTriage.isReadyToProceed,
-      isNeedCheckType,
-      needCheckReady: needTriage.isReadyToProceed,
-      isCard2Unlocked,
-      isCard3Unlocked,
-    });
+    const { errors: found, ready } = submitProblemsNow;
     setErrors(found);
     if (!ready) return;
     onSubmit(
@@ -1141,7 +1149,8 @@ export default function RaiseIncidentForm({
         formData,
         isExecutive,
         paxHere,
-        paxTickedFor,
+        paxAnswers,
+        raisedForOther: subject.other,
         isSapIncidentType,
         sapUserMode,
         sapMultiUserId,
@@ -1830,7 +1839,7 @@ export default function RaiseIncidentForm({
                   name="contactNumber"
                   required
                   maxLength={10}
-                  placeholder={isExecutive ? "10 digit CUG (943479xxxx)" : "5 digit PAX (4xxxx) OR executive CUG"}
+                  placeholder={isExecutive ? "10 digit CUG (943479xxxx)" : subject.other && !outsideOn ? "5 digit PAX (4xxxx) of this person" : "5 digit PAX (4xxxx) OR executive CUG"}
                   value={formData.contactNumber}
                   onChange={(e) =>
                     handleFieldChange("contactNumber", e.target.value)
@@ -1842,8 +1851,24 @@ export default function RaiseIncidentForm({
                   onPick={(p) => handleFieldChange("contactNumber", p)}
                   suggestionsLabel="PAX numbers used at this location"
                 />
-                {!outsideOn && askListedTick(isExecutive, formData.contactNumber, formData.location, paxHere) && (
-                  <PaxListedTick checked={paxTickedFor === formData.contactNumber.trim()} onChange={(c) => setPaxTickedFor(c ? formData.contactNumber.trim() : "")} />
+                {!outsideOn && askPaxQuestions(isExecutive, formData.contactNumber, subject.other) && (
+                  <PaxContactQuestions
+                    askActive={askActive(isExecutive, formData.contactNumber)}
+                    active={activeChoice(paxAnswers, formData.contactNumber, paxHere)}
+                    onActive={(yes) => {
+                      setPaxAnswers((a) => ({ ...a, active: { pax: formData.contactNumber.trim(), yes } }));
+                      setErrors((prev) => (prev.paxActive ? { ...prev, paxActive: "" } : prev));
+                    }}
+                    showAvailable={showAvailableQuestion(isExecutive, formData.contactNumber, subject.other, paxAnswers, paxHere)}
+                    available={availableChoice(paxAnswers, formData.contactNumber)}
+                    onAvailable={(yes) => {
+                      setPaxAnswers((a) => ({ ...a, available: { pax: formData.contactNumber.trim(), yes } }));
+                      setErrors((prev) => (prev.paxAvailable ? { ...prev, paxAvailable: "" } : prev));
+                    }}
+                    forOther={subject.other}
+                    activeError={errors.paxActive}
+                    availableError={errors.paxAvailable}
+                  />
                 )}
                 {isExecutive && (
                   <AreaPaxField
@@ -1878,7 +1903,7 @@ export default function RaiseIncidentForm({
                   type="submit"
                   variant="primary"
                   size="lg"
-                  disabled={!isCard3Unlocked || isSubmitting}
+                  disabled={!submitProblemsNow.ready || isSubmitting}
                   loading={isSubmitting}
                   className="min-w-50 gap-2 shadow-[0_0.75rem_2rem_-0.5rem_rgb(2_132_199/0.75)]"
                 >

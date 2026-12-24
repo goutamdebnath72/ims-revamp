@@ -28,12 +28,13 @@ const base: SubmitInput = {
   cctvReady: false,
   isCard2Unlocked: true,
   isCard3Unlocked: true,
+  paxAnswers: { active: { pax: form.contactNumber, yes: true }, available: { pax: form.contactNumber, yes: true } }, // he said the PAX works and he will be available at it
 };
 const pay: PayloadInput = {
   formData: form,
   isExecutive: false,
   paxHere: ["42046"],
-  paxTickedFor: "",
+  paxAnswers: { active: null, available: null },
   isSapIncidentType: false,
   sapUserMode: "",
   sapMultiUserId: "",
@@ -117,13 +118,15 @@ test("an ESS password request needs the affected ticket, and not the sender's ow
   assert.equal(submitProblems({ ...ess, formData: { ...ess.formData, affectedTicketNo: "222222" } }).ready, true);
 });
 
-test("the payload carries the trimmed fields, and the PAX tick only for a number that is listed", () => {
+test("the payload carries the trimmed fields, and the PAX answers, and a sighting only for an active number", () => {
   const p = buildPayload(pay);
-  assert.equal(p.description, "It is slow.");
+  assert.equal(p.description, "It is slow.\n\nContact PAX: PAX 42046 | PAX Active: Yes | Available For C&IT Call: No", "both answers travel with the incident");
   assert.equal(p.paxListed, true, "the number is on offer for the place");
   assert.equal("areaPax" in p, false);
   assert.equal(buildPayload({ ...pay, formData: { ...form, contactNumber: "42099" } }).paxListed, false);
-  assert.equal(buildPayload({ ...pay, formData: { ...form, contactNumber: "42099" }, paxTickedFor: "42099" }).paxListed, true);
+  assert.equal(buildPayload({ ...pay, formData: { ...form, contactNumber: "42099" }, paxAnswers: { active: { pax: "42099", yes: true }, available: { pax: "42099", yes: true } } }).paxListed, true);
+  assert.match(buildPayload({ ...pay, raisedForOther: true }).description, /PAX Active: Yes \| Available For C&IT Call: No$/, "raised for somebody else: both answers are written too");
+  assert.equal(buildPayload({ ...pay, outsideCaller: { name: "A", org: "B" } }).description, "It is slow.", "an outside caller is not asked");
 });
 
 test("an executive's confirmed area PAX goes with the incident, an unconfirmed one does not", () => {
@@ -134,17 +137,20 @@ test("an executive's confirmed area PAX goes with the incident, an unconfirmed o
 });
 
 test("the SAP, connectivity and biometric lines are added to the description in that order", () => {
+  // the PAX answers line (tested above) sits right after the person's words; these checks look at the lines after it
+  const bare = (d: string) => d.replace(/\n\nContact PAX:[^\n]*/, "");
   const single = buildPayload({ ...pay, isSapIncidentType: true, sapUserMode: "single" });
-  assert.equal(single.description, "It is slow.\n\nSAP Account Type: Single User (SAIL P/No: 123456)");
+  assert.equal(bare(single.description), "It is slow.\n\nSAP Account Type: Single User (SAIL P/No: 123456)");
   assert.equal(single.sapUserMode, "single");
-  assert.equal(buildPayload({ ...pay, isSapIncidentType: true, sapUserMode: "single", userSailPNo: null }).description, "It is slow.\n\nSAP Account Type: Single User (SAIL P/No: from profile)");
+  assert.equal(bare(buildPayload({ ...pay, isSapIncidentType: true, sapUserMode: "single", userSailPNo: null }).description), "It is slow.\n\nSAP Account Type: Single User (SAIL P/No: from profile)");
   const multi = buildPayload({ ...pay, isSapIncidentType: true, sapUserMode: "multi", sapMultiUserId: " SHARED01 ", sapMultiLockStatus: "locked", sapMultiAction: "reset_and_unlock" });
   assert.match(multi.description, /Group User \(SAP Login ID: shared01 \| SAP Screen Status: Locked in Red \| Requested Action: Reset password & unlock the ID/);
   assert.deepEqual([multi.sapMultiUserId, multi.sapMultiLockStatus, multi.sapMultiAction], ["SHARED01", "locked", "reset_and_unlock"]);
   const all = buildPayload({ ...pay, isConnectivityType: true, connectivitySummaryLines: ["Ping: ok"], isBiometricType: true, biometricSummaryLines: ["Finger: dry"] });
-  assert.equal(all.description, "It is slow.\n\nPing: ok\n\nFinger: dry");
-  assert.equal(buildPayload({ ...pay, isCctvType: true, cctvSummaryLines: ["=== CCTV ===", "RESULT: x"] }).description, "It is slow.\n\n=== CCTV ===\nRESULT: x");
-  assert.equal(buildPayload({ ...pay, isCctvType: false, cctvSummaryLines: ["x"] }).description, "It is slow.");
+  assert.equal(bare(all.description), "It is slow.\n\nPing: ok\n\nFinger: dry");
+  assert.equal(bare(buildPayload({ ...pay, isCctvType: true, cctvSummaryLines: ["=== CCTV ===", "RESULT: x"] }).description), "It is slow.\n\n=== CCTV ===\nRESULT: x");
+  assert.equal(bare(buildPayload({ ...pay, isCctvType: false, cctvSummaryLines: ["x"] }).description), "It is slow.");
+  assert.match(single.description, /^It is slow\.\n\nContact PAX: .*\n\nSAP Account Type:/, "the contact line stays when an SAP line follows");
 });
 
 test("the person an administrator raises for is named by id", () => {
@@ -179,4 +185,25 @@ test("a caller who is not a DSP employee is not asked for a department; a DSP em
   const noDept = { ...base, formData: { ...form, department: "" }, forOtherByAdmin: true };
   assert.equal(submitProblems({ ...noDept, outsideCaller: { name: "Milan Mandal", org: "CISF" } }).errors.department, undefined);
   assert.ok(submitProblems({ ...noDept, affectedTicketNoInput: "222222" }).errors.department);
+});
+
+test("a dead PAX, or a person who will not be at the number, cannot submit; he must give another", () => {
+  const dead = { ...base, paxAnswers: { active: { pax: "42046", yes: false }, available: { pax: "42046", yes: true } } };
+  assert.match(submitProblems(dead).errors.paxActive ?? "", /another PAX \(or the CUG number of a relevant executive\) that works/);
+  assert.equal(submitProblems(dead).ready, false);
+  const notThere = { ...base, paxAnswers: { active: { pax: "42046", yes: true }, available: { pax: "42046", yes: false } } };
+  assert.match(submitProblems(notThere).errors.paxAvailable ?? "", /another PAX \(or the CUG number of a relevant executive\) where you will be/);
+  assert.equal(submitProblems({ ...base, paxAnswers: { active: null, available: null } }).ready, false, "not answered is not allowed either");
+  assert.equal(submitProblems({ ...notThere, raisedForOther: true }).ready, false, "raised for somebody else the raiser must confirm the person is available too");
+  assert.equal(submitProblems({ ...base, raisedForOther: true }).ready, true, "and then it can go");
+  assert.equal(submitProblems({ ...dead, outsideCaller: { name: "A", org: "B" } }).errors.paxActive, undefined, "an outside caller is the administrator's to ask by voice");
+  assert.equal(submitProblems({ ...base, formData: { ...form, contactNumber: "9434791234" }, paxAnswers: { active: null, available: null } }).errors.paxAvailable !== undefined, true, "a relevant executive's CUG needs the second yes");
+});
+
+test("the Submit button stays off until every rule is met (owner, 2026-12-23): it reads the same live check that a press runs", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  const form = readFileSync(join(process.cwd(), "components", "raise", "RaiseIncidentForm.tsx"), "utf8");
+  assert.match(form, /disabled=\{!submitProblemsNow\.ready \|\| isSubmitting\}/);
+  assert.match(form, /const \{ errors: found, ready \} = submitProblemsNow;/);
 });

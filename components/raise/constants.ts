@@ -1,5 +1,6 @@
 import { ticketNoProblem } from "dsp-shared/ticketNo";
 import { isBamsTypeName } from "@/lib/bams-type";
+import { otherPersonNumberProblem } from "@/lib/raise-contact";
 import type {
   FieldValidationContext,
   RaiseIncidentFormData,
@@ -100,6 +101,7 @@ export function validateRaiseField(
           ? ""
           : "Enter a valid 10-digit executive CUG mobile number.";
       }
+      if (ctx.raisedForOther) return otherPersonNumberProblem(false, true, value);
       return DEPT_PAX_REGEX.test(value) || EXECUTIVE_CUG_REGEX.test(value)
         ? ""
         : "Enter a valid 5-digit Dept PAX No. starting with 4, or a 10-digit executive CUG No.";

@@ -9,7 +9,6 @@ import {
   PhoneCall,
   ShieldCheck,
 } from "lucide-react";
-import { Badge } from "@/components/ui/Badge"; // direct file, not the components/ui barrel (which drags every picker and popover into the sign-in page; my rule, 2026-12-23)
 import { LoginInfoDialog, type LoginTopic } from "@/components/login/lazyLoginInfoDialog";
 
 export default function LoginInfoPanel() {
@@ -73,12 +72,11 @@ export default function LoginInfoPanel() {
                   </p>
                 </div>
               </div>
-              <Badge
-                tone="primary"
-                className="px-3 py-1 font-mono text-sm font-bold tracking-wider"
-              >
-                42046
-              </Badge>
+              {/* THE HELP DESK PAX, BIGGER AND IMPOSSIBLE TO MISS (my request, 2026-12-24): a warm amber plate with the number only; the word PAX is already in the line beside it ("Login & PAX support") */}
+              <span className="inline-flex shrink-0 items-center rounded-xl bg-gradient-to-br from-amber-300 to-orange-500 px-3 py-1 text-amber-950 shadow-[0_0.5rem_1.25rem_-0.4rem_rgb(245_158_11/0.75)] ring-1 ring-white/40">
+                {/* measured: the digits sit a little high in their line box (pt) and letter spacing leaves a gap after the last digit (-mr), so the margin is equal on all four sides */}
+                <span className="-mr-[0.05em] pt-[0.083em] font-mono text-2xl font-extrabold leading-none tracking-wider">42046</span>
+              </span>
             </div>
 
             <button

@@ -14,6 +14,7 @@ import { useParams } from "next/navigation";
 import { FileQuestion, TriangleAlert } from "lucide-react";
 import { Button, EmptyState, SegmentedControl, Skeleton } from "@/components/ui";
 import { IncidentHero } from "@/components/incident/details/IncidentHero";
+import { ContactNotice } from "@/components/incident/ContactNotice";
 import { OnBehalfBanner } from "@/components/incident/OnBehalfBanner";
 import { onBehalfView } from "@/lib/on-behalf";
 import { AuditThread } from "@/components/incident/details/AuditThread";
@@ -69,6 +70,8 @@ export default function IncidentDetailsPage() {
     <div className="@container space-y-6">
       <IncidentHero incident={incident} onBack={goBack} />
       <OnBehalfBanner view={onBehalfView(user, incident)} />
+      {/* how to reach the person: the admin and sup-admin from the start, a vendor / Telecom / ETL once it is referred to them (they cannot open it before); not the person himself */}
+      {!flags.isRequestor && (flags.isAdmin || flags.isAssignedAMC || flags.isTelecomUser || flags.isEtlUser) && <ContactNotice incident={incident} />}
 
       <SegmentedControl<Side> label="Show" value={side} onChange={setSide} className="@4xl:hidden" options={[{ value: "activity", label: "Audit trail & actions" }, { value: "details", label: "Full details" }]} />
 

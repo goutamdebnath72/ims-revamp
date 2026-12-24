@@ -18,7 +18,7 @@ export interface RaiseIncidentFormData {
 export interface RaiseIncidentPayload extends Omit<RaiseIncidentFormData, "areaPax" | "areaPaxConfirmed"> {
   areaPax?: string;
   areaPaxConfirmed?: boolean;
-  /** The Contact Number is a department PAX that is listed for the place (picked from the offers, or ticked): only then is it recorded as a sighting (lib/raise-pax-listed.ts). */
+  /** The Contact Number is a department PAX that is listed for the place (picked from the offers, or ticked): only then is it recorded as a sighting (lib/raise-pax-answers.ts). */
   paxListed?: boolean;
   affectedUserId?: string;
   /** A caller who is not a DSP employee (lib/outside-caller.ts): the name and organisation the admin typed; the server builds the incident's "Job from" line from them. */
@@ -57,6 +57,8 @@ export interface FieldValidationContext {
   userSailPNo?: string | null;
   foundUser: UserSummaryDTO | null;
   sapUserMode?: SapUserMode;
+  /** The incident is about somebody else (not an outside caller): the number must be that person's own (lib/raise-contact.ts). */
+  raisedForOther?: boolean;
 }
 
 export interface ConnectivityTriageState {

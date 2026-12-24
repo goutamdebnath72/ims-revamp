@@ -9,7 +9,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { fingerprintOf } from "dsp-shared/lockFingerprint";
 
-const LOCKED_FINGERPRINT = "54c695e1c07b68b3";
+const LOCKED_FINGERPRINT = "f346e5ed8ab29db3"; // renewed 2026-12-24 (4th time: the number centred to the pixel, measured; before: e45a67d7d5afe7dc); (3rd time: less margin round the number; before: c588581001092cfc); (2nd time): the help desk PAX on the left panel is a bigger amber plate with the number only (my request); before: 1324b766c64d066f; before that 54c695e1c07b68b3
 
 const TSX = [
   "app/login/page.tsx",

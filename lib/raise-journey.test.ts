@@ -2,7 +2,7 @@
 // Run: node --import ./lib/test-alias.mjs --test lib/raise-journey.test.ts
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseSapAccount, journeySummary, parseDescription, partTone } from "./raise-journey";
+import { parseContactPax, parseSapAccount, journeySummary, parseDescription, partTone } from "./raise-journey";
 import { cctvTriage, INITIAL_CCTV_ANSWERS } from "./cctv-triage";
 import { INITIAL_SERVICE_STATUS } from "./connectivity-services";
 
@@ -94,4 +94,12 @@ test("the SAP account line is read into the group ID, the screen status and the 
   assert.deepEqual([s.mode, s.pNo, s.loginId], ["single", "123", ""]);
   assert.equal(parseSapAccount("something else").mode, "other");
   assert.equal(parseSapAccount("").mode, "other");
+});
+
+test("the two answers under a typed PAX are read from their line and kept out of the person's words", () => {
+  const d = parseDescription("It is slow.\n\nContact PAX: PAX 42099 | PAX Active: Yes | Available For C&IT Call: No");
+  assert.equal(d.text, "It is slow.");
+  assert.deepEqual(parseContactPax(d.contactPax), { active: "Yes", available: "No" });
+  assert.deepEqual(parseContactPax("PAX 42099 | PAX Active: No"), { active: "No", available: "" });
+  assert.deepEqual(parseContactPax(parseDescription("old incident").contactPax), { active: "", available: "" });
 });

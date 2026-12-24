@@ -6,6 +6,7 @@ import * as React from "react";
 import { cn } from "dsp-shared/cn";
 import { Cctv, MapPin, Tag, UserRound, UsersRound } from "lucide-react";
 import { affectedTicketOf } from "@/lib/on-behalf";
+import { parseContactPax, parseDescription } from "@/lib/raise-journey";
 import type { IncidentDTO } from "@/lib/types";
 import { CctvSetupDiagram } from "@/components/cctv/CctvSetupDiagram";
 import { isCctvIncidentType } from "@/components/raise/constants";
@@ -22,6 +23,12 @@ function Fact({ label, children }: { label: string; children?: React.ReactNode }
       <dd className="mt-0.5 whitespace-pre-wrap break-words text-sm font-medium text-ink">{children}</dd>
     </div>
   );
+}
+
+/** "Yes" in green, "No" in red (the answers under a typed PAX); nothing when the question was not asked. */
+function YesNo({ value }: { value: "" | "Yes" | "No" }) {
+  if (!value) return null;
+  return <span className={cn("font-bold", value === "Yes" ? "text-emerald-600 dark:text-emerald-300" : "text-rose-600 dark:text-rose-300")}>{value}</span>;
 }
 
 /** Each block of the column has its own colour, so it is found at a glance: the same colour on its band, its line and its icon. (Whole class names, so Tailwind sees them.) */
@@ -56,6 +63,7 @@ function Card({ icon, tone, title, children }: { icon: React.ReactNode; tone: To
 
 export function DetailsPanel({ incident }: { incident: IncidentDTO }) {
   const r = incident.requestor;
+  const pax = React.useMemo(() => parseContactPax(parseDescription(incident.description).contactPax), [incident.description]);
   const affected = affectedTicketOf(incident);
   return (
     <div className="space-y-4">
@@ -76,6 +84,8 @@ export function DetailsPanel({ incident }: { incident: IncidentDTO }) {
         <Fact label="Department">{citName(r?.department?.name)}</Fact>
         {/* the number given for THIS incident first; the number registered for the person only when it differs (older incidents have only that one) */}
         <Fact label="Contact no. (for this incident)">{incident.contactNo}</Fact>
+        <Fact label="PAX is active"><YesNo value={pax.active} /></Fact>
+        <Fact label="Available to talk with C&IT on it"><YesNo value={pax.available} /></Fact>
         {r?.contactNo && r.contactNo !== incident.contactNo && <Fact label={incident.contactNo ? "Contact no. (registered)" : "Contact no."}>{r.contactNo}</Fact>}
         <Fact label="Email">{r?.emailId}</Fact>
         <Fact label="Email (NIC)">{r?.emailIdNic}</Fact>

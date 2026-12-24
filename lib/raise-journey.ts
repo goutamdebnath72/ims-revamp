@@ -47,6 +47,8 @@ export interface ParsedDescription {
   text: string;
   /** "Single User (SAIL P/No: ...)" for an SAP password incident, else "". */
   sapAccount: string;
+  /** What follows "Contact PAX:" (the two answers under a typed PAX, lib/raise-pax-answers.ts), else "". Read it with parseContactPax. */
+  contactPax: string;
   checks: JourneyCheck[];
 }
 
@@ -61,6 +63,7 @@ const HEADERS: { match: RegExp; kind: CheckKind; title: string }[] = [
 const headerOf = (line: string) => HEADERS.find((h) => h.match.test(line.trim()));
 
 const SAP_LINE = /^SAP Account Type:\s*(.*)$/;
+const CONTACT_PAX_LINE = /^Contact PAX:\s*(.*)$/;
 const STEP_LINE = /^(\d+)\.\s+(.*)$/;
 const RESULT_LINE = /^RESULT:\s*(.*)$/;
 
@@ -78,10 +81,13 @@ export function parseDescription(description: string | null | undefined): Parsed
   const wordsPart = first === -1 ? lines : lines.slice(0, first);
 
   let sapAccount = "";
+  let contactPax = "";
   const words: string[] = [];
   for (const l of wordsPart) {
     const sap = SAP_LINE.exec(l.trim());
+    const pax = CONTACT_PAX_LINE.exec(l.trim());
     if (sap) sapAccount = sap[1].trim();
+    else if (pax) contactPax = pax[1].trim();
     else words.push(l);
   }
 
@@ -105,7 +111,22 @@ export function parseDescription(description: string | null | undefined): Parsed
     }
     for (const c of checks) c.direct = c.notes.some((n) => /^Selection:\s*Request (Visit|Support) Directly/i.test(n)); // I count only the line the check itself writes; a word in the admin's own note (e.g. "declined") must not count
   }
-  return { text: words.join("\n").trim(), sapAccount, checks };
+  return { text: words.join("\n").trim(), sapAccount, contactPax, checks };
+}
+
+export interface ContactPaxAnswers {
+  /** "Yes", "No", or "" when that question was not asked. */
+  active: "" | "Yes" | "No";
+  available: "" | "Yes" | "No";
+}
+
+/** The two answers out of the "Contact PAX" line (see lib/raise-pax-answers.ts for how it is written). */
+export function parseContactPax(line: string): ContactPaxAnswers {
+  const answer = (label: RegExp): "" | "Yes" | "No" => {
+    const m = label.exec(line);
+    return m ? (/^yes$/i.test(m[1]) ? "Yes" : "No") : "";
+  };
+  return { active: answer(/PAX Active:\s*(\w+)/i), available: answer(/Available For C&IT Call:\s*(\w+)/i) };
 }
 
 export interface SapAccount {

@@ -7,7 +7,7 @@
 //   buildPayload(input)    what is sent to the server: the trimmed fields, the executive's confirmed area PAX, the "listed in the PAX directory" tick, and the SAP / connectivity / biometric lines added to the description.
 // It knows nothing of React or of the screen.
 import { areaPaxProblem, areaPaxToKeep } from "./raise-area-pax";
-import { paxIsListed } from "./raise-pax-listed";
+import { contactAnswerProblems, contactPaxLine, paxIsListed, type PaxAnswers } from "./raise-pax-answers";
 import { callerProblem } from "./outside-caller";
 import { validateRaiseField } from "@/components/raise/constants";
 import type {
@@ -47,14 +47,19 @@ export interface SubmitInput {
   needCheckReady?: boolean;
   isCard2Unlocked: boolean;
   isCard3Unlocked: boolean;
+  /** What was ticked under the number, and whether the incident is about somebody else (then the availability question is not asked: lib/raise-pax-answers.ts). */
+  paxAnswers?: PaxAnswers;
+  paxHere?: readonly string[];
+  raisedForOther?: boolean;
 }
 
 export interface PayloadInput {
   formData: RaiseIncidentFormData;
   isExecutive: boolean;
-  /** The department PAX numbers on offer for the place, and the number the person ticked "listed" for. */
+  /** The department PAX numbers on offer for the place, and what the person ticked under the number (lib/raise-pax-answers.ts); `raisedForOther`: the incident is about somebody else, so only the PAX question is asked. */
   paxHere: readonly string[];
-  paxTickedFor: string;
+  paxAnswers: PaxAnswers;
+  raisedForOther?: boolean;
   isSapIncidentType: boolean;
   sapUserMode: SapUserMode;
   sapMultiUserId: string;
@@ -160,6 +165,11 @@ export function submitProblems(input: SubmitInput): { errors: Record<string, str
   // ---- the third card
   const contactErr = validateRaiseField("contactNumber", trimmed.contactNumber, ctx);
   if (contactErr) errors.contactNumber = contactErr;
+  if (!input.outsideCaller) {
+    const said = contactAnswerProblems(input.isExecutive, trimmed.contactNumber, input.paxAnswers ?? { active: null, available: null }, input.paxHere ?? [], Boolean(input.raisedForOther));
+    if (said.active) errors.paxActive = said.active;
+    if (said.available) errors.paxAvailable = said.available;
+  }
   const areaErr = areaPaxProblem(input.isExecutive, trimmed.areaPax, trimmed.areaPaxConfirmed);
   if (areaErr) errors.areaPax = areaErr;
   return { errors, ready: Object.keys(errors).length === 0 };
@@ -173,8 +183,11 @@ export function buildPayload(input: PayloadInput): RaiseIncidentPayload {
   const payload: RaiseIncidentPayload = {
     ...rest,
     ...(keptArea ? { areaPax: keptArea, areaPaxConfirmed: true } : {}),
-    paxListed: paxIsListed(input.isExecutive, rest.contactNumber, rest.location, input.paxHere, input.paxTickedFor),
+    paxListed: paxIsListed(input.isExecutive, rest.contactNumber, rest.location, input.paxHere, input.paxAnswers),
   };
+  // a caller who is not a DSP employee was never asked the two questions (the administrator speaks with them)
+  const paxLine = input.outsideCaller ? "" : contactPaxLine(input.isExecutive, rest.contactNumber, input.paxHere, input.paxAnswers, Boolean(input.raisedForOther));
+  if (paxLine) payload.description = `${payload.description}\n\n${paxLine}`;
   if (input.isSapIncidentType && input.sapUserMode) {
     payload.sapUserMode = input.sapUserMode;
     if (input.sapUserMode === "multi") {
@@ -190,7 +203,7 @@ export function buildPayload(input: PayloadInput): RaiseIncidentPayload {
       input.sapUserMode === "single"
         ? `Single User (SAIL P/No: ${input.userSailPNo ?? "from profile"})`
         : `Group User (SAP Login ID: ${input.sapMultiUserId.trim().toLowerCase()} | SAP Screen Status: Locked in Red | Requested Action: ${multiActionLabel})`;
-    payload.description = `${trimmed.description}\n\nSAP Account Type: ${sapDetails}`;
+    payload.description = `${payload.description}\n\nSAP Account Type: ${sapDetails}`;
   }
   if (input.isConnectivityType && input.connectivitySummaryLines.length > 0) {
     payload.description = `${payload.description}\n\n${input.connectivitySummaryLines.join("\n")}`;

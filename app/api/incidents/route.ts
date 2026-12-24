@@ -7,6 +7,8 @@ import { getShiftTimestamps } from "@/lib/date-helpers";
 import { isRestrictedMultiSapId } from "@/lib/sap-id-guard";
 import { isExecutiveTicket, validateRaiseSubmission } from "@/lib/raise-rules";
 import { areaPaxProblem, areaPaxToKeep } from "@/lib/raise-area-pax";
+import { otherPersonNumberProblem } from "@/lib/raise-contact";
+import { contactAnswerProblemInDescription } from "@/lib/raise-pax-answers";
 import { rememberPlace } from "@/lib/locationMemoryRepo";
 import { lockPax } from "@/lib/locationPaxRepo";
 import { resolveSubject } from "@/lib/raiseSubjectRepo";
@@ -82,8 +84,14 @@ export async function POST(request: Request) {
     if (invalid) {
       return NextResponse.json({ error: invalid }, { status: 400 });
     }
-    // An executive's optional PAX of the affected area: refused unless it is a PAX and confirmed working (lib/raise-area-pax.ts); nobody else's is kept.
+    // The contact number is the right person's, and the person is at it (lib/raise-contact.ts, lib/raise-pax-answers.ts; owner, 2026-12-23, zero compromise): raised for somebody else, a non-executive's number must be their PAX; a non-executive must say his PAX works and he will be available at the number; raised for somebody else, the raiser says so for the person it is about (a caller who is not a DSP employee is the administrator's to ask by voice).
+    const byCaller = Boolean(subject.callerLabel);
     const subjectIsExecutive = isExecutiveTicket(subject.ticketNo);
+    const numberProblem = byCaller ? "" : otherPersonNumberProblem(subjectIsExecutive, subject.other, formData.contactNumber);
+    if (numberProblem) return NextResponse.json({ error: `Validation failed: ${numberProblem}` }, { status: 400 });
+    const notThere = byCaller ? "" : contactAnswerProblemInDescription(subjectIsExecutive, formData.contactNumber, formData.description, Boolean(subject.other));
+    if (notThere) return NextResponse.json({ error: `Validation failed: ${notThere}` }, { status: 400 });
+    // An executive's optional PAX of the affected area: refused unless it is a PAX and confirmed working (lib/raise-area-pax.ts); nobody else's is kept.
     const areaProblem = areaPaxProblem(subjectIsExecutive, formData.areaPax, formData.areaPaxConfirmed);
     if (areaProblem) return NextResponse.json({ error: `Validation failed: ${areaProblem}` }, { status: 400 });
     const areaPax = areaPaxToKeep(subjectIsExecutive, formData.areaPax, formData.areaPaxConfirmed);
@@ -193,7 +201,7 @@ export async function POST(request: Request) {
     const createdIncident = outcome.incident;
     // The place is remembered, under the person the incident is about, for the next time the Location box opens (never fails the incident: lib/locationMemoryRepo.ts).
     await rememberPlace(subject.ticketNo, subject.departmentCode, formData.location);
-    // A department PAX given for a location is locked into the PAX directory (department + location + PAX, never a person; lib/raise-pax.ts), when the person vouched for it or it was already on offer there (lib/raise-pax-listed.ts); an unticked typing stays with its incident only.
+    // A department PAX given for a location is locked into the PAX directory (department + location + PAX, never a person; lib/raise-pax.ts), when the person said the PAX is active (or it was already on offer there and he left it ticked) (lib/raise-pax-answers.ts); an unticked typing stays with its incident only.
     // An executive's confirmed-working area PAX is locked in the same way: it is what the PAX there really is.
     if (paxListed === true) await lockPax(subject.departmentCode, formData.location, formData.contactNumber);
     if (areaPax) await lockPax(subject.departmentCode, formData.location, areaPax);
