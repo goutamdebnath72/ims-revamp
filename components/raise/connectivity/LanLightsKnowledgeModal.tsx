@@ -13,6 +13,7 @@ import {
   DialogTitle,
 } from "@/components/ui";
 import { cn } from "dsp-shared/cn";
+import { LanLed } from "./LanLed";
 import {
   LAN_LIGHTS_CASES,
   LAN_LIGHTS_NOTES,
@@ -67,36 +68,6 @@ const STATE_WORD: Record<LedState, string> = {
   blink: "BLINK",
 };
 
-/** One small round light: dark when off, glowing when steady, glowing and flashing when blinking. */
-function Led({
-  state,
-  colour,
-  big = false,
-}: {
-  state: LedState;
-  colour: "amber" | "green";
-  big?: boolean;
-}) {
-  const on = state !== "off";
-  return (
-    <span
-      aria-hidden
-      className={cn(
-        "inline-block shrink-0 rounded-full border border-black/40 transition",
-        big ? "size-5" : "size-3.5",
-        !on && "bg-slate-900/90",
-        on &&
-          colour === "amber" &&
-          "bg-amber-400 shadow-[0_0_0.875rem_0.25rem_rgba(245,158,11,0.8)]",
-        on &&
-          colour === "green" &&
-          "bg-emerald-400 shadow-[0_0_0.875rem_0.25rem_rgba(34,197,94,0.8)]",
-        state === "blink" && "nic-amber-led"
-      )}
-    />
-  );
-}
-
 /** The LAN port picture of one case, with its two lights and their words. */
 function PortPicture({ top, bottom }: { top: LedState; bottom: LedState }) {
   return (
@@ -109,7 +80,7 @@ function PortPicture({ top, bottom }: { top: LedState; bottom: LedState }) {
         <div className="flex h-[7.25rem] w-[6.5rem] items-center justify-between rounded-lg border-2 border-slate-500 bg-linear-to-r from-slate-700 to-slate-800 py-2 pr-2 pl-2.5 shadow-inner">
           <div className="flex h-full flex-col items-center justify-between py-1">
             <div className="flex flex-col items-center gap-0.5">
-              <Led state={top} colour="amber" />
+              <LanLed state={top} colour="amber" size="md" />
               <span className="font-mono text-[0.5rem] font-bold text-amber-300">
                 {STATE_WORD[top]}
               </span>
@@ -118,7 +89,7 @@ function PortPicture({ top, bottom }: { top: LedState; bottom: LedState }) {
               <span className="font-mono text-[0.5rem] font-bold text-emerald-300">
                 {STATE_WORD[bottom]}
               </span>
-              <Led state={bottom} colour="green" />
+              <LanLed state={bottom} colour="green" size="md" />
             </div>
           </div>
           <div className="relative flex h-[4.75rem] w-[3.25rem] items-center justify-end rounded border-2 border-slate-950 bg-slate-950 pr-0.5">
@@ -225,7 +196,7 @@ export function LanLightsKnowledgeModal({
           {/* The two roles */}
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             <div className="flex items-start gap-3 rounded-2xl border border-emerald-500/40 bg-linear-to-br from-emerald-500/14 to-transparent p-3.5">
-              <Led state="steady" colour="green" big />
+              <LanLed state="steady" colour="green" size="lg" />
               <div>
                 <p className="text-[0.9375rem] font-extrabold text-emerald-800 dark:text-emerald-300">
                   {LAN_LIGHTS_ROLES.steady.name}{" "}
@@ -239,7 +210,7 @@ export function LanLightsKnowledgeModal({
               </div>
             </div>
             <div className="flex items-start gap-3 rounded-2xl border border-amber-500/45 bg-linear-to-br from-amber-500/16 to-transparent p-3.5">
-              <Led state="blink" colour="amber" big />
+              <LanLed state="blink" colour="amber" size="lg" />
               <div>
                 <p className="text-[0.9375rem] font-extrabold text-amber-800 dark:text-amber-300">
                   {LAN_LIGHTS_ROLES.blink.name}{" "}

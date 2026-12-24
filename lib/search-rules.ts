@@ -10,6 +10,7 @@ import type { DateTime } from "luxon";
 import { DateTime as LuxonDateTime } from "luxon";
 import type { SearchCriteria } from "@/context/SearchContext";
 import { isSystemIncident } from "@/lib/incident-helpers";
+import { incidentTypeLabel } from "@/lib/list-options";
 import { parsePriorities } from "@/lib/priority-filter";
 import { INCIDENT_TYPES } from "@/lib/constants";
 import { citName } from "dsp-shared/citName";
@@ -180,7 +181,7 @@ export function incidentTypeChoices(types: Array<{ name: string }>, role: string
     if (c === "system") list = list.filter((t) => system(t.name));
     else if (c === "general") list = list.filter((t) => !system(t.name));
   }
-  return [{ value: "any", label: "Any type" }, ...list.map((t) => ({ value: t.name.toLowerCase(), label: t.name }))];
+  return [{ value: "any", label: "Any type" }, ...list.map((t) => ({ value: t.name.toLowerCase(), label: incidentTypeLabel(t.name) }))];
 }
 
 /** One box of the form changed: the new criteria, with the two rules that tie the boxes together (a new category forgets the type; a chosen type sets its category). */

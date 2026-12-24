@@ -58,6 +58,11 @@ export function pagesConclusion(answer: PagesAnswer): string {
     : "Final Confirmation: Confirmed issue persists after checks — proceed for C&IT / Executive action.";
 }
 
+/** The conclusion of the log when a page (or Universal Search) of dsp.com still does not open after the steps; "" when everything opens (nothing is concluded then, so the admin still checks by phone before any referral). */
+export function pagesResult(answer: PagesAnswer): string {
+  return answer === "none" ? "" : "RESULT: A page of dsp.com still does not open after the steps above — C&IT / Executive action needed.";
+}
+
 /**
  * The section the page returns to after a sign-in or a restart: the step the person was on (the one that glows), not the top of the question.
  * "Other page": history, then proxy, then the question at the end; "Universal Search": the download, then the question. The steps are told apart by what the person has already done (the guides closed, the file downloaded).

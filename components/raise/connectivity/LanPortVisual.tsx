@@ -4,14 +4,23 @@ import * as React from "react";
 import { BookOpen } from "lucide-react";
 import { cn } from "dsp-shared/cn";
 import { LanLightsKnowledgeModal } from "@/components/raise/guide/lazyGuides";
+import { LAN_LIGHTS_ANSWERS, REFERENCE_LIGHTS, lanLightsAnswer, type LanLightsChoice, type LanLightsOutcome } from "@/lib/lan-lights-answer";
+import type { LedState } from "@/lib/lan-lights-knowledge";
+import { LanLed } from "./LanLed";
 
-export type LanLightsAnswer = "" | "off" | "blinking_ok";
+/** The words next to a light in the zoomed picture. */
+const STATE_WORD: Record<LedState, string> = { off: "OFF", steady: "FIXED", blink: "BLINK" };
+/** The caption under the small picture: how the two lights look now. */
+const LIGHT_WORD: Record<LedState, string> = { off: "off", steady: "solid", blink: "blink" };
+const lightLine = (top: LedState, bottom: LedState): string => (top === "off" && bottom === "off" ? "Both LEDs unlit / dead" : `Top: Amber ${LIGHT_WORD[top]} · Bottom: Green ${LIGHT_WORD[bottom]}`);
+const PILL_TONE = { emerald: "bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-400/40", rose: "bg-rose-500/20 text-rose-300 ring-1 ring-rose-400/40", amber: "bg-amber-500/20 text-amber-300 ring-1 ring-amber-400/40", violet: "bg-violet-500/20 text-violet-300 ring-1 ring-violet-400/40" } as const;
+const BUTTON_TONE = { emerald: "bg-emerald-600", rose: "bg-rose-600", amber: "bg-amber-600", violet: "bg-violet-600" } as const;
 
 /**
  * `isAdmin` (admin or sup-admin) adds the knowledge button; nobody else sees it.
- * The picture's two buttons and the two answer boxes under it are ONE answer:
- * `outcome` is that answer (the picture follows it) and `onOutcome` records a click on either pair.
- * With no answer yet neither button is lit and the picture shows the healthy lights as the reference.
+ * The picture's four buttons and the four answer boxes under it (LanLightsChoices) are ONE answer:
+ * `outcome` is that answer (the picture follows it: each light is drawn off, steady or blinking as in that case) and `onOutcome` records a click on either set.
+ * With no answer yet no button is lit and the picture shows the healthy lights as the reference.
  */
 export function LanPortVisual({
   isAdmin = false,
@@ -19,11 +28,12 @@ export function LanPortVisual({
   onOutcome,
 }: {
   isAdmin?: boolean;
-  outcome: LanLightsAnswer;
-  onOutcome: (next: "off" | "blinking_ok") => void;
+  outcome: LanLightsOutcome;
+  onOutcome: (next: LanLightsChoice) => void;
 }) {
   const [knowledgeOpen, setKnowledgeOpen] = React.useState(false);
-  const isHealthy = outcome !== "off";
+  const shown = lanLightsAnswer(outcome) ?? REFERENCE_LIGHTS; // the answer the picture follows (the healthy pair before any answer)
+  const { top, bottom } = shown;
 
   return (
     <div className="rounded-2xl border border-sky-500/25 bg-white/80 p-4 dark:border-sky-400/25 dark:bg-[#071525]/85">
@@ -39,33 +49,23 @@ export function LanPortVisual({
 
         <div
           role="group"
-          aria-label="What the LAN lights show (the same answer as the two boxes below)"
-          className="inline-grid grid-cols-2 rounded-full border border-sky-500/20 bg-sky-500/5 p-0.5 dark:border-sky-400/20 dark:bg-white/4"
+          aria-label="What the LAN lights show (the same answer as the boxes below)"
+          className="inline-flex flex-wrap gap-0.5 rounded-2xl border border-sky-500/20 bg-sky-500/5 p-0.5 dark:border-sky-400/20 dark:bg-white/4"
         >
-          <button
-            type="button"
-            onClick={() => onOutcome("blinking_ok")}
-            className={cn(
-              "cursor-pointer rounded-full px-3 py-1 text-[0.6875rem] font-bold transition",
-              outcome === "blinking_ok"
-                ? "bg-emerald-600 text-white shadow-sm"
-                : "text-ink-soft hover:text-ink"
-            )}
-          >
-            Lights Present (OK)
-          </button>
-          <button
-            type="button"
-            onClick={() => onOutcome("off")}
-            className={cn(
-              "cursor-pointer rounded-full px-3 py-1 text-[0.6875rem] font-bold transition",
-              outcome === "off"
-                ? "bg-rose-600 text-white shadow-sm"
-                : "text-ink-soft hover:text-ink"
-            )}
-          >
-            Lights OFF (Faulty)
-          </button>
+          {LAN_LIGHTS_ANSWERS.map((a) => (
+            <button
+              key={a.value}
+              type="button"
+              aria-pressed={outcome === a.value}
+              onClick={() => onOutcome(a.value)}
+              className={cn(
+                "cursor-pointer rounded-full px-3 py-1 text-[0.6875rem] font-bold transition",
+                outcome === a.value ? cn(BUTTON_TONE[a.tone], "text-white shadow-sm") : "text-ink-soft hover:text-ink"
+              )}
+            >
+              {a.short}
+            </button>
+          ))}
         </div>
       </div>
 
@@ -117,33 +117,9 @@ export function LanPortVisual({
                   {/* Vertical socket + right-exiting attached cable */}
                   <div className="flex shrink-0 items-center">
                     <div className="relative flex h-11 w-9 items-center justify-end rounded border border-slate-400 bg-slate-900 pr-0.5 shadow-inner">
-                      {/* Two tiny round LEDs stacked vertically on the left side: Amber BLINKING on top, Green FIXED below (the usual pair; a few PCs differ, see the legend) */}
-                      <span
-                        aria-label={
-                          isHealthy
-                            ? "Amber activity light blinking"
-                            : "Amber activity light off"
-                        }
-                        className={cn(
-                          "absolute top-2 left-1.5 size-1.5 rounded-full transition",
-                          isHealthy
-                            ? "nic-amber-led bg-amber-400 shadow-[0_0_6px_#f59e0b]"
-                            : "bg-slate-600"
-                        )}
-                      />
-                      <span
-                        aria-label={
-                          isHealthy
-                            ? "Green link light fixed"
-                            : "Green link light off"
-                        }
-                        className={cn(
-                          "absolute bottom-2 left-1.5 size-1.5 rounded-full transition",
-                          isHealthy
-                            ? "bg-emerald-400 shadow-[0_0_6px_#22c55e]"
-                            : "bg-slate-600"
-                        )}
-                      />
+                      {/* Two tiny round LEDs stacked vertically on the left side: the upper (amber) and the lower (green) as the chosen answer shows them (the usual pair; a few PCs differ, see the legend) */}
+                      <LanLed state={top} colour="amber" size="xs" className="absolute top-2 left-1.5" />
+                      <LanLed state={bottom} colour="green" size="xs" className="absolute bottom-2 left-1.5" />
                       {/* Vertical RJ-45 plug head inside right cavity */}
                       <div className="h-7 w-4 rounded-l-sm border border-sky-300/75 bg-sky-200/85" />
                     </div>
@@ -157,9 +133,7 @@ export function LanPortVisual({
                       RJ-45 Cable Fitted
                     </span>
                     <span className="text-[0.5625rem] text-slate-300">
-                      {isHealthy
-                        ? "Top: Amber blink · Bottom: Green solid"
-                        : "Both LEDs unlit / dead"}
+{lightLine(top, bottom)}
                     </span>
                     <span className="mt-0.5 font-mono text-[0.5rem] text-sky-300">
                       → to Wall I/O Socket
@@ -202,16 +176,7 @@ export function LanPortVisual({
               <span className="text-[0.6875rem] font-bold uppercase tracking-wider text-sky-300">
                 Zoomed LAN Port View
               </span>
-              <span
-                className={cn(
-                  "rounded-full px-2 py-0.5 text-[0.625rem] font-bold",
-                  isHealthy
-                    ? "bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-400/40"
-                    : "bg-rose-500/20 text-rose-300 ring-1 ring-rose-400/40"
-                )}
-              >
-                {isHealthy ? "Normal Physical Link" : "No Signal / Unplugged"}
-              </span>
+              <span className={cn("rounded-full px-2 py-0.5 text-[0.625rem] font-bold", PILL_TONE[shown.tone])}>{shown.pill}</span>
             </div>
 
             {/* Large detailed Vertical RJ-45 receptacle + plug rotated left (LEDs UP & DOWN) */}
@@ -221,41 +186,21 @@ export function LanPortVisual({
                   {/* Left vertical column: Amber LED (blinks) on TOP, Green LED (fixed) at the BOTTOM */}
                   <div className="flex h-full flex-col items-center justify-between py-2">
                     <div className="flex flex-col items-center gap-1">
-                      <span
-                        aria-label={
-                          isHealthy
-                            ? "Amber activity light blinking at top"
-                            : "Amber activity light off at top"
-                        }
-                        className={cn(
-                          "inline-block size-3.5 rounded-full border border-black/40 transition-all",
-                          isHealthy
-                            ? "nic-amber-led bg-amber-400 shadow-[0_0_12px_3px_rgba(245,158,11,0.85)]"
-                            : "bg-slate-900/90"
-                        )}
-                      />
+                      <span role="img" aria-label={`Amber activity light at top: ${LIGHT_WORD[top]}`} className="inline-flex">
+                        <LanLed state={top} colour="amber" size="md" />
+                      </span>
                       <span className="font-mono text-[0.5625rem] font-bold text-amber-300">
-                        {isHealthy ? "BLINK" : "OFF"}
+                        {STATE_WORD[top]}
                       </span>
                     </div>
 
                     <div className="flex flex-col items-center gap-1">
                       <span className="font-mono text-[0.5625rem] font-bold text-emerald-300">
-                        {isHealthy ? "FIXED" : "OFF"}
+                        {STATE_WORD[bottom]}
                       </span>
-                      <span
-                        aria-label={
-                          isHealthy
-                            ? "Green link light glowing fixed at bottom"
-                            : "Green link light off at bottom"
-                        }
-                        className={cn(
-                          "inline-block size-3.5 rounded-full border border-black/40 transition-all",
-                          isHealthy
-                            ? "bg-emerald-400 shadow-[0_0_12px_3px_rgba(34,197,94,0.85)]"
-                            : "bg-slate-900/90"
-                        )}
-                      />
+                      <span role="img" aria-label={`Green link light at bottom: ${LIGHT_WORD[bottom]}`} className="inline-flex">
+                        <LanLed state={bottom} colour="green" size="md" />
+                      </span>
                     </div>
                   </div>
 

@@ -90,6 +90,7 @@ import { cn } from "dsp-shared/cn";
 import SlideSwitch from "dsp-shared/SlideSwitch";
 import { useDepartments, useIncidentTypes } from "@/hooks/useLists";
 import { departmentOptions, incidentTypeOptions } from "@/lib/list-options";
+import { suggestJobTitle } from "@/lib/job-title-suggestion";
 import type { SaveFailure, SaveState } from "@/lib/resumeCopy";
 import { citName } from "dsp-shared/citName";
 import type { UserSummaryDTO } from "@/lib/types";
@@ -279,6 +280,13 @@ export default function RaiseIncidentForm({
   // The Location box remembers where the person worked before (lib/raise-location.ts): it opens with the place used last (empty the first time); an executive, whose area may cover several places, also gets a chevron listing them all. Again the places are the affected person's when raised on their behalf. Typing stays free; a box the person has typed in or cleared is never refilled (until "Start over").
   const rememberedPlaces = useRememberedPlaces(hasTicketSubject ? (subject.other ? subject.ticketNo : "") : null);
   const placeSuggestion = React.useMemo(() => suggestionFor(isExecutive, rememberedPlaces), [isExecutive, rememberedPlaces]);
+  // THE JOB TITLE STARTS WITH A SHORT SUGGESTION FOR THE INCIDENT TYPE (my request, 2026-12-24; the words: lib/job-title-suggestion.ts). The same helper as the boxes above: an empty box, or one still holding the suggestion, follows the type (also when the type was chosen before the box was shown, or comes back with a resumed draft);
+  // a title the person has typed in, edited or cleared is never touched until the form is started over. The "required" message of the box goes when it is filled.
+  const titleTouchedRef = React.useRef(false);
+  useAutoFill(suggestJobTitle(formData.incidentType), formData.jobTitle, titleTouchedRef, (v) => {
+    setFormData((prev) => ({ ...prev, jobTitle: v }));
+    if (v) setErrors((prev) => (prev.jobTitle ? { ...prev, jobTitle: "" } : prev));
+  });
   useAutoFill(placeSuggestion.fill, formData.location, locationTouchedRef, (v) => setFormData((prev) => ({ ...prev, location: v })));
 
   // Ensure arbitrary Group User SAP ID never matches any SAIL Personal Number
@@ -379,6 +387,7 @@ export default function RaiseIncidentForm({
     setFormData((prev) => ({ ...prev, [name]: processedValue }));
     setRestartArmed(false);
     if (name === "jobTitle" || name === "description") {
+      if (name === "jobTitle") titleTouchedRef.current = true; // the person's own words (or an empty box): the type no longer fills it
       lastAnchorRef.current = "raise-anchor-card-2";
     } else if (name === "location") {
       locationTouchedRef.current = true;
@@ -977,6 +986,7 @@ export default function RaiseIncidentForm({
 
     contactTouchedRef.current = false;
     locationTouchedRef.current = false;
+    titleTouchedRef.current = false;
     setFormData(initialFormState);
     setRaiseFor("self");
     setSapUserMode("");

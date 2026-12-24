@@ -21,7 +21,7 @@ import { INITIAL_SERVICE_STATUS, SERVICES, notApplicableParts, type ServiceId, t
 import { SapIlinkClientChecks } from "@/components/raise/connectivity/SapIlinkClientChecks";
 import { StepCard } from "@/components/raise/shared/StepCard";
 import { DspPagesCheck } from "@/components/raise/connectivity/DspPagesCheck";
-import { pagesAnchor, pagesConclusion, pagesLogLines, pagesQuestionShown, pagesReady, pagesResolved, type PagesAnswer, type PagesOutcome } from "@/lib/dsp-pages";
+import { pagesAnchor, pagesConclusion, pagesLogLines, pagesQuestionShown, pagesReady, pagesResolved, pagesResult, type PagesAnswer, type PagesOutcome } from "@/lib/dsp-pages";
 import { readGuidesSeen, useGuideProgress } from "@/components/raise/shared/useGuideProgress";
 import { PcStartQuestion, PcStartResult } from "@/components/raise/connectivity/PcStartQuestion";
 import { isPhoneCall, noWayOut } from "@/lib/phone-call";
@@ -30,6 +30,8 @@ import { NetworkPathKnowledge } from "@/components/raise/connectivity/NetworkPat
 import { ModemQuestion, MrsPaxChips, SwitchPowerQuestion } from "@/components/raise/connectivity/PowerQuestions";
 import { useEtlPax, useMrsPax } from "@/components/raise/connectivity/useMrsPax";
 import { modemLine, switchPowerCutAdvice, switchPowerCutResult, switchPowerLine, type ModemAnswer, type PowerAnswer } from "@/lib/connectivity-power";
+import { LanLightsChoices } from "@/components/raise/connectivity/LanLightsChoices";
+import { lanLightsAnswer, lanLightsWaitResult, lightsLinkUp, lightsNoLink, type LanLightsChoice, type LanLightsOutcome } from "@/lib/lan-lights-answer";
 import { ResumeAssurance } from "@/components/raise/resume/ResumeAssurance";
 import { ResumeHint } from "@/components/raise/resume/ResumeHint";
 import { isConnectivityIncidentType } from "@/components/raise/constants";
@@ -38,6 +40,7 @@ import type {
   ConnectivityTriageState,
 } from "@/components/raise/types";
 import { cn } from "dsp-shared/cn";
+import { incidentTypeLabel } from "@/lib/list-options";
 import type { IncidentTypeDTO } from "@/lib/types";
 
 export { isConnectivityIncidentType, type ConnectivityTriageState };
@@ -134,13 +137,11 @@ export function NetworkTroubleshooter({
   const [afterRestartOutcome, setAfterRestartOutcome] = React.useState<
     "" | "resolved" | "partial" | "still_down"
   >("");
-  const [lanLightsOutcome, setLanLightsOutcome] = React.useState<
-    "" | "off" | "blinking_ok"
-  >("");
-  // My one way to answer "what do the two lights show?": the picture's two buttons and the two answer boxes below it both call this, so they always agree.
-  const chooseLanLights = (next: "off" | "blinking_ok") => {
+  const [lanLightsOutcome, setLanLightsOutcome] = React.useState<LanLightsOutcome>("");
+  // My one way to answer "what do the two lights show?": the picture's four buttons and the four answer boxes below it both call this, so they always agree (the four answers: lib/lan-lights-answer.ts).
+  const chooseLanLights = (next: LanLightsChoice) => {
     setLanLightsOutcome(next);
-    if (next === "off") setTenMinWaitOutcome("");
+    if (lightsNoLink(next)) setTenMinWaitOutcome("");
     setSwitchPower("");
   };
   const [tenMinWaitOutcome, setTenMinWaitOutcome] = React.useState<
@@ -255,7 +256,7 @@ export function NetworkTroubleshooter({
     // a total outage is a Network matter once the power is ruled out (no power at the switch is MRS's to put right, not a network fault)
     if (
       outageScope === "total" &&
-      ((lanLightsOutcome === "off" && (switchPower === "on" || switchPower === "unknown")) ||
+      ((lightsNoLink(lanLightsOutcome) && (switchPower === "on" || switchPower === "unknown")) ||
         tenMinWaitOutcome === "still_down")
     ) {
       if (currentLower === "network") return null;
@@ -422,7 +423,7 @@ export function NetworkTroubleshooter({
       nextState = {
         isReadyToProceed: true,
         resolvedByUser: false,
-        summaryLines: ["=== Guided Connectivity Self-Check (Sequential Log) ===", ...steps.map((line, i) => `${i + 1}. ${line}`)],
+        summaryLines: ["=== Guided Connectivity Self-Check (Sequential Log) ===", ...steps.map((line, i) => `${i + 1}. ${line}`), ...(pagesResult(pagesAnswer) ? [pagesResult(pagesAnswer)] : [])],
       };
     } else if (
       outageScope === "partial" &&
@@ -504,7 +505,8 @@ export function NetworkTroubleshooter({
       nextState = {
         isReadyToProceed: true,
         resolvedByUser: false,
-        summaryLines: sequentialSteps,
+        // the last line is the log's conclusion: with it the self-check counts as finished (lib/troubleshooting.ts), so the admin need not repeat it by phone
+        summaryLines: [...sequentialSteps, `RESULT: Application-level fault: ${failingLabels.join(", ")} did not open while the rest worked, and the steps above did not fix it — C&IT / Executive action needed.`],
       };
     } else if (outageScope === "total" && afterRestartOutcome === "still_down" && modemDone) {
       const naParts = notApplicableParts(notApplicableServices.map((s) => s.id));
@@ -519,8 +521,8 @@ export function NetworkTroubleshooter({
         ...steps.map((line, i) => `${i + 1}. ${line}`),
         ...(result ? [result] : []),
       ];
-      if (lanLightsOutcome === "off" && switchPower !== "") {
-        steps.push("Rear LAN Port LEDs: OFF / not glowing (no link signal reaches the PC).");
+      if (lightsNoLink(lanLightsOutcome) && switchPower !== "") {
+        steps.push(lanLightsAnswer(lanLightsOutcome)!.log);
         steps.push(switchPowerLine("this PC's area", switchPower));
         nextState = {
           isReadyToProceed: true,
@@ -532,15 +534,15 @@ export function NetworkTroubleshooter({
           ),
         };
       } else if (
-        lanLightsOutcome === "blinking_ok" &&
+        lightsLinkUp(lanLightsOutcome) &&
         tenMinWaitOutcome === "still_down"
       ) {
-        steps.push("Rear LAN Port LEDs: Confirmed one light fixed and the other blinking (usually Amber blinking, Green fixed) - glowing properly.");
+        steps.push(lanLightsAnswer(lanLightsOutcome)!.log);
         steps.push("10-Min Wait & Second Restart: Performed — still offline (C&IT Console PAX 42046 notified; forward to Network Team).");
         nextState = {
           isReadyToProceed: true,
           resolvedByUser: false,
-          summaryLines: log(),
+          summaryLines: log(lanLightsWaitResult(lanLightsOutcome)),
         };
       }
     }
@@ -655,8 +657,8 @@ export function NetworkTroubleshooter({
     if (outageScope === "total") {
       if (afterRestartOutcome === "still_down") {
         if (!modemDone) return "raise-anchor-modem-check";
-        if (lanLightsOutcome === "blinking_ok") return "raise-anchor-10min-wait";
-        if (lanLightsOutcome === "off") return "raise-anchor-switch-power";
+        if (lightsLinkUp(lanLightsOutcome)) return "raise-anchor-10min-wait";
+        if (lightsNoLink(lanLightsOutcome)) return "raise-anchor-switch-power";
         return "raise-anchor-lan-lights";
       }
       return "raise-anchor-total-outage-restart";
@@ -1051,7 +1053,7 @@ export function NetworkTroubleshooter({
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sky-500/35 bg-sky-500/10 px-3 py-2 text-[0.75rem]">
                   <span className="font-semibold text-ink">
                     Suggested Incident Type based on your check:{" "}
-                    <strong>{recommendedTypeName}</strong>
+                    <strong>{incidentTypeLabel(recommendedTypeName)}</strong>
                   </span>
                   <Button
                     type="button"
@@ -1059,7 +1061,7 @@ export function NetworkTroubleshooter({
                     variant="primary"
                     onClick={() => onSwitchIncidentType(recommendedTypeName)}
                   >
-                    Switch Type to {recommendedTypeName}
+                    Switch Type to {incidentTypeLabel(recommendedTypeName)}
                   </Button>
                 </div>
               )}
@@ -1244,47 +1246,10 @@ export function NetworkTroubleshooter({
                       onOutcome={chooseLanLights}
                     />
 
-                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                      <button
-                        type="button"
-                        onClick={() => chooseLanLights("off")}
-                        className={cn(
-                          "press cursor-pointer rounded-xl border px-3.5 py-2.5 text-left transition",
-                          lanLightsOutcome === "off"
-                            ? "border-rose-500/55 bg-rose-500/12 text-ink ring-1 ring-rose-500/25"
-                            : "border-line bg-white/80 text-ink-soft hover:text-ink dark:bg-white/4"
-                        )}
-                      >
-                        <span className="block text-[0.8125rem] font-bold text-ink">
-                          Lights NOT Glowing / Dead
-                        </span>
-                        <span className="block text-[0.7rem] text-ink-soft">
-                          The fixed light or the blinking light is missing (even
-                          after reseating cable)
-                        </span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => chooseLanLights("blinking_ok")}
-                        className={cn(
-                          "press cursor-pointer rounded-xl border px-3.5 py-2.5 text-left transition",
-                          lanLightsOutcome === "blinking_ok"
-                            ? "border-emerald-500/55 bg-emerald-500/12 text-ink ring-1 ring-emerald-500/25"
-                            : "border-line bg-white/80 text-ink-soft hover:text-ink dark:bg-white/4"
-                        )}
-                      >
-                        <span className="block text-[0.8125rem] font-bold text-ink">
-                          Both Lights Glowing Properly
-                        </span>
-                        <span className="block text-[0.7rem] text-ink-soft">
-                          One light is fixed steady AND the other is blinking (usually Amber/Orange blinks, Green fixed)
-                        </span>
-                      </button>
-                    </div>
+                    <LanLightsChoices outcome={lanLightsOutcome} onOutcome={chooseLanLights} />
                   </StepCard>
 
-                    {lanLightsOutcome === "off" && (
+                    {lightsNoLink(lanLightsOutcome) && (
                       <SwitchPowerQuestion
                         id="raise-anchor-switch-power"
                         number={6}
@@ -1294,7 +1259,7 @@ export function NetworkTroubleshooter({
                       />
                     )}
 
-                    {lanLightsOutcome === "off" && switchPower === "cut" && (
+                    {lightsNoLink(lanLightsOutcome) && switchPower === "cut" && (
                       <div className="space-y-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-[0.75rem] text-ink">
                         <div className="flex items-start gap-2">
                           <AlertCircle className="mt-0.5 size-4 shrink-0 text-amber-700 dark:text-amber-300" />
@@ -1307,14 +1272,13 @@ export function NetworkTroubleshooter({
                       </div>
                     )}
 
-                    {lanLightsOutcome === "off" && (switchPower === "on" || switchPower === "unknown") && (
+                    {lightsNoLink(lanLightsOutcome) && (switchPower === "on" || switchPower === "unknown") && (
                       <div className="space-y-2.5 rounded-xl border border-emerald-500/35 bg-emerald-500/10 p-3 text-[0.75rem] text-ink">
                         <div className="flex items-start gap-2">
                           <AlertCircle className="mt-0.5 size-4 shrink-0 text-emerald-700 dark:text-emerald-300" />
                           <p>
                             <strong>Physical Link Fault Confirmed:</strong>{" "}
-                            Without the LAN port LEDs after restart, this will
-                            be routed to the{" "}
+                            {lanLightsOutcome === "blink_only" ? "With the steady link light off (the link keeps dropping) after restart, this will be routed to the" : "Without the LAN port LEDs after restart, this will be routed to the"}{" "}
                             <strong>Network Team (Vendor)</strong> for physical
                             port/cable inspection. You can continue below.
                           </p>
@@ -1323,7 +1287,7 @@ export function NetworkTroubleshooter({
                           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-emerald-500/25 pt-2">
                             <span className="font-semibold">
                               For total LAN loss, select Incident Type{" "}
-                              <strong>{recommendedTypeName}</strong>:
+                              <strong>{incidentTypeLabel(recommendedTypeName)}</strong>:
                             </span>
                             <Button
                               type="button"
@@ -1333,7 +1297,7 @@ export function NetworkTroubleshooter({
                                 onSwitchIncidentType(recommendedTypeName)
                               }
                             >
-                              Switch Type to {recommendedTypeName}
+                              Switch Type to {incidentTypeLabel(recommendedTypeName)}
                             </Button>
                           </div>
                         )}
@@ -1344,12 +1308,19 @@ export function NetworkTroubleshooter({
 
               {afterRestartOutcome === "still_down" &&
                 modemDone &&
-                lanLightsOutcome === "blinking_ok" && (
+                lightsLinkUp(lanLightsOutcome) && (
                   <StepCard
                     id="raise-anchor-10min-wait"
                     number={6}
-                    title="Physical Link Healthy — Wait 10 Minutes & Restart Again"
-                    note={<>
+                    title={lanLightsOutcome === "steady_only" ? "Steady Link Light Only — Wait 10 Minutes & Restart Again" : "Physical Link Healthy — Wait 10 Minutes & Restart Again"}
+                    note={lanLightsOutcome === "steady_only" ? <>
+                      The steady light means the wire link is good (the cable and the
+                      switch port are fine), but no data is moving yet. Often{" "}
+                      <code>10.141.x.x</code> connectivity returns within{" "}
+                      <strong>10 minutes</strong> after one more PC restart. If it
+                      does not, the Network Team checks the PC&apos;s network card
+                      and the switch port setting.
+                    </> : <>
                       One fixed light + one blinking light confirms your LAN port is
                       receiving signal cleanly. In most such cases,{" "}
                       <code>10.141.x.x</code> connectivity restores within{" "}
@@ -1401,7 +1372,7 @@ export function NetworkTroubleshooter({
                         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sky-500/35 bg-sky-500/10 px-3 py-2 text-[0.75rem]">
                           <span className="font-semibold text-ink">
                             Total PC network outage is classified as{" "}
-                            <strong>{recommendedTypeName}</strong>:
+                            <strong>{incidentTypeLabel(recommendedTypeName)}</strong>:
                           </span>
                           <Button
                             type="button"
@@ -1411,7 +1382,7 @@ export function NetworkTroubleshooter({
                               onSwitchIncidentType(recommendedTypeName)
                             }
                           >
-                            Switch Type to {recommendedTypeName}
+                            Switch Type to {incidentTypeLabel(recommendedTypeName)}
                           </Button>
                         </div>
                       )}
@@ -1453,8 +1424,8 @@ export function NetworkTroubleshooter({
           (outageScope === "total" &&
             afterRestartOutcome === "still_down" &&
             modemDone &&
-            ((lanLightsOutcome === "off" && switchPower !== "") ||
-              (lanLightsOutcome === "blinking_ok" &&
+            ((lightsNoLink(lanLightsOutcome) && switchPower !== "") ||
+              (lightsLinkUp(lanLightsOutcome) &&
                 tenMinWaitOutcome === "still_down")))
         ) && (
           <div className="flex items-center gap-2 rounded-xl border border-sky-500/20 bg-white/60 px-3 py-2 text-[0.75rem] text-ink-soft dark:border-sky-400/15 dark:bg-white/3">

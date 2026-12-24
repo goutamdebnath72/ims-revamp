@@ -37,3 +37,21 @@ test("no screen asks for the two lists by hand: they use hooks/useLists.ts", () 
     }
   }
 });
+
+test("INTERNET reads INTERNET (Google) wherever it is chosen or shown, while its name (the value every rule matches) stays INTERNET", async () => {
+  const { incidentTypeLabel, incidentTypeOptions } = await import("./list-options");
+  assert.equal(incidentTypeLabel("INTERNET"), "INTERNET (Google)");
+  assert.equal(incidentTypeLabel("internet"), "internet (Google)");
+  assert.equal(incidentTypeLabel("NETWORK"), "NETWORK");
+  assert.equal(incidentTypeLabel("SAIL.IN"), "SAIL.IN");
+  const o = incidentTypeOptions([{ id: "1", name: "INTERNET" }, { id: "2", name: "NETWORK" }]);
+  assert.deepEqual(o, [{ value: "INTERNET", label: "INTERNET (Google)" }, { value: "NETWORK", label: "NETWORK" }]);
+});
+
+test("the search filter, the live preview and the switch-type buttons say it the same way", async () => {
+  const { readFileSync } = await import("node:fs");
+  const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
+  assert.match(read("lib/search-rules.ts"), /label: incidentTypeLabel\(t\.name\)/);
+  assert.match(read("components/raise/RaiseSidebarSummary.tsx"), /incidentTypeLabel\(formData\.incidentType\)/);
+  assert.doesNotMatch(read("components/raise/connectivity/NetworkTroubleshooter.tsx"), /Switch Type to \{recommendedTypeName\}/);
+});

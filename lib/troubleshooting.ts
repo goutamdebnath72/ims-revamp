@@ -152,7 +152,15 @@ export function raiserCheckOf(incident: TroubleshootTarget): RaiserCheck {
   const check = parseDescription(incident.description).checks.find((c) => c.kind === rule.selfCheck);
   if (!check) return "none";
   if (check.direct) return "skipped";
-  return check.steps.length >= 2 && check.result.trim() ? "complete" : "incomplete";
+  return check.steps.length >= 2 && (check.result.trim() || endsWithConclusion(check)) ? "complete" : "incomplete";
+}
+
+/** Incidents raised before 2026-12-24 whose self-check went to its very end (the person waited the 10 minutes and the network was still down, or the application-level steps ended with "issue persists") have no RESULT line: the log then stopped at its last step, which was the conclusion.
+ *  New logs write the RESULT (components/raise/connectivity/NetworkTroubleshooter.tsx); this keeps the old ones from being asked for a second round of phone checks. "Every item opens" is NOT a conclusion. */
+function endsWithConclusion(check: { steps: readonly { label: string; detail: string }[] }): boolean {
+  const last = check.steps[check.steps.length - 1];
+  if (!last) return false;
+  return (/^10-Min Wait & Second Restart$/i.test(last.label) && /still offline/i.test(last.detail)) || (/^Final Confirmation$/i.test(last.label) && /issue persists/i.test(last.detail));
 }
 
 const time = (t: string | Date | undefined | null): number => (t ? new Date(t).getTime() : 0);

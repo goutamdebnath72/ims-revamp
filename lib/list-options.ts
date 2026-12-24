@@ -11,9 +11,19 @@ export const DEPARTMENTS_URL = "/api/departments";
 
 export interface ListChoice { value: string; label: string }
 
-/** The incident types as dropdown choices: the name is both the value and the words. */
+/** WORDS BESIDE A TYPE'S NAME WHERE PEOPLE CHOOSE IT (my rule, 2026-12-24). "Internet" confuses even senior people: they take it for the network or the intranet. For C&IT it means Google (the open internet) ONLY: not dsp.com, not SAP, not sail.in.
+ *  A total loss of connection is NETWORK. So the choice reads "INTERNET (Google)". Only the words shown change: the name in the database, and so every rule that matches it, stays INTERNET. */
+const TYPE_NOTE: Readonly<Record<string, string>> = { internet: "Google" };
+
+/** The incident type as a person reads it in a list or on a button. */
+export function incidentTypeLabel(name: string): string {
+  const note = TYPE_NOTE[name.trim().toLowerCase()];
+  return note ? `${name} (${note})` : name;
+}
+
+/** The incident types as dropdown choices: the name is the value, and the words are the name with its note (incidentTypeLabel). */
 export function incidentTypeOptions(types: readonly IncidentTypeDTO[] | null | undefined): ListChoice[] {
-  return (types ?? []).map((t) => ({ value: t.name, label: t.name }));
+  return (types ?? []).map((t) => ({ value: t.name, label: incidentTypeLabel(t.name) }));
 }
 
 /** The departments as dropdown choices. The form keeps the department's id; the search form filters by its name (`by`). Names are shown the way C&IT is always written (dsp-shared/citName). */

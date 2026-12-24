@@ -1,4 +1,5 @@
 import type { UserSummaryDTO } from "@/lib/types";
+import type { LanLightsOutcome } from "@/lib/lan-lights-answer";
 
 export interface RaiseIncidentFormData {
   incidentType: string;
@@ -96,7 +97,7 @@ export interface ConnectivityDraftSnapshot {
   ilinkShortcutPresent: "" | "present" | "missing";
   partialOutcome: "" | "resolved" | "proceed";
   afterRestartOutcome: "" | "resolved" | "partial" | "still_down";
-  lanLightsOutcome: "" | "off" | "blinking_ok";
+  lanLightsOutcome: LanLightsOutcome;
   tenMinWaitOutcome: "" | "resolved" | "still_down";
   /** The modem and the power at the network switch's place (lib/connectivity-power.ts); a draft saved before they existed has neither. */
   modemOutcome?: "" | "none" | "fixed" | "not_fixed";

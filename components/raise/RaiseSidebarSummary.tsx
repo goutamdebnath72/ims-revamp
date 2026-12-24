@@ -15,6 +15,7 @@ import type {
   RaiseIncidentFormData,
 } from "@/components/raise/types";
 import type { UserSummaryDTO } from "@/lib/types";
+import { incidentTypeLabel } from "@/lib/list-options";
 
 export interface RaiseSidebarSummaryProps {
   userName?: string | null;
@@ -162,7 +163,7 @@ export function RaiseSidebarSummary({
           <div className="tile space-y-1.5 rounded-2xl p-3 dark:bg-white/[0.04]">
             <div className="flex flex-wrap items-center gap-1.5">
               <Badge tone="primary">
-                {formData.incidentType || "No Type"}
+                {formData.incidentType ? incidentTypeLabel(formData.incidentType) : "No Type"}
               </Badge>
               <Badge
                 tone={

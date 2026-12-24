@@ -30,15 +30,17 @@ test("the button is for admin and sup-admin only: the picture shows it only when
   assert.match(form, /isAdmin = role === "admin" \|\| role === "sys_admin"|isAdmin=\{isAdmin\}/);
 });
 
-test("the picture's two buttons and the two answer boxes are one answer: both pairs call the same chooser and the picture follows the answer", () => {
+test("the picture's four buttons and the four answer boxes are one answer: both sets call the same chooser and the picture follows the answer", () => {
   const visual = readFileSync(new URL("../components/raise/connectivity/LanPortVisual.tsx", import.meta.url), "utf8");
-  assert.match(visual, /onOutcome\("blinking_ok"\)/);
-  assert.match(visual, /onOutcome\("off"\)/);
-  assert.match(visual, /const isHealthy = outcome !== "off"/);
+  assert.match(visual, /LAN_LIGHTS_ANSWERS\.map/);
+  assert.match(visual, /onClick=\{\(\) => onOutcome\(a\.value\)\}/);
+  assert.match(visual, /lanLightsAnswer\(outcome\) \?\? REFERENCE_LIGHTS/);
   assert.doesNotMatch(visual, /setPreviewMode/, "no private picture state any more");
+  assert.doesNotMatch(visual, /isHealthy/, "the picture draws each light as the answer says, not healthy or dead");
+  const boxes = readFileSync(new URL("../components/raise/connectivity/LanLightsChoices.tsx", import.meta.url), "utf8");
+  assert.match(boxes, /onClick=\{\(\) => onOutcome\(a\.value\)\}/);
   const net = readFileSync(new URL("../components/raise/connectivity/NetworkTroubleshooter.tsx", import.meta.url), "utf8");
   assert.match(net, /onOutcome=\{chooseLanLights\}/);
   assert.match(net, /outcome=\{lanLightsOutcome\}/);
-  assert.match(net, /onClick=\{\(\) => chooseLanLights\("off"\)\}/);
-  assert.match(net, /onClick=\{\(\) => chooseLanLights\("blinking_ok"\)\}/);
+  assert.match(net, /<LanLightsChoices outcome=\{lanLightsOutcome\} onOutcome=\{chooseLanLights\} \/>/);
 });
