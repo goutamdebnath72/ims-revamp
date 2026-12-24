@@ -17,8 +17,9 @@ test("a card that may be pressed is one link around the whole card; a card that 
   const src = read("components", "pax", "PaxAnomalyList.tsx");
   assert.match(src, /right === "yes" && intranet/);
   assert.match(src, /<a\s[^>]*onClick=\{openIntranetBy\(href\)\}/s);
-  // the plain card (no right) holds no anchor and no button of its own
-  const plain = src.slice(src.indexOf("return (\n          <li key={key} className={CARD}>"));
+  // the plain card (no right) holds no anchor and no link button of its own (the bin that deletes a card is the same on both: lib/pax-dismiss.test.ts)
+  const plain = src.slice(src.indexOf("return (\n          <li key={key} className={cn(CARD,"));
+  assert.ok(plain.length > 0 && plain.length < src.length / 2);
   assert.doesNotMatch(plain, /<a[\s>]|<button|IntranetLink/);
   assert.match(src, /withdrawn:/);
   assert.match(src, /unknown:/);

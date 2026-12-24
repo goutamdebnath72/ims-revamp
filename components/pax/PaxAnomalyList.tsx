@@ -3,7 +3,7 @@
 // A card is ONE THING (my rule, 2026-12-22): for an admin who may change the PAX directory (`right` "yes") the WHOLE card is the button: pressing it opens the intranet's PAX editor for exactly this difference (dsp-shared/paxFix makes the question; the intranet fills the editor in from it),
 // and the last line of the card only says so. For an admin whose right the HOD withdrew (or whose right cannot be checked) the card is plain information with one line that says why, and nothing can be pressed.
 // `intranet` is the intranet's origin, or null when it is not configured (nothing can be pressed then); `ticketNo` is the person asking, so the intranet's sign-in window needs only the password. The decision of who may is lib/paxRights.ts.
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, Trash2 } from "lucide-react";
 import { intranetAskLink, paxFixQuestion } from "dsp-shared/paxFix";
 import { citName } from "dsp-shared/citName";
 import { cn } from "dsp-shared/cn";
@@ -25,14 +25,17 @@ const WHY_NOT: Record<Exclude<PaxRight, "yes">, string> = {
 /** A card whose number has just been saved in the directory: it fades and folds up (the time is LEAVE_MS of usePaxCheck, 350 ms), and cannot be pressed meanwhile. */
 const LEAVING = "pointer-events-none origin-top scale-95 opacity-0";
 
-export function PaxAnomalyList({ anomalies, leaving = [], intranet, ticketNo = null, right }: { anomalies: PaxAnomaly[]; /** keys (paxKey) of the cards that are going away */ leaving?: string[]; intranet: string | null; ticketNo?: string | null; right: PaxRight }) {
+/** The little bin on a card (my request, 2026-12-24): every admin and system admin may delete a card, whatever the right to change the directory. It sits BESIDE the card's link, never inside it (a button inside a link is not allowed), over the corner that the number leaves free (the header's `pr-10`). */
+const BIN = "press absolute right-2 top-2 z-10 grid size-9 cursor-pointer place-items-center rounded-xl text-ink-soft transition hover:bg-red-500/10 hover:text-red-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500 dark:hover:text-red-300 sm:right-3 sm:top-3";
+
+export function PaxAnomalyList({ anomalies, leaving = [], intranet, ticketNo = null, right, onDelete }: { anomalies: PaxAnomaly[]; /** keys (paxKey) of the cards that are going away */ leaving?: string[]; intranet: string | null; ticketNo?: string | null; right: PaxRight; /** the bin was pressed on this card */ onDelete?: (card: PaxAnomaly) => void }) {
   return (
     <ul className="grid grid-cols-[repeat(auto-fill,minmax(22rem,1fr))] gap-4">
       {anomalies.map((a) => {
         const kind = ANOMALY_KINDS[a.kind];
         const body = (
           <>
-            <div className="flex items-start justify-between gap-3">
+            <div className="flex items-start justify-between gap-3 pr-10">
               <Badge tone={kind.tone}>{kind.title}</Badge>
               <span className="font-heading text-xl font-bold tabular-nums text-ink">{a.paxNo}</span>
             </div>
@@ -48,7 +51,12 @@ export function PaxAnomalyList({ anomalies, leaving = [], intranet, ticketNo = n
         );
         const key = paxKey(a);
         const going = leaving.includes(key);
-        const cell = cn("flex transition duration-[350ms] ease-out motion-reduce:transition-none", going && LEAVING);
+        const cell = cn("relative flex transition duration-[350ms] ease-out motion-reduce:transition-none", going && LEAVING);
+        const bin = onDelete && (
+          <button type="button" className={BIN} aria-label={`Delete the card for ${a.paxNo}`} title="Delete this card" onClick={() => onDelete(a)}>
+            <Trash2 className="size-[1.125rem]" aria-hidden />
+          </button>
+        );
         if (right === "yes" && intranet) {
           const href = intranetAskLink(intranet, paxFixQuestion(a), ticketNo);
           return (
@@ -66,12 +74,14 @@ export function PaxAnomalyList({ anomalies, leaving = [], intranet, ticketNo = n
                   {a.kind === "new-place" ? "Press this card to add it in the PAX editor (the intranet)" : "Press this card to correct it in the PAX editor (the intranet)"}
                 </p>
               </a>
+              {bin}
             </li>
           );
         }
         return (
-          <li key={key} className={cn(CARD, "transition duration-[350ms] ease-out motion-reduce:transition-none", going && LEAVING)} aria-hidden={going || undefined}>
+          <li key={key} className={cn(CARD, "relative transition duration-[350ms] ease-out motion-reduce:transition-none", going && LEAVING)} aria-hidden={going || undefined}>
             {body}
+            {bin}
             {right !== "yes" && <p className="text-xs font-semibold leading-relaxed text-amber-700 dark:text-amber-300">{WHY_NOT[right]}</p>}
           </li>
         );

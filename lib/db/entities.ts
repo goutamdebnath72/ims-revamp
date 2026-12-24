@@ -146,6 +146,18 @@ export interface LocationPaxRow {
   seenOn: string;
 }
 
+/** One card of the PAX directory check that an admin deleted (sql/postgres/24_pax_card_dismissed.sql; rules in lib/pax-dismiss.ts). It only hides the card: the sightings (LocationPaxRow) are not touched. */
+export interface PaxCardDismissedRow {
+  departmentCode: number;
+  placeKey: string;
+  paxNo: string;
+  place: string;
+  cardKind: string;
+  dismissedAt: Date;
+  dismissedByTicket: string;
+  dismissedByName: string | null;
+}
+
 /** One optional picture attached to an incident when it was raised (sql/postgres/12_incident_images.sql; rules in lib/incident-images.ts). The picture is kept as base64 text, so the same table works on Postgres and on Oracle (a CLOB). */
 export interface IncidentImageRow {
   id: string;
@@ -170,6 +182,7 @@ export interface ImsEntityBundle {
   RaiseDraft: EntitySchema<RaiseDraftRow>;
   LocationMemory: EntitySchema<LocationMemoryRow>;
   LocationPax: EntitySchema<LocationPaxRow>;
+  PaxCardDismissed: EntitySchema<PaxCardDismissedRow>;
   IncidentImage: EntitySchema<IncidentImageRow>;
   all: EntitySchema<unknown>[];
 }
@@ -515,6 +528,22 @@ export function createEntities(schema?: string): ImsEntityBundle {
     },
   });
 
+  const PaxCardDismissed = new EntitySchema<PaxCardDismissedRow>({
+    name: "PaxCardDismissed",
+    tableName: "pax_card_dismissed",
+    ...(schema ? { schema } : {}),
+    columns: {
+      departmentCode: { name: "department_code", type: "integer", primary: true },
+      placeKey: { name: "place_key", type: "varchar", length: 255, primary: true },
+      paxNo: { name: "pax_no", type: "varchar", length: 5, primary: true },
+      place: { type: "varchar", length: 255 },
+      cardKind: { name: "card_kind", type: "varchar", length: 20 },
+      dismissedAt: { name: "dismissed_at", type: "timestamp", transformer: utcDateTransformer },
+      dismissedByTicket: { name: "dismissed_by_ticket", type: "varchar", length: 20 },
+      dismissedByName: { name: "dismissed_by_name", type: "varchar", length: 100, nullable: true },
+    },
+  });
+
   const IncidentImage = new EntitySchema<IncidentImageRow>({
     name: "IncidentImage",
     tableName: "incident_images",
@@ -548,7 +577,8 @@ export function createEntities(schema?: string): ImsEntityBundle {
     RaiseDraft,
     LocationMemory,
     LocationPax,
+    PaxCardDismissed,
     IncidentImage,
-    all: [Department, IncidentType, User, AuditEntry, Incident, VendorAccount, GateCode, RaiseDraft, LocationMemory, LocationPax, IncidentImage],
+    all: [Department, IncidentType, User, AuditEntry, Incident, VendorAccount, GateCode, RaiseDraft, LocationMemory, LocationPax, PaxCardDismissed, IncidentImage],
   };
 }

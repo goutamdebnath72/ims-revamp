@@ -1,9 +1,12 @@
 // components/pax/PaxCheckBody.tsx
 // WHAT THE PAX CHECK PAGE SHOWS UNDER ITS HEADING, for each state of usePaxCheck: the loading cards, "could not be made", "cannot be read yet", "everything agrees", or the sentence and the cards. The page (app/(main)/pax-check/page.tsx) only puts the pieces together.
+import * as React from "react";
 import { CheckCircle2, TriangleAlert } from "lucide-react";
 import { Button, EmptyState, Skeleton } from "@/components/ui";
 import { PaxAnomalyList } from "@/components/pax/PaxAnomalyList";
+import { PaxCardDeleteDialog } from "@/components/pax/lazyPaxCardDeleteDialog";
 import { waitingCount, type PaxCheckState, type PaxReady } from "@/components/pax/paxCheckState";
+import type { PaxAnomaly } from "@/lib/pax-anomalies";
 import type { PaxRight } from "@/lib/paxRights";
 
 /** The grid every state draws into (the cards and the loading cards share it, so nothing moves when the cards arrive). */
@@ -26,12 +29,14 @@ export function PaxCheckSkeleton() {
 
 function Cards({ state, ticketNo }: { state: PaxReady; ticketNo: string | null }) {
   const waiting = waitingCount(state);
+  const [deleting, setDeleting] = React.useState<PaxAnomaly | null>(null); // the card the bin was pressed on; the question is one window for the whole page
   return (
     <>
       <p className="max-w-[48rem] text-sm leading-relaxed text-ink-soft">
-        {waiting} {waiting === 1 ? "number differs" : "numbers differ"}. {SENTENCE[state.right]}
+        {waiting} {waiting === 1 ? "number differs" : "numbers differ"}. {SENTENCE[state.right]} The bin on a card deletes it for every admin; nothing else changes.
       </p>
-      <PaxAnomalyList anomalies={state.anomalies} leaving={state.leaving} intranet={state.intranetUrl} ticketNo={ticketNo} right={state.right} />
+      <PaxAnomalyList anomalies={state.anomalies} leaving={state.leaving} intranet={state.intranetUrl} ticketNo={ticketNo} right={state.right} onDelete={setDeleting} />
+      <PaxCardDeleteDialog open={deleting} onOpenChange={(o) => { if (!o) setDeleting(null); }} />
     </>
   );
 }
