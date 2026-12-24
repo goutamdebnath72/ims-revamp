@@ -65,7 +65,7 @@ export default function LoginInfoPanel() {
                 </span>
                 <div>
                   <p className="text-sm font-semibold text-ink">
-                    CIT Help Desk
+                    C&amp;IT Help Desk
                   </p>
                   <p className="mt-0.5 text-xs text-ink-soft">
                     Sign-in &amp; PAX support
