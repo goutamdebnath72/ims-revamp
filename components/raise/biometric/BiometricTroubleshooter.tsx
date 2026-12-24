@@ -98,8 +98,8 @@ const SYMPTOM_GROUPS: ReadonlyArray<{
   {
     caption: "Reaching the portal",
     items: [
-      { kind: "portal_not_opening", title: "Portal Login Page Not Appearing", note: "Blank / error page when clicking Biometric link" },
-      { kind: "login_fails", title: "Login Fails With Correct Password", note: "Page opens, but rejects valid IMS / ESS login" },
+      { kind: "portal_not_opening", title: "Portal Sign-in Page Not Appearing", note: "Blank / error page when clicking Biometric link" },
+      { kind: "login_fails", title: "Sign-in Fails With Correct Password", note: "Page opens, but rejects valid IMS / ESS sign-in" },
       { kind: "otp_not_received", title: "OTP SMS Not Received on Mobile", note: "Password accepted, but no OTP arrives on phone" },
     ],
   },
@@ -154,7 +154,7 @@ export function BiometricTroubleshooter({
     "" | "resolved" | "still_blocked"
   >("");
 
-  // Branch 2: Login Fails with Valid Credentials
+  // Branch 2: Sign-in Fails with Valid Credentials
   const [accountContext, setAccountContext] = React.useState<
     "" | "own_account" | "colleague_account"
   >("");
@@ -265,13 +265,13 @@ export function BiometricTroubleshooter({
         resolvedByUser: false,
         summaryLines: [
           "=== Guided Biometric Self-Check (Sequential Log) ===",
-          "1. Symptom Selected: Biometric portal login page does not appear (DSP Intranet confirmed working via IMS login).",
+          "1. Symptom Selected: Biometric portal sign-in page does not appear (DSP Intranet confirmed working via IMS sign-in).",
           `2. Operating System Checked: ${osLabel}`,
           "3. Windows Proxy & Exceptions Checked: Replaced Exceptions with 10.*;128.*;www.dsp.com;*.saildsp.co.* and saved OK sequentially.",
           "4. Browser History Cleared: Deleted All-time history/cookies/cache (Ctrl+H -> Delete browsing data -> All time), restarted Chrome completely, opened via www.dsp.com -> Biometric.",
-          "5. Result After Steps 3-4: Biometric login page still does not open.",
+          "5. Result After Steps 3-4: Biometric sign-in page still does not open.",
           "6. Last Resort Tried: Another browser (Edge / Firefox) and/or uninstalled Google Chrome and installed it fresh (from the Internet or the IMS download button).",
-          "7. Final Confirmation: Biometric login page still does not open — forward for C&IT / Biometric support.",
+          "7. Final Confirmation: Biometric sign-in page still does not open — forward for C&IT / Biometric support.",
         ],
       };
     } else if (issueKind === "login_fails" && resetAdviceAck) {
@@ -281,9 +281,9 @@ export function BiometricTroubleshooter({
           resolvedByUser: false,
           summaryLines: [
             "=== Guided Biometric Self-Check (Sequential Log) ===",
-            "1. Symptom Selected: Biometric login page opens, but login fails with valid IMS/ESS credentials.",
+            "1. Symptom Selected: Biometric sign-in page opens, but sign-in fails with valid IMS/ESS credentials.",
             `2. Account Used to Raise Ticket: Own IMS account (${currentUserName ?? "User"} #${currentUserTicketNo ?? ""}) — acknowledged ESS reset lockout warning.`,
-            "3. Post-Reset Advice Shown: Log in to ESS first with admin default password -> change immediately (not matching last 5 passwords) -> wait at least 30 minutes before Biometric login.",
+            "3. Post-Reset Advice Shown: Sign in to ESS first with admin default password -> change immediately (not matching last 5 passwords) -> wait at least 30 minutes before Biometric sign-in.",
           ],
         };
       } else if (
@@ -296,9 +296,9 @@ export function BiometricTroubleshooter({
           resolvedByUser: false,
           summaryLines: [
             "=== Guided Biometric Self-Check (Sequential Log) ===",
-            "1. Symptom Selected: Biometric login page opens, but login fails with valid IMS/ESS credentials.",
+            "1. Symptom Selected: Biometric sign-in page opens, but sign-in fails with valid IMS/ESS credentials.",
             `2. Account Used to Raise Ticket: Colleague/Admin account (${currentUserName ?? "Colleague"} #${currentUserTicketNo ?? ""}) on behalf of Ticket No. ${colleagueTargetTicket.trim()} (needs ESS default password reset).`,
-            "3. Post-Reset Advice Confirmed: Affected user must sign in to ESS first with default password -> change immediately (not matching last 5) -> wait >= 30 minutes before Biometric login.",
+            "3. Post-Reset Advice Confirmed: Affected user must sign in to ESS first with default password -> change immediately (not matching last 5) -> wait >= 30 minutes before Biometric sign-in.",
           ],
         };
       }
@@ -328,7 +328,7 @@ export function BiometricTroubleshooter({
         resolvedByUser: false,
         summaryLines: [
           "=== Guided Biometric Self-Check (Sequential Log) ===",
-          "1. Symptom Selected: Biometric login succeeds, but OTP SMS is not received on registered mobile.",
+          "1. Symptom Selected: Biometric sign-in succeeds, but OTP SMS is not received on registered mobile.",
           "2. Mobile Restart & SMS Inbox Cleanup: Restarted mobile phone and cleared old SMS threads — OTP still missing.",
           "3. Google Messages Spam & Blocked Check: Checked Profile Icon -> Spam and blocked folder — OTP message not found there either.",
           "4. Final Confirmation: Proceed for C&IT / Biometric OTP verification.",
@@ -490,7 +490,7 @@ export function BiometricTroubleshooter({
             <Badge tone="info">Co-operation Solicited</Badge>
           </div>
           <p className="mt-1 text-[0.75rem] leading-relaxed text-ink-soft">
-            Most Biometric issues (login page not opening, password mismatch,
+            Most Biometric issues (sign-in page not opening, password mismatch,
             missing OTP, wrong attendance or a face-reading machine fault) are
             solved by the targeted checks below.
           </p>
@@ -608,7 +608,7 @@ export function BiometricTroubleshooter({
             ))}
           </StepCard>
 
-          {/* BRANCH 1: PORTAL LOGIN PAGE NOT APPEARING */}
+          {/* BRANCH 1: PORTAL SIGN-IN PAGE NOT APPEARING */}
           {issueKind === "portal_not_opening" && !isResolvedByUser && (
             <div className="space-y-4">
               <div className="flex items-start gap-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-[0.75rem] text-ink">
@@ -648,7 +648,7 @@ export function BiometricTroubleshooter({
                   </ClearHistoryStep>
 
                   {/* Step D: check */}
-                  <StepCard number="D" group={BIO_FIX_GROUP} title="After setting the Proxy Exceptions and clearing the history, did the Biometric login page open?">
+                  <StepCard number="D" group={BIO_FIX_GROUP} title="After setting the Proxy Exceptions and clearing the history, did the Biometric sign-in page open?">
                     <OutcomeGroup value={portalOutcome} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                       <button
                         type="button"
@@ -663,7 +663,7 @@ export function BiometricTroubleshooter({
                             : "border-line bg-white/80 text-ink-soft hover:text-ink dark:bg-white/[0.04]"
                         )}
                       >
-                        Yes — Biometric login page opens now!
+                        Yes — Biometric sign-in page opens now!
                       </button>
                       <button
                         type="button"
@@ -798,7 +798,7 @@ export function BiometricTroubleshooter({
 
                       <div>
                         <p className="text-[0.75rem] font-bold text-ink">
-                          After trying one of these, did the Biometric login
+                          After trying one of these, did the Biometric sign-in
                           page open?
                         </p>
                         <OutcomeGroup value={lastResortOutcome} className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -812,7 +812,7 @@ export function BiometricTroubleshooter({
                                 : "border-line bg-white/80 text-ink-soft hover:text-ink dark:bg-white/[0.04]"
                             )}
                           >
-                            Yes — Biometric login page opens now!
+                            Yes — Biometric sign-in page opens now!
                           </button>
                           <button
                             type="button"
@@ -835,7 +835,7 @@ export function BiometricTroubleshooter({
             </div>
           )}
 
-          {/* BRANCH 2: LOGIN PAGE APPEARS, BUT CREDENTIALS FAIL */}
+          {/* BRANCH 2: SIGN-IN PAGE APPEARS, BUT CREDENTIALS FAIL */}
           {issueKind === "login_fails" && !isResolvedByUser && (
             <div
               id="raise-anchor-bio-login-context"
@@ -848,21 +848,21 @@ export function BiometricTroubleshooter({
                     ESS, IMS &amp; Biometric Share the Same Credentials
                   </p>
                   <p className="mt-0.5 text-ink-soft">
-                    Because you logged in to IMS just now, your password is
+                    Because you signed in to IMS just now, your password is
                     valid. The only resolution here is for Admin to reset your{" "}
                     <strong className="text-ink">ESS password</strong> to a
                     temporary default password—so{" "}
                     <strong className="text-ink">
                       please raise this incident through a colleague&apos;s IMS
-                      login
+                      sign-in
                     </strong>{" "}
                     rather than your own (otherwise resetting it will block your
-                    own IMS login until changed).
+                    own IMS sign-in until changed).
                   </p>
                 </div>
               </div>
 
-              <StepCard number={2} title={<>Whose IMS login is currently signed in right now?{" "}<span className="text-red-500">*</span></>}>
+              <StepCard number={2} title={<>Whose IMS sign-in is currently signed in right now?{" "}<span className="text-red-500">*</span></>}>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <button
                     type="button"
@@ -903,7 +903,7 @@ export function BiometricTroubleshooter({
                     <AlertTriangle className="mt-0.5 size-4 shrink-0 text-rose-600 dark:text-rose-400" />
                     <div>
                       <p className="font-bold">
-                        Recommended: Log Out &amp; Raise via a Colleague&apos;s
+                        Recommended: Sign Out &amp; Raise via a Colleague&apos;s
                         IMS Account
                       </p>
                       <p className="mt-0.5 text-ink-soft">
@@ -922,7 +922,7 @@ export function BiometricTroubleshooter({
                       className="gap-1.5"
                     >
                       <LogOut className="size-3.5" />
-                      Log Out Now So a Colleague Can Sign In
+                      Sign Out Now So a Colleague Can Sign In
                     </Button>
                   </div>
                 </div>
@@ -961,7 +961,7 @@ export function BiometricTroubleshooter({
                       <strong>default password</strong>.
                     </li>
                     <li>
-                      Log in to <strong>ESS first</strong> with that default
+                      Sign in to <strong>ESS first</strong> with that default
                       password and immediately change it to your own password (
                       <strong>must NOT match your last 5 passwords</strong>).
                     </li>
@@ -971,7 +971,7 @@ export function BiometricTroubleshooter({
                         Wait at least 30 minutes
                       </span>{" "}
                       <strong>after changing the ESS password</strong> before
-                      attempting to log in to <strong>Biometric</strong>. Then
+                      attempting to sign in to <strong>Biometric</strong>. Then
                       the same password will work across ESS, IMS, and
                       Biometric seamlessly.
                     </li>

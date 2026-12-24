@@ -22,7 +22,7 @@ test("the skip-sign-in pass is offered only after a PC restart, never after a br
 test("network-outage note: 'saved' only when saved; no promise when this PC cannot save", () => {
   assert.match(networkStepHint("saved"), /Your answers are saved/);
   assert.match(networkStepHint("saved"), /PC that has the problem/);
-  assert.match(networkStepHint("saved"), /same login/);
+  assert.match(networkStepHint("saved"), /same sign-in/);
   assert.doesNotMatch(networkStepHint("saving"), /are saved/);
   assert.match(networkStepHint("error"), /cannot save/);
   // A server fault must not be blamed on the network, and must not promise anything either.

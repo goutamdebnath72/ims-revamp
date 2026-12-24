@@ -42,7 +42,7 @@ export default function LoginPage() {
               error={login.errorMessage}
               shakeKey={login.tiltCount}
               onSubmit={login.handleLogin}
-              success={{ title: "Welcome Back!", subtitle: "Login Successful", note: "Opening dashboard..." }}
+              success={{ title: "Welcome Back!", subtitle: "Sign-in Successful", note: "Opening dashboard..." }}
             />
           </div>
         )}

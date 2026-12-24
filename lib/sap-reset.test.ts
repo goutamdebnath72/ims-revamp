@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { SAP_AFTER_RESET_POINTS, SAP_DEFAULT_PASSWORD, askedGroupAction, groupResetComment, singleResetComment } from "./sap-reset";
 import { commentLines } from "./pdf-comment";
 
-test("the person is told, point by point, to log in with the default password, change it at once, and not reuse the last 5", () => {
+test("the person is told, point by point, to sign in with the default password, change it at once, and not reuse the last 5", () => {
   assert.equal(SAP_AFTER_RESET_POINTS.length, 3);
   assert.match(SAP_AFTER_RESET_POINTS[0], /welcome123/);
   assert.match(SAP_AFTER_RESET_POINTS[1], /change the default password/);
@@ -16,7 +16,7 @@ test("the person is told, point by point, to log in with the default password, c
 test("a single user's reset keeps its line and gains the numbered points", () => {
   const c = singleResetComment({ name: "A B", sailPNo: "D001807" });
   assert.match(c, /^SAP Password for user A B \(D001807\) was reset\.\n\*\*ID : D001807 ;&nbsp;&nbsp;&nbsp;New Password : welcome123\*\*/);
-  assert.match(c, /\*\*1\.\*\* Log in to SAP/);
+  assert.match(c, /\*\*1\.\*\* Sign in to SAP/);
   assert.match(c, /\*\*3\.\*\* Choose a new password/);
 });
 

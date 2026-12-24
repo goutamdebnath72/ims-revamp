@@ -1,6 +1,6 @@
 // lib/sap-id-guard.ts
 //
-// Validates that an arbitrary Group User SAP Login ID does not match a SAIL Personal Number
+// Validates that an arbitrary Group User SAP Sign-in ID does not match a SAIL Personal Number
 // (either standard SAIL P/No pattern like D001212 or any employee's recorded sailPNo).
 
 import { hasIntranetSailPNo } from "@/lib/employeeDirectory";

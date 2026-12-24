@@ -1,6 +1,6 @@
 // lib/new-incident-alert.ts
 //
-// WHICH NEW INCIDENTS MAKE AN ADMIN'S PORTAL RING. The owner's rule: when a new incident appears on a logged-in portal, an admin hears it for a general incident and a super-admin for a system incident (SAP and the like). Nobody else is alerted.
+// WHICH NEW INCIDENTS MAKE AN ADMIN'S PORTAL RING. The owner's rule: when a new incident appears on a signed-in portal, an admin hears it for a general incident and a super-admin for a system incident (SAP and the like). Nobody else is alerted.
 // The portal asks the server for the latest incidents every few seconds (components/NewIncidentAlert.tsx); this file only decides, from two successive answers, what is new and for whom. Pure, so tests can pin it (lib/new-incident-alert.test.ts).
 //   - The first answer is only a baseline: what is already on the screen when the page opens does not ring.
 //   - Only an incident that is still "New" rings: one that another admin already picked up between two asks is not announced. The exception is a general incident an admin has just REFERRED to the SP Admin (lib/sp-admin-referral.ts): it rings the super-admin once, as a referral.

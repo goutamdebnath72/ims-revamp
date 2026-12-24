@@ -1,6 +1,6 @@
 // components/incident/OnBehalfBanner.tsx
 //
-// WHO RAISED THIS FOR WHOM, said loudly at the top of an incident that was raised on somebody's behalf (lib/on-behalf.ts decides what is true for the person looking). The affected person sees, in their own login, in amber, WHO raised it for them;
+// WHO RAISED THIS FOR WHOM, said loudly at the top of an incident that was raised on somebody's behalf (lib/on-behalf.ts decides what is true for the person looking). The affected person sees, in their own sign-in, in amber, WHO raised it for them;
 // the person who raised it sees that it is on behalf of somebody; an admin or vendor sees both names. Nothing for an ordinary incident.
 import * as React from "react";
 import { UsersRound } from "lucide-react";
@@ -39,13 +39,13 @@ export function OnBehalfBanner({ view }: { view: OnBehalfView | null }) {
             <>{who(view.by)} raised this incident for you. Follow it here, add a comment, and confirm when it is solved.</>
           )}
           {view.kind === "by-you" && (
-            <>It is about <strong className="font-bold text-ink">{affectedLabel(view.forWhom)}</strong> ({view.forWhom.ticketNo}), who can see it in their own login. The department, contact number and location are theirs.</>
+            <>It is about <strong className="font-bold text-ink">{affectedLabel(view.forWhom)}</strong> ({view.forWhom.ticketNo}), who can see it in their own sign-in. The department, contact number and location are theirs.</>
           )}
           {view.kind === "caller-by-you" && (
-            <>The caller is <strong className="font-bold text-ink">{view.caller}</strong>. They have no IMS login, so you stay the one who answers for this call: tell them by phone, and answer here for them.</>
+            <>The caller is <strong className="font-bold text-ink">{view.caller}</strong>. They have no IMS sign-in, so you stay the one who answers for this call: tell them by phone, and answer here for them.</>
           )}
           {view.kind === "caller" && (
-            <>The caller is <strong className="font-bold text-ink">{view.caller}</strong>. {who(view.by)} took the call and raised it for them. The caller has no IMS login; the contact number and location are the caller&apos;s.</>
+            <>The caller is <strong className="font-bold text-ink">{view.caller}</strong>. {who(view.by)} took the call and raised it for them. The caller has no IMS sign-in; the contact number and location are the caller&apos;s.</>
           )}
           {view.kind === "other" && (
             <>{who(view.by)} raised it for <strong className="font-bold text-ink">{affectedLabel(view.forWhom)}</strong> ({view.forWhom.ticketNo}), the affected person. The contact number and location are theirs.</>

@@ -1,7 +1,7 @@
 // lib/locationPaxRepo.ts
 //
 // The database side of the PAX directory (rules: lib/raise-pax.ts; table: sql/postgres/08_location_pax.sql). Portable TypeORM.
-// INSERT-ONLY by design: the table is locked, the application login has no right to change or delete a row, and this code never tries to. Both calls are best-effort and never throw, like lib/locationMemoryRepo.ts: a missing table must not stop anyone raising an incident.
+// INSERT-ONLY by design: the table is locked, the application sign-in has no right to change or delete a row, and this code never tries to. Both calls are best-effort and never throw, like lib/locationMemoryRepo.ts: a missing table must not stop anyone raising an incident.
 import { DateTime } from "luxon";
 import { getDataSource } from "./db";
 import type { LocationPaxRow } from "./db/entities";

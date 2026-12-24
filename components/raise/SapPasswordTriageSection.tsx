@@ -67,7 +67,7 @@ export function SapPasswordTriageSection({
               SAP User Account Type
             </p>
             <p className="text-[0.75rem] text-ink-soft">
-              Specify whether your SAP login uses your SAIL Personal Number or
+              Specify whether your SAP sign-in uses your SAIL Personal Number or
               a shared departmental Group User ID.
             </p>
           </div>
@@ -187,7 +187,7 @@ export function SapPasswordTriageSection({
               name="sapMultiUserId"
               required
               maxLength={32}
-              placeholder="Enter shared departmental SAP login ID (not a SAIL P/No)"
+              placeholder="Enter shared departmental SAP sign-in ID (not a SAIL P/No)"
               value={sapMultiUserId}
               onChange={(e) => onMultiUserIdChange(e.target.value)}
               onBlur={(e) => onMultiUserIdBlur(e.target.value)}
@@ -211,7 +211,7 @@ export function SapPasswordTriageSection({
             <StepCard
               number={1}
               title={<>Is this SAP ID currently showing{" "}<span className="font-bold text-rose-600 dark:text-rose-400">Locked (in red)</span>? <span className="text-red-500">*</span></>}
-              note="Check the status bar at the bottom of the SAP login screen. Until the ID gets locked (red status message), the administrator cannot take action from their end."
+              note="Check the status bar at the bottom of the SAP sign-in screen. Until the ID gets locked (red status message), the administrator cannot take action from their end."
               aside={
                 <Badge tone={sapMultiLockStatus === "locked" ? "success" : sapMultiLockStatus === "not_locked" ? "danger" : "warning"}>
                   {sapMultiLockStatus === "locked" ? "Locked Confirmed" : sapMultiLockStatus === "not_locked" ? "Lock Required First" : "Required"}
@@ -257,7 +257,7 @@ export function SapPasswordTriageSection({
                       Yes, Showing Locked in Red
                     </span>
                     <span className="block text-[0.75rem] leading-snug text-ink-soft">
-                      Bottom status bar on SAP login displays locked in red
+                      Bottom status bar on SAP sign-in displays locked in red
                     </span>
                   </span>
                 </label>
@@ -311,7 +311,7 @@ export function SapPasswordTriageSection({
                     </p>
                     <p className="mt-0.5">
                       If the ID is not locked yet, the admin cannot unlock or
-                      reset it from their end. Please attempt to log in to SAP
+                      reset it from their end. Please attempt to sign in to SAP
                       with a wrong password a few more times until the status
                       bar at the bottom shows <strong>Locked</strong> in red
                       color, then select{" "}

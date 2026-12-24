@@ -2,7 +2,7 @@
 //
 // GET /api/users/<ticket>   one person's IMS record (without the password hash), for the password-reset window (components/ResetPasswordModal.tsx).
 // Changed on 2026-11-26 for the one-credential IMS: (1) only a SIGNED-IN IMS user may ask (it used to answer anybody); (2) a DSP employee who has never opened IMS has no IMS record yet, so when IMS does not know the ticket,
-// the intranet is asked and the record is created then (lib/syncEmployee.ts), exactly as at that employee's first sign-in. The vendors' logins and the retired logins are never looked up or created.
+// the intranet is asked and the record is created then (lib/syncEmployee.ts), exactly as at that employee's first sign-in. The vendors' sign-ins and the retired sign-ins are never looked up or created.
 
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";

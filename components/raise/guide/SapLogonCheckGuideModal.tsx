@@ -2,7 +2,7 @@
 
 // components/raise/guide/SapLogonCheckGuideModal.tsx
 //
-// "THE CHECK AFTER THE INSTALLATION" with the owner's real pictures (2026-12-13): the shortcut SAP Logon on the Desktop -> the window shows 4 options under the tab Connections -> double-click ECC Production -> the SAP login page.
+// "THE CHECK AFTER THE INSTALLATION" with the owner's real pictures (2026-12-13): the shortcut SAP Logon on the Desktop -> the window shows 4 options under the tab Connections -> double-click ECC Production -> the SAP sign-in page.
 // For SAP GUI 7.30 a 4th step shows the folder C:\sap with saplogon.ini (what saplogon.exe makes when the 4 options are missing); 7.50 and 7.70 have no saplogon.ini, so for them the same case is told in the box above the steps.
 // The words come from lib/sap-gui.ts (SAP_LOGON_SHORTCUT, SAP_LOGON_TAB, SAP_LOGON_OPTIONS), the marks from lib/guide-marks.json: the PDF guides say and show the same.
 
@@ -58,7 +58,7 @@ const STEPS: GuideStep[] = [
     imageAlt: "The list of connections with the row ECC Production marked",
     caption: (
       <>
-        Double-click <span className={NAME}>ECC Production</span>. The <strong>SAP login page</strong> must open. You do not have to log in now.
+        Double-click <span className={NAME}>ECC Production</span>. The <strong>SAP sign-in page</strong> must open. You do not have to sign in now.
       </>
     ),
   },

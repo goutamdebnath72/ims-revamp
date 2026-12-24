@@ -7,7 +7,7 @@
 // The ID of a group is always written in small letters.
 import type { SapAccount } from "./raise-journey";
 
-/** The password the admin sets in SAP; SAP asks for a new one at the first login. */
+/** The password the admin sets in SAP; SAP asks for a new one at the first sign-in. */
 export const SAP_DEFAULT_PASSWORD = "welcome123";
 
 /** How many earlier passwords SAP remembers: a new password may not match any of them. */
@@ -17,8 +17,8 @@ export const SAP_GROUP_ACTIONS = { UNLOCK_ONLY: "unlock_only", RESET_AND_UNLOCK:
 export type SapGroupAction = (typeof SAP_GROUP_ACTIONS)[keyof typeof SAP_GROUP_ACTIONS];
 
 export const SAP_GROUP_ACTION_LABELS: Record<SapGroupAction, { choice: string; detail: string }> = {
-  unlock_only: { choice: "Only unlock the ID", detail: "The group keeps the password it already has and can log in with it as soon as the ID is unlocked." },
-  reset_and_unlock: { choice: `Reset the password to ${SAP_DEFAULT_PASSWORD}, then unlock`, detail: `First the password of the group ID is reset to ${SAP_DEFAULT_PASSWORD}, then the ID is unlocked. The group must choose a new password at the first login.` },
+  unlock_only: { choice: "Only unlock the ID", detail: "The group keeps the password it already has and can sign in with it as soon as the ID is unlocked." },
+  reset_and_unlock: { choice: `Reset the password to ${SAP_DEFAULT_PASSWORD}, then unlock`, detail: `First the password of the group ID is reset to ${SAP_DEFAULT_PASSWORD}, then the ID is unlocked. The group must choose a new password at the first sign-in.` },
 };
 
 /** What the person asked for when raising ("Just unlock the ID ..." or "Reset password & unlock the ID ..."). This is final: the admin and the sup-admin do not change it; a changed mind is a fresh incident (my rule, 2026-12-23). */
@@ -28,7 +28,7 @@ export function askedGroupAction(account: Pick<SapAccount, "action">): SapGroupA
 
 /** What the person does after a reset, point by point: the same for a single user and for a group. */
 export const SAP_AFTER_RESET_POINTS: readonly string[] = [
-  `Log in to SAP with the ID and the default password ${SAP_DEFAULT_PASSWORD} given above.`,
+  `Sign in to SAP with the ID and the default password ${SAP_DEFAULT_PASSWORD} given above.`,
   "SAP will at once show the screen to change the default password.",
   `Choose a new password. It must not match any of your previous ${SAP_PASSWORDS_REMEMBERED} passwords.`,
 ];

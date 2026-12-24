@@ -12,7 +12,7 @@ Record last updated: 2026-12-14. Latest IMS commit at that time: `ab01e50`.
 
 ## 1. The set of apps
 
-IMS (Incident Management System) is one of three apps that share one database and one login (the employee ticket number is the common key). Each app is its own repository on GitHub under `goutamdebnath72`.
+IMS (Incident Management System) is one of three apps that share one database and one sign-in (the employee ticket number is the common key). Each app is its own repository on GitHub under `goutamdebnath72`.
 
 | App | Folder on my Mac | Dev port | Purpose |
 | --- | --- | --- | --- |
@@ -21,7 +21,7 @@ IMS (Incident Management System) is one of three apps that share one database an
 | `dsp-intranet` | `/Users/apple/projects/dsp-intranet` | 3000 | The intranet, with the search bar and the admin tools |
 | `dsp-shared` | `/Users/apple/projects/dsp-shared` | none | One place for everything the three apps use in common |
 
-Hosting is Vercel (free plan), functions run in Singapore next to the database (commit `12db5d8`, because login was slow). Database: PostgreSQL on Supabase. The data layer is written so that it can later move to Oracle (see section 7 of the modernisation plan).
+Hosting is Vercel (free plan), functions run in Singapore next to the database (commit `12db5d8`, because sign-in was slow). Database: PostgreSQL on Supabase. The data layer is written so that it can later move to Oracle (see section 7 of the modernisation plan).
 
 ## 2. How the work is organised (rules I work by)
 
@@ -50,13 +50,13 @@ Created from Create Next App with Material UI (MUI). Built in this order:
 
 - June 2025: Search and Archive page, Raise Incident form, user menu, incident details page with audit trail, PDF report, star ratings.
 - July 2025: role-based access (standard user, admin, vendor roles, Telecom, ETL, Biometric vendor), dashboard with charts, filtering and sorting, move from files to Vercel KV, then to the database.
-- August 2025: Prisma and PostgreSQL, user-facing resolution workflow, Telecom workflow, flexible login page that looks the same on small and big monitors.
+- August 2025: Prisma and PostgreSQL, user-facing resolution workflow, Telecom workflow, flexible sign-in page that looks the same on small and big monitors.
 - September 2025: Telecom referral, ETL referral, SAP password reset workflow, generic and role dashboards, global loading overlay, layouts tuned for screens from 600 to 2560 pixels wide, priority chart.
 - October 2025: Next.js upgraded for a security fix.
 
 ### 3.2 The revamp (November to December 2026)
 
-IMS joined the intranet (shared login and shared people table) and was rebuilt in phases (details in `IMS_MODERNIZATION_PLAN.md`).
+IMS joined the intranet (shared sign-in and shared people table) and was rebuilt in phases (details in `IMS_MODERNIZATION_PLAN.md`).
 
 | Date | Commit | What |
 | --- | --- | --- |
@@ -66,8 +66,8 @@ IMS joined the intranet (shared login and shared people table) and was rebuilt i
 | 2026-12-02 | `ded11e1` | Phase 1: Next.js 16 and React 19. |
 | 2026-12-03 | `2ff09b2` | Phase 2: Prisma replaced by an Oracle-portable TypeORM data layer. |
 | 2026-12-03 | `b18ef0f` | Phase 3: the whole code base in strict TypeScript. |
-| 2026-12-04 | `bd6e61d`, `f1b2b8c` | Phase 4 begins: theme, faster sign-in, embossed login, Raise Incident page on Tailwind with step-gated cards. |
-| 2026-12-05 to 07 | `35f12df` ... `5557f36` | Round embossed login card (also in ESS), drafts and guides on /raise, login locked by a fingerprint test, one shared picture gallery, one shared profile picture, picture protection, guide pictures open in a larger window, sign-in settle effect. |
+| 2026-12-04 | `bd6e61d`, `f1b2b8c` | Phase 4 begins: theme, faster sign-in, embossed sign-in, Raise Incident page on Tailwind with step-gated cards. |
+| 2026-12-05 to 07 | `35f12df` ... `5557f36` | Round embossed sign-in card (also in ESS), drafts and guides on /raise, sign-in locked by a fingerprint test, one shared picture gallery, one shared profile picture, picture protection, guide pictures open in a larger window, sign-in settle effect. |
 | 2026-12-08 | `43a9f8b`, `dfa0cbf`, `957ce71` | Search and Archive rebuilt; incident details page rebuilt; team dashboards (Telecom, ETL, Network AMC, Biometric AMC) rebuilt as one role dashboard. |
 | 2026-12-09 | `be76a80`, `fc2e9a8` | PAX directory check and the Raise form prefill rules; one ticket-number and contact-number rule. |
 | 2026-12-10 | `2723529` ... `613c57b` | Results table columns, security headers and wrong-password limit, the slide switch, CCTV self-check, power-cut and modem questions in the Network check. |
@@ -118,7 +118,7 @@ The person describes a problem and, for many types, answers a guided check first
 
 - Tailwind 4 with the shared pixel theme switch, glass cards, one scale in `rem`.
 - Dashboards: square stat cards, a pie chart whose grow-in animation must not be lazy-loaded (lazy loading killed it), the shared pill column chart for status.
-- Sign-in card: round embossed card shared by IMS and ESS, flips on the click, draws a tick, with a small sideways settle on arrival (`dsp-shared/loginSettle`). Both login pages are locked by fingerprint tests; a deliberate change must paste the new fingerprint in the same edit.
+- Sign-in card: round embossed card shared by IMS and ESS, flips on the click, draws a tick, with a small sideways settle on arrival (`dsp-shared/loginSettle`). Both sign-in pages are locked by fingerprint tests; a deliberate change must paste the new fingerprint in the same edit.
 - Guide pictures open in the shared `PictureModal` (own aspect ratio, arrows and keys for a series).
 
 ### 4.4 Security
@@ -183,7 +183,7 @@ Known, not caused by this work: one old red self-test in ESS (`developers.selfte
 
 ## 8. Other shared work done in `dsp-shared` (summary)
 
-- Login card, login settle, date field with a toggling calendar button, picture modal and series, picture guard, profile picture (one picture per person in one table for all three apps), account menu and avatar tools, sizing guard and scale, security headers, login throttle, PDF safety, slide switch, pixel theme switch, one-time code door (`StepUpDoor`, glassy OTP card), one-press rule (`Button once`, `useSingleFlight`), PAX word matching, ticket and contact rules, `citName`.
+- Sign-in card, sign-in settle, date field with a toggling calendar button, picture modal and series, picture guard, profile picture (one picture per person in one table for all three apps), account menu and avatar tools, sizing guard and scale, security headers, sign-in throttle, PDF safety, slide switch, pixel theme switch, one-time code door (`StepUpDoor`, glassy OTP card), one-press rule (`Button once`, `useSingleFlight`), PAX word matching, ticket and contact rules, `citName`.
 - Intranet: IMS access manager (authorise or withdraw administrators; one code step for all admin pages), PAX editor link from IMS, omnibar sign-in rule, Heads of DSP portraits stored in the database.
 
 ## 9. SQL files (owner runs them by hand)
@@ -210,7 +210,7 @@ Files are in `sql/postgres/`. I run each once, as the schema owner, in the Supab
 ## 10. Tests and checks
 
 - `npx tsc --noEmit`, `npx eslint lib components app`, `npm test` (454 tests at the last run, all passing).
-- Sizing guard test (no `px`), login lock tests, picture guard tests, tests that keep texts in code and in the PDF builder equal.
+- Sizing guard test (no `px`), sign-in lock tests, picture guard tests, tests that keep texts in code and in the PDF builder equal.
 - UI is checked in light and dark, at several widths (390, 1024, 1280, 1440, 1920, 2560).
 - For anything that touches the database or an account, a throwaway copy with a fake ticket is used, and the test row is deleted afterwards.
 
@@ -237,7 +237,7 @@ What I found (the Back button was built on three weak points):
 
 The fix:
 
-- `lib/back-nav.ts`: reads the browser's own history (Navigation API) to know if an earlier page of this app exists (not the login page, not another site, not the same address); the old guess stays only as a fallback for browsers without that API. Tests in `lib/back-nav.test.ts`.
+- `lib/back-nav.ts`: reads the browser's own history (Navigation API) to know if an earlier page of this app exists (not the sign-in page, not another site, not the same address); the old guess stays only as a fallback for browsers without that API. Tests in `lib/back-nav.test.ts`.
 - `hooks/useBack.ts`: if the address has not changed 0.9 seconds after "back", it opens the fallback page and switches the loading mark off.
 - `context/LoadingContext.tsx`: the loading mark switches itself off after 45 seconds at most.
 - `components/AppLayout.tsx`: the menu buttons are no longer disabled by the loading mark.
@@ -252,7 +252,7 @@ Honest note: the exact hang on my own PC was not reproduced in the normal path (
 2. **Tab guard after a full-page jump.** When the dev server was slow, a click on a menu item became a full-page load and the guard took it for a reopened tab and signed me out. A full-page load that comes from a page of this same site (the referrer) is now allowed inside the same time limit (`isInteractiveReload` in `lib/tabSession.ts`, tested).
 3. **A caller who is not a DSP employee (CISF, a contractor) and the network outage reported by phone.** In a real outage the people there ring the help desk and the admin on duty raises the incident for them while they stay on the line.
    - The admin's "Another User" box has a switch: *DSP Employee* (ticket number, as before) or *Not a DSP Employee* (name + organisation, with one-tap chips CISF / Contractor / Visitor). Rules in `lib/outside-caller.ts`.
-   - No new column: the incident's existing `job_from` ("Job from") holds `NAME (ORGANISATION)`. The server builds it from the two parts (`lib/raiseSubjectRepo.ts`, `app/api/incidents/route.ts`) and never takes a ready-made `jobFrom` from the browser. The admin who raised it stays the requestor (the caller has no login), the contact number is checked by the usual rule (a department PAX or a CUG), nothing is looked up under the admin's own ticket for the caller, and the results table shows no department rather than the admin's (`lib/incident-department.ts`).
+   - No new column: the incident's existing `job_from` ("Job from") holds `NAME (ORGANISATION)`. The server builds it from the two parts (`lib/raiseSubjectRepo.ts`, `app/api/incidents/route.ts`) and never takes a ready-made `jobFrom` from the browser. The admin who raised it stays the requestor (the caller has no sign-in), the contact number is checked by the usual rule (a department PAX or a CUG), nothing is looked up under the admin's own ticket for the caller, and the results table shows no department rather than the admin's (`lib/incident-department.ts`).
    - Nobody waits three days for a caller who cannot answer: for such an incident the admin's form is not held and the admin may Resolve after the solution (`isOutsideCall` in `lib/on-behalf.ts`, used by `lib/solution-wait.ts`).
    - The incident page, the lists and the story say "Raised on the phone for NAME (ORG), who is not a DSP employee" (`OnBehalfBanner`, `OnBehalfTag`, `RaiseStory`). Two callers with the same words are two incidents (the duplicate lock includes the caller).
    - **No way out of the check for an admin or sup-admin** (`lib/phone-call.ts`). The bypass ("Request Visit Directly" in the Network check, "Skip & Raise Directly" in the Biometric and SAP GUI checks) is a privilege of the standard user (who may raise from another PC, or an executive of the department may raise for them). It is strictly not available to an admin or sup-admin, whoever they raise for: they do the prepared self-check, over the phone, with the affected person or the one who raised it. A draft saved on a bypass goes back to the check. The finished check in the incident is also what lets the admin refer it later (`lib/troubleshooting.ts`). When an admin raises for another person the questions are also worded for the admin ("Ask the caller..."). I first built a shortcut "Area Outage" and removed it on the owner's word.
@@ -285,7 +285,7 @@ Answers: every page opens (the check ends, the person describes the problem); Un
 - Next.js dev does not reload edits made inside `node_modules/dsp-shared`; remove `.next` and restart only your own server.
 - Never run `npm install --no-package-lock` in these apps; it moved about 144 packages and broke running dev servers.
 - A `px` anywhere fails the sizing guard; use `rem`.
-- Logging out of the GitHub command line tool can remove the saved Git login from the keychain; check before logging out.
+- Signing out of the GitHub command line tool can remove the saved Git sign-in from the keychain; check before signing out.
 - Never print secrets, even inside a check command.
 
 ### Raise page speed (2026-12-20 note, owner: "it took long to load the Raise Incident page on Vercel")
@@ -302,3 +302,9 @@ Measured on a production build (gzip): the page's own code is 25 KB; the five ch
 - The name of the last check (one word) is kept in the browser (`ims.lastCheck`); the sign-in page and the form fetch that check's code at once (`preloadRememberedCheck`), and the form fetches the check a saved draft needs before the draft is drawn (`preloadCheckFor`). The sign-in page also prefetches `/raise` while it checks the skip pass.
 - The three big cards share one shell, `components/raise/shared/RaiseCard.tsx`; card 2 is its own file, `components/raise/TitleDescriptionCard.tsx`. RaiseIncidentForm went from 2136 to about 1930 lines.
 - Still inside RaiseIncidentForm and worth moving into hooks, one at a time and with a signed-in test: the draft save / restore / conflict logic (about 350 lines), card 1 and card 3 bodies.
+
+## 12E. "Sign in" and "sign out", never "login" and "logout" (2026-12-24)
+- My rule (owner's words, 2026-12-24: "in all the three apps where the login keyword is present, replace it by sign in, and logout by sign out, everywhere"): every word a person reads, and every comment, in IMS, ESS, the intranet and dsp-shared says **sign in / sign-in / signed in / sign out**. The verb is "sign in" ("please sign in"), the noun or adjective is "sign-in" ("the sign-in page", "a vendor's shared sign-in").
+- What was NOT touched, on purpose: addresses and routes (`/login`, `/api/auth/...`), file and folder names (`login.lock.test.ts`, `components/login/`), names in code (`useLogin`, `loginId`, `loginSettle`, `state: "login"`), database columns and SQL files, the SQL word `LOGIN` in `CREATE ROLE ... LOGIN`, regular expressions that read what a person types, and the words "log" and "logged" meaning a record (`logged once`, `the server log in development`).
+- One reader keeps both words on purpose: an incident saved before this day says "SAP Login ID:" in its text, new ones say "SAP Sign-in ID:"; `parseSapAccount` (`lib/raise-journey.ts`) reads both, and a test keeps it so.
+- The developer references of ESS and the intranet were rebuilt with `npm run docs:api`.

@@ -199,7 +199,7 @@ export function SapIlinkClientChecks({
                   : "border-line bg-white/80 text-ink-soft hover:text-ink dark:bg-white/[0.04]"
               )}
             >
-              Yes — ECC Production &amp; SAP Login open now!
+              Yes — ECC Production &amp; SAP Sign-in open now!
             </button>
             <button
               type="button"
@@ -225,7 +225,7 @@ export function SapIlinkClientChecks({
           note={<>
             On slower Windows PCs, clicking SAP Logon Pad multiple times can hang the SAP process in the background so the dialog stops appearing.{" "}
             <strong className="text-ink">Please restart your Windows PC once</strong>, double-click SAP Logon Pad once, and check if{" "}
-            <strong className="text-ink">ECC Production</strong> opens SAP Login.
+            <strong className="text-ink">ECC Production</strong> opens SAP Sign-in.
           </>}
         >
           <ResumeAssurance
@@ -244,7 +244,7 @@ export function SapIlinkClientChecks({
                   : "border-line bg-white/80 text-ink-soft hover:text-ink dark:bg-white/[0.04]"
               )}
             >
-              Yes — Dialog, ECC Production &amp; SAP Login open!
+              Yes — Dialog, ECC Production &amp; SAP Sign-in open!
             </button>
             <button
               type="button"

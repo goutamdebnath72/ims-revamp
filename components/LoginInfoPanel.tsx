@@ -50,7 +50,7 @@ export default function LoginInfoPanel() {
               </span>
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-ink">
-                  ESS Password Login
+                  ESS Password Sign-in
                 </p>
                 <p className="mt-0.5 text-xs leading-relaxed text-ink-soft">
                   Use your Employee Self Service (Payslip Viewing) credentials.
@@ -68,11 +68,11 @@ export default function LoginInfoPanel() {
                     CIT Help Desk
                   </p>
                   <p className="mt-0.5 text-xs text-ink-soft">
-                    Login &amp; PAX support
+                    Sign-in &amp; PAX support
                   </p>
                 </div>
               </div>
-              {/* THE HELP DESK PAX, BIGGER AND IMPOSSIBLE TO MISS (my request, 2026-12-24): a warm amber plate with the number only; the word PAX is already in the line beside it ("Login & PAX support") */}
+              {/* THE HELP DESK PAX, BIGGER AND IMPOSSIBLE TO MISS (my request, 2026-12-24): a warm amber plate with the number only; the word PAX is already in the line beside it ("Sign-in & PAX support") */}
               <span className="inline-flex shrink-0 items-center rounded-xl bg-gradient-to-br from-amber-300 to-orange-500 px-3 py-1 text-amber-950 shadow-[0_0.5rem_1.25rem_-0.4rem_rgb(245_158_11/0.75)] ring-1 ring-white/40">
                 {/* measured: the digits sit a little high in their line box (pt) and letter spacing leaves a gap after the last digit (-mr), so the margin is equal on all four sides */}
                 <span className="-mr-[0.05em] pt-[0.083em] font-mono text-2xl font-extrabold leading-none tracking-wider">42046</span>
@@ -89,7 +89,7 @@ export default function LoginInfoPanel() {
               </span>
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-semibold text-primary-700 dark:text-primary-300">
-                  Read Before Login
+                  Read Before Sign-in
                 </p>
                 <p className="text-xs text-ink-soft">
                   Employee vs. AMC vendor guide

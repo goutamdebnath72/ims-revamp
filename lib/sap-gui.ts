@@ -8,10 +8,10 @@
 //   4. The PC is restarted.
 //   5. The version is chosen. 7.50 and 7.70 come as a .rar file, so WINRAR must be on the PC (a 64-bit and a 32-bit installer); 7.70 also needs Java (JRE). Each is checked in the same list of programs (appwiz.cpl) and, if it is not there, downloaded from the raise page (SAP_PREREQ_FILES; the owner's files, given 2026-12-13).
 //   6. A folder "temp" is made (best on the Desktop) and the file of the version is downloaded into it.
-//   7. The installation guide (a PDF, read in IMS with a zoom) is followed. Then the CHECK (the owner, 2026-12-13): the shortcut SAP Logon on the Desktop -> the 4 options under Connections -> ECC Production -> the SAP login page.
+//   7. The installation guide (a PDF, read in IMS with a zoom) is followed. Then the CHECK (the owner, 2026-12-13): the shortcut SAP Logon on the Desktop -> the 4 options under Connections -> ECC Production -> the SAP sign-in page.
 //      Options missing: 7.50 / 7.70 run SAPUILandscape.exe (no window, invisible), 7.30 runs saplogon.exe (64-bit Windows only). "Logon balancing error 88": check dsp.com, Google and the proxy; if all open, 7.50 / 7.70 first do the Security Settings (Default Action: Allow), then run SAPLIFELINE.exe (7.30: SAPLIFELINE.exe straight away).
-//      The check after it: the shortcut SAP_LOGON_SHORTCUT on the Desktop -> the window shows the 4 SAP_LOGON_OPTIONS under the tab SAP_LOGON_TAB -> double-click ECC Production -> the SAP login page.
-//   8. "Did the SAP login page appear?" Yes: the installation is complete and nothing is raised (a wrong or forgotten user id / password is another incident type, SAP PASSWORD, so it is never asked here). No: the form opens and the log below goes into the incident.
+//      The check after it: the shortcut SAP_LOGON_SHORTCUT on the Desktop -> the window shows the 4 SAP_LOGON_OPTIONS under the tab SAP_LOGON_TAB -> double-click ECC Production -> the SAP sign-in page.
+//   8. "Did the SAP sign-in page appear?" Yes: the installation is complete and nothing is raised (a wrong or forgotten user id / password is another incident type, SAP PASSWORD, so it is never asked here). No: the form opens and the log below goes into the incident.
 // The files are in downloads/ on the server (downloads/README.md), the guides are assets/sap-gui-guides/*.pdf (built by scripts/sap-gui-guides).
 
 import { WINDOWS_VERSION_LABEL, type WindowsVersion } from "./windows-version";
@@ -225,6 +225,6 @@ export function sapGuiTriage(a: SapGuiAnswers): NeedTriage {
   lines.push(`${n++}. Installer: ${info.fileName} downloaded into a temp folder`);
   lines.push(`${n++}. Installation guide followed: Yes`);
   lines.push(`${n++}. Check after the installation: the shortcut ${SAP_LOGON_SHORTCUT} on the Desktop, the 4 options under ${SAP_LOGON_TAB}, double-click on ECC Production: done`);
-  lines.push(`RESULT: The steps were done as in the guide but the SAP login page does not appear. The person raised the incident for help.`);
+  lines.push(`RESULT: The steps were done as in the guide but the SAP sign-in page does not appear. The person raised the incident for help.`);
   return { ready: true, advice: false, summaryLines: lines };
 }

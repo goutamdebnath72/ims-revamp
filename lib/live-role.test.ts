@@ -33,7 +33,7 @@ test("requests made together share one question to the database, and the answer 
   assert.equal(asked, 2);
 });
 
-test("the vendors' logins and unknown roles are never re-read: the carried role stands", async () => {
+test("the vendors' sign-ins and unknown roles are never re-read: the carried role stands", async () => {
   let asked = 0;
   const live = createLiveRole(async () => { asked++; return "standard"; }, quiet);
   assert.equal(await live("network.amc", "network_amc"), "network_amc");

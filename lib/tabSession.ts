@@ -1,5 +1,5 @@
 // Client-side per-tab session guard.
-// Ensures closing the browser or closing the last app tab without logging out
+// Ensures closing the browser or closing the last app tab without signing out
 // clears the session when the app is opened next, while preserving in-tab
 // refreshes (F5/Cmd+R), client-side navigation, SSO /enter opens, and sibling tabs.
 
@@ -158,7 +158,7 @@ export async function clearServerRestartPass(): Promise<void> {
       signal: AbortSignal.timeout(3000),
     });
   } catch {
-    // Ignore network errors and timeouts during logout.
+    // Ignore network errors and timeouts during sign-out.
   }
 }
 

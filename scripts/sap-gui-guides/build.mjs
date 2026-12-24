@@ -183,11 +183,11 @@ function helpersPage(g) {
 
 function donePage(g) {
   const items = [
-    `The <b>SAP login page</b> opened when you double-clicked <b>ECC Production</b>. The installation is complete.`,
+    `The <b>SAP sign-in page</b> opened when you double-clicked <b>ECC Production</b>. The installation is complete.`,
   ]
     .map((t) => `<li><span class="tick on">${icon("check", 15)}</span><span>${t}</span></li>`)
     .join("");
-  return `<section class="done"><div class="dn-head"><div class="dn-ic">${icon("checkCircle", 34)}</div><div><small>Last check</small><h2>You are done</h2></div></div><ul>${items}</ul><div class="help">${icon("buoy", 22)}<span>${esc(HELP_LINE)} ${esc("If you cannot log in because the user id or password is wrong or forgotten, that is a different problem: raise it as SAP PASSWORD / AUTHENTICATION.")}</span></div></section>`;
+  return `<section class="done"><div class="dn-head"><div class="dn-ic">${icon("checkCircle", 34)}</div><div><small>Last check</small><h2>You are done</h2></div></div><ul>${items}</ul><div class="help">${icon("buoy", 22)}<span>${esc(HELP_LINE)} ${esc("If you cannot sign in because the user id or password is wrong or forgotten, that is a different problem: raise it as SAP PASSWORD / AUTHENTICATION.")}</span></div></section>`;
 }
 
 function cover(g, acc) {

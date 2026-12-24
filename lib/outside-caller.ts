@@ -1,7 +1,7 @@
 // lib/outside-caller.ts
 //
 // A CALLER WHO IS NOT A DSP EMPLOYEE (CISF, a contractor's man, a visitor). When a plant-wide or area network outage happens, whoever is affected rings the C&IT help desk, and the admin on duty raises the incident for them while they stay on the line.
-// Such a caller has no ticket number and no IMS login, so my "Another User" box (which needs a verified ticket) cannot hold them. I ask the admin for a NAME and an ORGANISATION instead.
+// Such a caller has no ticket number and no IMS sign-in, so my "Another User" box (which needs a verified ticket) cannot hold them. I ask the admin for a NAME and an ORGANISATION instead.
 // Where I keep it (no new column): the existing incident field `job_from` ("Job from" on the incident page, as in the old IMS) holds "NAME (ORGANISATION)". The server builds it from the two parts itself, and I never take a ready-made value from the browser.
 // The admin who raised it stays the requestor, because the caller cannot sign in: the admin on duty is the one who rings the caller back and answers for the call.
 // Pure: no screen, no database. I guard it with lib/outside-caller.test.ts.

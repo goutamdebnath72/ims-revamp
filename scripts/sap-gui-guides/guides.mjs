@@ -31,7 +31,7 @@ const OPTIONS_FIX_750_770 = `<b>Only if the 4 options are missing or the list is
 const LIFELINE_DO = `download <b>SAPLIFELINE.exe</b> from IMS (Raise Incident &gt; SAP GUI Installation), right-click it and choose <b>Run as administrator</b>. It fills the hosts file of the PC. Then try ECC Production again.`;
 const LIFELINE_STEP = (is730) => `<b>Only if</b> double-clicking <b>ECC Production</b> shows <b>Logon balancing error 88</b>: ${SAP_ERROR88_NETWORK} ${SAP_ERROR88_NETWORK_BAD}<br>If all of them open well, ${is730 ? LIFELINE_DO : `do <b>Part 4</b> (the security settings of ${SAP_LOGON_SHORTCUT}) first, and then ` + LIFELINE_DO}`;
 
-// THE CHECK AFTER THE INSTALLATION (the owner, 2026-12-13): the shortcut SAP Logon on the Desktop -> double-click it -> the window must show 4 options under the tab Connections -> double-click ECC Production -> the SAP login page must appear.
+// THE CHECK AFTER THE INSTALLATION (the owner, 2026-12-13): the shortcut SAP Logon on the Desktop -> double-click it -> the window must show 4 options under the tab Connections -> double-click ECC Production -> the SAP sign-in page must appear.
 // Each check says what to do if it fails and shows the owner's real picture. The same four checks end every guide (only the fix of the missing options differs: 7.30 has saplogon.exe, the others SAPUILandscape.exe), so they are written once here.
 const checkSteps = (is730) => [
   {
@@ -46,10 +46,10 @@ const checkSteps = (is730) => [
     ],
   },
   {
-    html: `Double-click <b>ECC Production</b>. The <b>SAP login page</b> must open.<br>${LIFELINE_STEP(is730)}`,
+    html: `Double-click <b>ECC Production</b>. The <b>SAP sign-in page</b> must open.<br>${LIFELINE_STEP(is730)}`,
     imgs: [{ img: "own-logon-ecc", caption: "Double-click ECC Production." }],
   },
-  { html: `The SAP login page is on the screen? Then <b>the installation is complete</b>. You do not have to log in now.` },
+  { html: `The SAP sign-in page is on the screen? Then <b>the installation is complete</b>. You do not have to sign in now.` },
 ];
 
 export const HELPERS_WITH_LANDSCAPE = {

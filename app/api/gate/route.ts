@@ -63,7 +63,7 @@ export async function POST(request: Request) {
         { status: result.reason === "not-registered" ? 403 : 401, headers }
       );
     }
-    // The intranet's button is for intranet employees only: a vendor's shared login gets no code, however right its password is. It signs in on IMS's own page.
+    // The intranet's button is for intranet employees only: a vendor's shared sign-in gets no code, however right its password is. It signs in on IMS's own page.
     if (!result.viaIntranet) return NextResponse.json({ ok: false, error: "not-registered" }, { status: 403, headers });
     const code = await issueCode(typeormCodeStore(), result.user.ticketNo, ip);
     return NextResponse.json({ ok: true, code }, { status: 200, headers });

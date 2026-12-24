@@ -2,7 +2,7 @@
 
 // components/login/LoginInfoDialog.tsx
 //
-// THE TWO POP-UPS OF THE SIGN-IN PAGE ("Read Before Login", "Terms of Use"), moved out of LoginInfoPanel so that their code (the dialog library, about 17 KB) is a separate download and the card is usable before it arrives (my rule, 2026-12-23).
+// THE TWO POP-UPS OF THE SIGN-IN PAGE ("Read Before Sign-in", "Terms of Use"), moved out of LoginInfoPanel so that their code (the dialog library, about 17 KB) is a separate download and the card is usable before it arrives (my rule, 2026-12-23).
 // The panel uses them through components/login/lazyLoginInfoDialog.ts. Locked together with the panel (lib/login.lock.test.ts).
 import { ShieldAlert } from "lucide-react";
 import { Button } from "dsp-shared/Button";
@@ -24,7 +24,7 @@ export function LoginInfoDialog({ open: modalTopic, onOpenChange }: { open: Logi
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2.5">
             <ShieldAlert className="size-6 text-primary-600 dark:text-primary-400" />
-            {modalTopic === "before" ? "Read Before Login" : "Terms of Use"}
+            {modalTopic === "before" ? "Read Before Sign-in" : "Terms of Use"}
           </DialogTitle>
           <DialogDescription>
             {modalTopic === "before"
@@ -44,7 +44,7 @@ export function LoginInfoDialog({ open: modalTopic, onOpenChange }: { open: Logi
               account credentials provided by CIT.
             </p>
             <p className="text-ink-soft">
-              For password resets or login issues, contact Help Desk PAX{" "}
+              For password resets or sign-in issues, contact Help Desk PAX{" "}
               <span className="font-mono font-semibold text-ink">42046</span>.
             </p>
           </div>

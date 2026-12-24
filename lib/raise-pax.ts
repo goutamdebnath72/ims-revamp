@@ -2,7 +2,7 @@
 //
 // THE SECOND SOURCE OF PAX NUMBERS: WHAT PEOPLE HAVE USED, WITHOUT BELIEVING A SINGLE TYPING. (The first source is the master directory the HOD of C&IT keeps: dsp-shared/paxMatch, lib/paxDirectoryRepo.ts; mergePax puts the two together.) A department PAX (five digits, starting with 4) is not a person's number: several people sit at one location and share the same few desk phones. So every incident raised with a PAX leaves one SIGHTING in
 // ims.location_pax: "this department, this location, this PAX, seen on this day" (sql/postgres/08_location_pax.sql). Never a ticket number.
-//   - The table is only ever ADDED to. Rows are never changed or deleted, and the database login is given no right to (that is the lock).
+//   - The table is only ever ADDED to. Rows are never changed or deleted, and the database sign-in is given no right to (that is the lock).
 //   - Many PAX numbers may belong to one location. A PAX seen again on the same day is the same sighting, so one careless person typing a wrong number twice in a day counts once.
 //   - TYPOS: many people type a PAX carelessly. So a number is OFFERED only after it has been seen on at least PAX_CONFIRM_DAYS different days at that location. A one-off typing (42064 for 42046) never reaches that, and the number that people really use at the place wins by being seen again and again.
 //   - Offered numbers come most-seen first. One is filled into the Contact Number box; several are listed behind a chevron (never a guess between them).

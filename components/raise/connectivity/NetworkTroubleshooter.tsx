@@ -476,7 +476,7 @@ export function NetworkTroubleshooter({
             sapPatchOutcome === "still_missing"
           ) {
             sequentialSteps.push(
-              `${stepNum++}. SAPLIFELINE Patch Check: Offered SAPLIFELINE patch download (downloaded: ${sapPatchDownloaded ? "Yes" : "No"}) — user confirmed options/SAP login still fail.`
+              `${stepNum++}. SAPLIFELINE Patch Check: Offered SAPLIFELINE patch download (downloaded: ${sapPatchDownloaded ? "Yes" : "No"}) — user confirmed options/SAP sign-in still fail.`
             );
           }
           if (

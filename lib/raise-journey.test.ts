@@ -44,7 +44,7 @@ test("the SAP account line is taken out of the words", () => {
 });
 
 test("'Request Visit Directly' is recognised and has no steps", () => {
-  const p = parseDescription(["Cannot log in", "", "=== Guided Connectivity Self-Check ===", "Selection: Request Visit Directly (user declined / unable to run self-checks).", "Requestor Note: desktop not accessible"].join("\n"));
+  const p = parseDescription(["Cannot sign in", "", "=== Guided Connectivity Self-Check ===", "Selection: Request Visit Directly (user declined / unable to run self-checks).", "Requestor Note: desktop not accessible"].join("\n"));
   assert.equal(p.checks[0].direct, true);
   assert.equal(p.checks[0].steps.length, 0);
   assert.equal(p.checks[0].notes.length, 2);
@@ -86,10 +86,11 @@ test("an old 'Not Installed / Proxy N/A' piece is read back as the two true part
 });
 
 test("the SAP account line is read into the group ID, the screen status and the action (old 'Multi User' lines too)", () => {
-  const line = "Group User (SAP Login ID: CCMSI | SAP Screen Status: Locked in Red | Requested Action: Reset password & unlock the ID (user unsure of current password))";
+  const line = "Group User (SAP Sign-in ID: CCMSI | SAP Screen Status: Locked in Red | Requested Action: Reset password & unlock the ID (user unsure of current password))";
   const a = parseSapAccount(line);
   assert.deepEqual([a.mode, a.loginId, a.screenStatus, a.action], ["group", "ccmsi", "Locked in Red", "Reset password & unlock the ID (user unsure of current password)"]);
   assert.equal(parseSapAccount(line.replace("Group User", "Multi User")).loginId, "ccmsi");
+  assert.equal(parseSapAccount(line.replace("Sign-in ID", "Sign-in ID")).loginId, "ccmsi"); // an incident saved before 2026-12-24 says "SAP Sign-in ID"
   const s = parseSapAccount("Single User (SAIL P/No: 123)");
   assert.deepEqual([s.mode, s.pNo, s.loginId], ["single", "123", ""]);
   assert.equal(parseSapAccount("something else").mode, "other");

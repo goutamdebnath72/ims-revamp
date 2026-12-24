@@ -1,11 +1,11 @@
 // lib/on-behalf.ts
 //
 // INCIDENTS RAISED ON SOMEBODY ELSE'S BEHALF (an admin's "Another User", or the colleague of an ESS password reset), in one place, for the server (who may see and answer an incident) and the screens (what to say) alike.
-// The rule, from the owner (2026-12-09): the AFFECTED person must see the incident in their own login, and there it must say, plainly and loudly, WHO raised it on their behalf.
+// The rule, from the owner (2026-12-09): the AFFECTED person must see the incident in their own sign-in, and there it must say, plainly and loudly, WHO raised it on their behalf.
 //   - the person who raised it stays the incident's requestor (lib/raise-subject.ts); the affected person is recorded in `affectedUser` (the incident's affected_user_id) and by ticket in `affectedTicketNo`;
 //   - the affected person is treated like the requestor for what they may do (see it, comment, accept a resolution and close it): it is their problem, and they are the one who can say it is solved;
 //   - a person with no ticket number is nobody's requestor or affected person (two missing numbers are not "the same number").
-//   - a CALLER WHO IS NOT A DSP EMPLOYEE (CISF, a contractor; lib/outside-caller.ts) has no ticket and no login: I keep "NAME (ORGANISATION)" as the incident's "Job from", the admin who raised it stays the requestor, and my screens say so to the support team.
+//   - a CALLER WHO IS NOT A DSP EMPLOYEE (CISF, a contractor; lib/outside-caller.ts) has no ticket and no sign-in: I keep "NAME (ORGANISATION)" as the incident's "Job from", the admin who raised it stays the requestor, and my screens say so to the support team.
 // Pure: no database, no session. Guarded by lib/on-behalf.test.ts.
 
 export interface PersonRef {

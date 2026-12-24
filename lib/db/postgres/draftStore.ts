@@ -1,7 +1,7 @@
 // lib/db/postgres/draftStore.ts
 //
 // Makes sure the schema-scoped `raise_drafts` table exists in Postgres.
-// The supported way to create it is the numbered file sql/postgres/05_raise_drafts.sql, run by hand (IMS's own database login is deliberately narrow and may not be allowed to create tables).
+// The supported way to create it is the numbered file sql/postgres/05_raise_drafts.sql, run by hand (IMS's own database sign-in is deliberately narrow and may not be allowed to create tables).
 // So the table is looked up first, and DDL runs only when it is missing, as a convenience for development databases. Kept inside lib/db/postgres/ so Oracle-portable code never contains Postgres DDL.
 
 import type { ManagedDataSource } from "./dataSource";
@@ -46,7 +46,7 @@ export async function ensureRaiseDraftsTable(db: ManagedDataSource): Promise<voi
         );
       } catch (err) {
         throw new Error(
-          `Table ${db.schema}.raise_drafts is missing and could not be created by this login. Run sql/postgres/05_raise_drafts.sql as the schema owner. (${
+          `Table ${db.schema}.raise_drafts is missing and could not be created by this sign-in. Run sql/postgres/05_raise_drafts.sql as the schema owner. (${
             err instanceof Error ? err.message : String(err)
           })`
         );

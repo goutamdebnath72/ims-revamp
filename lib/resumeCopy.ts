@@ -78,7 +78,7 @@ export function networkStepHint(state: "saved" | "saving" | "error", failure: Sa
     return `This PC has lost the network too, so this page cannot save your latest answers. After the restart, when the network is back, open IMS and sign in. Your earlier answers are kept for ${DRAFT_TTL_HOURS} hours. You may need to answer the last few questions again.`;
   }
   const saved = state === "saved" ? " Your answers are saved." : "";
-  return `${RESTART_THAT_PC} ${STAY_HERE}${saved} If you close this page, sign in again with the same login and it opens at the same step. ${KEPT}`;
+  return `${RESTART_THAT_PC} ${STAY_HERE}${saved} If you close this page, sign in again with the same sign-in and it opens at the same step. ${KEPT}`;
 }
 
 /** For steps where the person tries something ELSE (another browser) and the page does not need to be left: tell them to keep it open. The "if you close it" sentence is said only when it is true. */

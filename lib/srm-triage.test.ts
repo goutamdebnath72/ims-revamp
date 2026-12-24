@@ -31,7 +31,7 @@ test("something else: the form is ready and the choice is written into the descr
 test("the advice names the one mail id, and the id is kept in one place", () => {
   assert.equal(SRM_PASSWORD_MAIL_ID, "dsp_epsmon");
   assert.ok(SRM_ADVICE_TEXT.includes(SRM_PASSWORD_MAIL_ID.toUpperCase()));
-  assert.match(SRM_ADVICE_TEXT, /log in to SAP/i);
+  assert.match(SRM_ADVICE_TEXT, /sign in to SAP/i);
   assert.match(SRM_ADVICE_TEXT, /inside your own SAP account/i);
 });
 

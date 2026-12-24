@@ -20,5 +20,5 @@ test("nobody reads 'Multi User' any more: the form, its messages, the checklist 
   for (const f of [["components", "raise", "SapPasswordTriageSection.tsx"], ["components", "raise", "constants.ts"], ["lib", "raise-submit.ts"], ["lib", "raise-checklist.ts"], ["app", "api", "incidents", "route.ts"]]) {
     assert.doesNotMatch(read(...f), /multi[ -]user/i, f.join("/"));
   }
-  assert.match(read("lib", "raise-submit.ts"), /`Group User \(SAP Login ID:/);
+  assert.match(read("lib", "raise-submit.ts"), /`Group User \(SAP Sign-in ID:/);
 });

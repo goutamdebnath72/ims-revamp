@@ -131,8 +131,8 @@ How the token was made (GitHub, my profile picture, Settings, Developer settings
 
 - **Vercel redeploy before the push.** I pressed Redeploy in Vercel before the new code was on GitHub, so that deployment did not contain the feature. The push of commit `ab01e50` made Vercel build the real one by itself. Lesson: first push, then check the Deployments page for the commit id.
 - **The empty repository.** GitHub refused to create a Release in an empty repository ("Repository is empty"). A README was added first, then the Release and the files.
-- **A tool I installed myself logged out my saved Git login.** Logging out of the GitHub command line tool also removed my saved Git password from the Mac keychain, so a push failed. Fixed by logging in again and storing the login once more. Lesson: never log out of that tool without checking.
-- **A token printed in a working log.** A check command printed more than it should and showed an access token. The token was removed (revoked) at GitHub, a new login was made, and the new token was stored without printing. Lesson: never print the output of the credential helper; only count lines.
+- **A tool I installed myself signed out my saved Git sign-in.** Signing out of the GitHub command line tool also removed my saved Git password from the Mac keychain, so a push failed. Fixed by signing in again and storing the sign-in once more. Lesson: never sign out of that tool without checking.
+- **A token printed in a working log.** A check command printed more than it should and showed an access token. The token was removed (revoked) at GitHub, a new sign-in was made, and the new token was stored without printing. Lesson: never print the output of the credential helper; only count lines.
 - **Slow hotspot pushes failing with HTTP 408.** Retried with HTTP/1.1 and finally pushed on home Wi-Fi.
 - **The large upload from a weak network.** The 1.6 GB upload was kept for the home Wi-Fi.
 

@@ -23,7 +23,7 @@ export const ANSWER_WORDS: Record<AnswerMode, AnswerWords> = {
   resolved: {
     title: "My problem is solved",
     intro: "Press this only if the support team's work solved your problem and you got the benefit from it. Your words and stars go to the support team.",
-    commentLabel: "What happened? (for example: I logged in with the new password)",
+    commentLabel: "What happened? (for example: I signed in with the new password)",
     placeholder: "Write in your own words that it is working now…",
     confirm: "Yes, it is resolved",
   },

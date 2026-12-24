@@ -57,7 +57,7 @@ export function toSessionUser(row: ImsUserRowLike, loginShift: string): SessionI
 }
 
 /**
- * The identity of a VENDOR's shared login (a row of ims.vendor_accounts). The vendors are not DSP employees and have no department in the intranet; the fields that IMS's screens have always read for them keep the values they had
+ * The identity of a VENDOR's shared sign-in (a row of ims.vendor_accounts). The vendors are not DSP employees and have no department in the intranet; the fields that IMS's screens have always read for them keep the values they had
  * (department "C & IT (TECH)", designation "N/A"), so nothing in IMS that works today stops working.
  */
 export function vendorSessionUser(account: VendorAccountRowLike, loginShift: string): SessionIdentityUser {

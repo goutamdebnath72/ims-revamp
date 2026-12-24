@@ -18,7 +18,7 @@ export function SapAccountDetails({ line }: { line: string }) {
           <div className="flex items-start gap-3 rounded-2xl border border-rose-500/40 bg-rose-500/10 p-3">
             <Lock className="mt-0.5 size-5 shrink-0 text-rose-700 dark:text-rose-300" aria-hidden />
             <div className="min-w-0 text-[0.875rem] leading-relaxed">
-              <p className="font-semibold text-ink">The person confirmed that the status bar at the bottom of the SAP login screen now says the ID is locked.</p>
+              <p className="font-semibold text-ink">The person confirmed that the status bar at the bottom of the SAP sign-in screen now says the ID is locked.</p>
             </div>
           </div>
         )}

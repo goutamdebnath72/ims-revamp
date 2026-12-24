@@ -128,7 +128,7 @@ export function submitProblems(input: SubmitInput): { errors: Record<string, str
       errors.sapMultiUserId = "This ID matches an employee's SAIL Personal Number and cannot be used here.";
     }
     if (input.sapMultiLockStatus !== "locked") {
-      errors.sapMultiLockStatus = "The SAP ID must show locked (in red) on the SAP login screen before submitting.";
+      errors.sapMultiLockStatus = "The SAP ID must show locked (in red) on the SAP sign-in screen before submitting.";
     }
     if (input.sapMultiLockStatus === "locked" && input.sapMultiAction !== "unlock_only" && input.sapMultiAction !== "reset_and_unlock") {
       errors.sapMultiAction = "Please select whether the admin should only unlock the ID or reset password and unlock.";
@@ -202,7 +202,7 @@ export function buildPayload(input: PayloadInput): RaiseIncidentPayload {
     const sapDetails =
       input.sapUserMode === "single"
         ? `Single User (SAIL P/No: ${input.userSailPNo ?? "from profile"})`
-        : `Group User (SAP Login ID: ${input.sapMultiUserId.trim().toLowerCase()} | SAP Screen Status: Locked in Red | Requested Action: ${multiActionLabel})`;
+        : `Group User (SAP Sign-in ID: ${input.sapMultiUserId.trim().toLowerCase()} | SAP Screen Status: Locked in Red | Requested Action: ${multiActionLabel})`;
     payload.description = `${payload.description}\n\nSAP Account Type: ${sapDetails}`;
   }
   if (input.isConnectivityType && input.connectivitySummaryLines.length > 0) {

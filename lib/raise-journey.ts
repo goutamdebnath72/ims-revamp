@@ -132,7 +132,7 @@ export function parseContactPax(line: string): ContactPaxAnswers {
 export interface SapAccount {
   /** "group" for a shared (group) SAP ID, "single" for the person's own P/No, "other" for text this code does not know. */
   mode: "group" | "single" | "other";
-  /** The group's SAP login ID in small letters ("" unless mode is "group"). */
+  /** The group's SAP sign-in ID in small letters ("" unless mode is "group"). */
   loginId: string;
   /** The SAIL P/No of a single-user request ("" unless mode is "single"). */
   pNo: string;
@@ -145,7 +145,7 @@ export interface SapAccount {
 }
 
 /**
- * Reads the stored "SAP Account Type" line (my rule, 2026-12-23): "Group User (SAP Login ID: ccmsi | SAP Screen Status: Locked in Red | Requested Action: ...)" or "Single User (SAIL P/No: 123)".
+ * Reads the stored "SAP Account Type" line (my rule, 2026-12-23): "Group User (SAP Sign-in ID: ccmsi | SAP Screen Status: Locked in Red | Requested Action: ...)" or "Single User (SAIL P/No: 123)".
  * Incidents raised before the rename say "Multi User"; both are read as a group. Never throws.
  */
 export function parseSapAccount(line: string): SapAccount {
@@ -160,7 +160,7 @@ export function parseSapAccount(line: string): SapAccount {
     if (cut < 0) continue;
     const key = part.slice(0, cut).trim().toLowerCase();
     const value = part.slice(cut + 1).trim();
-    if (key === "sap login id") out.loginId = value.toLowerCase(); // a group ID is always shown in small letters
+    if (key === "sap sign-in id" || key === "sap sign-in id") out.loginId = value.toLowerCase(); // a group ID is always shown in small letters; incidents saved before 2026-12-24 say "SAP Sign-in ID", so I read both (my rule)
     else if (key === "sail p/no") out.pNo = value;
     else if (key === "sap screen status") out.screenStatus = value;
     else if (key === "requested action") out.action = value;

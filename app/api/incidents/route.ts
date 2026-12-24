@@ -120,7 +120,7 @@ export async function POST(request: Request) {
         return NextResponse.json(
           {
             error:
-              "Validation failed: SAP Group User ID must show locked in red on the SAP login screen before raising this incident.",
+              "Validation failed: SAP Group User ID must show locked in red on the SAP sign-in screen before raising this incident.",
           },
           { status: 400 }
         );
@@ -161,7 +161,7 @@ export async function POST(request: Request) {
       areaPax,
       requestorId: user.id,
       ipAddress: ip,
-      // Raised on somebody's behalf: the affected person is recorded HERE, from the server's own lookup (never from what the browser claims), so the incident shows in their login too (lib/on-behalf.ts).
+      // Raised on somebody's behalf: the affected person is recorded HERE, from the server's own lookup (never from what the browser claims), so the incident shows in their sign-in too (lib/on-behalf.ts).
       affectedUserId: subject.other ? subject.userId : null,
       affectedTicketNo: subject.other && subject.ticketNo ? subject.ticketNo : null,
       // A caller who is not a DSP employee (CISF, a contractor) has no ticket, so I keep "NAME (ORGANISATION)" as the incident's "Job from" (lib/outside-caller.ts). I always build it here from the two parts and never take it from the browser.

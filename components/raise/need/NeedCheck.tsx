@@ -52,8 +52,8 @@ interface NeedCheckSpec {
 const SRM_SPEC: NeedCheckSpec = {
   heading: "SRM Portal Check",
   anchor: "srm",
-  intro: "Many people write to us only to change the login password of their SRM account. This can be done without an incident, so please answer one question first.",
-  passwordChoice: { title: "Change my SRM login password", note: "I want a new password for my SRM account." },
+  intro: "Many people write to us only to change the sign-in password of their SRM account. This can be done without an incident, so please answer one question first.",
+  passwordChoice: { title: "Change my SRM sign-in password", note: "I want a new password for my SRM account." },
   otherChoice: { title: "Something else is wrong", note: "My problem is not a password change." },
   adviceTitle: SRM_ADVICE_TITLE,
   adviceLead: "Please do this to get your password changed:",

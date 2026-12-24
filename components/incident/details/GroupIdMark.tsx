@@ -2,7 +2,7 @@
 
 // components/incident/details/GroupIdMark.tsx
 //
-// THE GROUP'S SAP LOGIN ID, MADE TO STAND OUT (my rule, 2026-12-23: in an SAP password incident of a group user the ID the person typed is the one thing the administrator must not have to hunt for). One mark, used by the top of the page (size "hero")
+// THE GROUP'S SAP SIGN-IN ID, MADE TO STAND OUT (my rule, 2026-12-23: in an SAP password incident of a group user the ID the person typed is the one thing the administrator must not have to hunt for). One mark, used by the top of the page (size "hero")
 // and by the SAP step of "How this incident was raised" (size "story"). Pressing it copies the ID, the same way the incident number copies.
 import * as React from "react";
 import { Copy, UsersRound } from "lucide-react";

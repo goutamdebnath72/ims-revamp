@@ -3,7 +3,7 @@
 // The NextAuth settings of IMS: who may sign in and what the session holds.
 // Changed on 2026-11-25 to join the intranet's family of apps (the same way as ESS), after IMS moved INTO the intranet's database (schema `ims`):
 //   - an EMPLOYEE signs in with the intranet's password (lib/verifyEmployee.ts); the IMS role comes from the department (the four role views) and IMS's own record is kept in step at every sign-in (lib/syncEmployee.ts);
-//   - only the two vendors (`network.amc`, `biometric.amc`) are not employees: each has one shared login kept in its own table (ims.vendor_accounts, hashed password) and signs in on IMS's own page only; Telecom and ETL staff are recognised by their department, and the old `telecom` / `etl` logins are retired;
+//   - only the two vendors (`network.amc`, `biometric.amc`) are not employees: each has one shared sign-in kept in its own table (ims.vendor_accounts, hashed password) and signs in on IMS's own page only; Telecom and ETL staff are recognised by their department, and the old `telecom` / `etl` sign-ins are retired;
 //   - IMS has its OWN cookie names (ims.session-token ...), because browsers do not keep cookies apart by port, and on localhost the intranet (3000), ESS (3001) and IMS (3002) would otherwise overwrite each other's session;
 //   - a sign-in lasts 8 hours (one shift), in the cookie AND in the token inside it (NextAuth gives the token 30 days unless jwt.maxAge is set, which is what once made ESS refuse fresh sign-ins);
 //   - the intranet's IMS button signs people in through app/api/gate/route.ts and app/enter/route.ts, which build the SAME session (lib/sessionIdentity.ts).
@@ -70,8 +70,8 @@ export const authOptions: NextAuthOptions = {
         const ip = callerAddress(req?.headers);
         if (throttle.blocked(key, ip)) return null;
 
-        // ONE check for everybody (lib/verifyEmployee.ts): an employee with the intranet's password (role from the department), or one of the two vendors' shared logins from their own table (ims.vendor_accounts, hashed password).
-        // The old environment-password logins and the retired `telecom` / `etl` logins no longer exist.
+        // ONE check for everybody (lib/verifyEmployee.ts): an employee with the intranet's password (role from the department), or one of the two vendors' shared sign-ins from their own table (ims.vendor_accounts, hashed password).
+        // The old environment-password sign-ins and the retired `telecom` / `etl` sign-ins no longer exist.
         try {
           const result = await verifyEmployee({ ticketNo, password }, employeeDeps);
           if (!result.ok) {

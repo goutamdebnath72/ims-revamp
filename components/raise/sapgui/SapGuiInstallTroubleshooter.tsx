@@ -3,7 +3,7 @@
 // components/raise/sapgui/SapGuiInstallTroubleshooter.tsx
 //
 // THE CHECK OF THE "SAP GUI INSTALLATION" INCIDENT TYPE on the Raise page: it walks the person through the way C&IT installs SAP GUI, so most people finish the installation themselves and no incident is needed. The rules are lib/sap-gui.ts (read its header):
-//   1 Windows version (the shared question)  2 old SAP programs  3 the SAP folder in Program Files (x86)  4 restart  5 version (7.30 / 7.50 / 7.70)  6 WinRAR (7.50, 7.70) and Java (7.70)  7 temp folder + download  8 the installation guide (PDF, in a pop-up with a zoom) + the check (SAP Logon, 4 options, ECC Production); SAPUILandscape.exe (7.50 / 7.70) or saplogon.exe (7.30) only if the 4 options are missing; error 88: network check, then (7.50 / 7.70) the security settings, then SAPLIFELINE.exe  9 "did the SAP login page appear?"
+//   1 Windows version (the shared question)  2 old SAP programs  3 the SAP folder in Program Files (x86)  4 restart  5 version (7.30 / 7.50 / 7.70)  6 WinRAR (7.50, 7.70) and Java (7.70)  7 temp folder + download  8 the installation guide (PDF, in a pop-up with a zoom) + the check (SAP Logon, 4 options, ECC Production); SAPUILandscape.exe (7.50 / 7.70) or saplogon.exe (7.30) only if the 4 options are missing; error 88: network check, then (7.50 / 7.70) the security settings, then SAPLIFELINE.exe  9 "did the SAP sign-in page appear?"
 // Same contract as the other self-checks: it tells the form when it is complete and what to add to the description (onStateChange), hands over its answers to be saved with the draft (onDraftChange) and takes them back (initialDraft + draftVersion).
 // "Leave the form" is the form's own reset (onResetForm): it also deletes the saved draft.
 
@@ -363,10 +363,10 @@ export function SapGuiInstallTroubleshooter({ onResetForm, onStateChange, initia
 
               <div id="raise-anchor-sapgui-outcome">
                 <p className="text-[0.8125rem] font-bold text-ink">
-                  Did the SAP login page appear? <span className="text-red-500">*</span>
+                  Did the SAP sign-in page appear? <span className="text-red-500">*</span>
                 </p>
                 <p className={cn(NOTE, "mt-0.5")}>
-                  When the installation is complete, a shortcut named <strong>{SAP_LOGON_SHORTCUT}</strong> is on the Desktop. Double-click it. A small window opens: under the tab <strong>{SAP_LOGON_TAB}</strong> it shows <strong>4 options</strong> ({SAP_LOGON_OPTIONS.join(", ")}). Double-click <strong>ECC Production</strong>: the SAP login page opens. You do not have to log in here.
+                  When the installation is complete, a shortcut named <strong>{SAP_LOGON_SHORTCUT}</strong> is on the Desktop. Double-click it. A small window opens: under the tab <strong>{SAP_LOGON_TAB}</strong> it shows <strong>4 options</strong> ({SAP_LOGON_OPTIONS.join(", ")}). Double-click <strong>ECC Production</strong>: the SAP sign-in page opens. You do not have to sign in here.
                 </p>
                 <Button type="button" size="sm" variant="outline" className="mt-2 gap-1.5" onClick={() => setLogonGuide(true)}>
                   <MousePointerClick className="size-3.5" aria-hidden /> Show Me How
@@ -407,8 +407,8 @@ export function SapGuiInstallTroubleshooter({ onResetForm, onStateChange, initia
                   </OptionalHelper>
                 </div>
                 <OutcomeGroup value={a.outcome} className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  <Choice chosen={a.outcome === "login_page"} onClick={() => set("outcome", "login_page")} icon={<CircleCheck className="size-4" />} title="Yes, the login page appeared" note="The installation is complete." />
-                  <Choice chosen={a.outcome === "help"} onClick={() => set("outcome", "help")} icon={<CircleX className="size-4" />} title="No, it did not appear" note="I followed the guide but there is no login page." />
+                  <Choice chosen={a.outcome === "login_page"} onClick={() => set("outcome", "login_page")} icon={<CircleCheck className="size-4" />} title="Yes, the sign-in page appeared" note="The installation is complete." />
+                  <Choice chosen={a.outcome === "help"} onClick={() => set("outcome", "help")} icon={<CircleX className="size-4" />} title="No, it did not appear" note="I followed the guide but there is no sign-in page." />
                 </OutcomeGroup>
               </div>
             </StepBox>
@@ -416,8 +416,8 @@ export function SapGuiInstallTroubleshooter({ onResetForm, onStateChange, initia
 
           {a.outcome === "login_page" && info && (
             <div id="raise-anchor-sapgui-done">
-              <ResolvedExitCard title="You do not need to raise an incident" onExit={onResetForm} onUndo={() => set("outcome", "")} undoLabel="Wait — the login page did not appear">
-                The SAP login page appeared, so {info.label} is installed. Thank you for doing the steps yourself. If you cannot log in (forgotten or wrong user id or password), that is a different incident: raise it as SAP PASSWORD / AUTHENTICATION.
+              <ResolvedExitCard title="You do not need to raise an incident" onExit={onResetForm} onUndo={() => set("outcome", "")} undoLabel="Wait — the sign-in page did not appear">
+                The SAP sign-in page appeared, so {info.label} is installed. Thank you for doing the steps yourself. If you cannot sign in (forgotten or wrong user id or password), that is a different incident: raise it as SAP PASSWORD / AUTHENTICATION.
               </ResolvedExitCard>
             </div>
           )}

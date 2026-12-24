@@ -32,13 +32,13 @@ Already done before this plan: IMS runs from the Singapore region (`vercel.json`
 
 ## 3. Facts about IMS today (the starting point)
 
-- About **93 source files, about 12,800 lines**: 5 pages (login, dashboard, raise, search, incident details) and 16 API routes.
+- About **93 source files, about 12,800 lines**: 5 pages (sign-in, dashboard, raise, search, incident details) and 16 API routes.
 - **Prisma is used in 19 files.** The data layer has four storage back ends (Vercel KV, a local JSON file, Prisma, and a selector); only the database one is in real use.
 - **MUI is used in 40 files**, plus MUI X Data Grid (1 file) and MUI X Date Pickers (6 places). Two icon sets (FontAwesome and MUI icons) are used.
 - Other libraries to keep an eye on: `recharts`, `swr`, `framer-motion`, `react-countup`, `jspdf`, `jspdf-autotable`, `html2canvas`, `react-email`, `resend`, `react-markdown`.
 - **Where the data lives:** the single database of the DSP Intranet, in its own schema `ims`. IMS reads employees and departments from the Intranet, which is the only source of truth for them. IMS keeps only a slim record of a person (their role, and the reference old incidents point to). Roles come from the person's department.
-- **How the database is reached:** IMS has its own narrow database login, so it cannot touch the Intranet's or ESS's tables.
-- **Sign-in:** one password for every DSP employee (the Intranet's). Two vendor logins live in their own table and are never accepted by the other applications. The Intranet's IMS button hands over a one-time code.
+- **How the database is reached:** IMS has its own narrow database sign-in, so it cannot touch the Intranet's or ESS's tables.
+- **Sign-in:** one password for every DSP employee (the Intranet's). Two vendor sign-ins live in their own table and are never accepted by the other applications. The Intranet's IMS button hands over a one-time code.
 - The dashboards download **all incidents** and compute their totals in the browser. This is the second reason for slowness (section 8).
 
 ## 4. How the work is organised

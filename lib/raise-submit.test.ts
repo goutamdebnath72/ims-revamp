@@ -144,7 +144,7 @@ test("the SAP, connectivity and biometric lines are added to the description in 
   assert.equal(single.sapUserMode, "single");
   assert.equal(bare(buildPayload({ ...pay, isSapIncidentType: true, sapUserMode: "single", userSailPNo: null }).description), "It is slow.\n\nSAP Account Type: Single User (SAIL P/No: from profile)");
   const multi = buildPayload({ ...pay, isSapIncidentType: true, sapUserMode: "multi", sapMultiUserId: " SHARED01 ", sapMultiLockStatus: "locked", sapMultiAction: "reset_and_unlock" });
-  assert.match(multi.description, /Group User \(SAP Login ID: shared01 \| SAP Screen Status: Locked in Red \| Requested Action: Reset password & unlock the ID/);
+  assert.match(multi.description, /Group User \(SAP Sign-in ID: shared01 \| SAP Screen Status: Locked in Red \| Requested Action: Reset password & unlock the ID/);
   assert.deepEqual([multi.sapMultiUserId, multi.sapMultiLockStatus, multi.sapMultiAction], ["SHARED01", "locked", "reset_and_unlock"]);
   const all = buildPayload({ ...pay, isConnectivityType: true, connectivitySummaryLines: ["Ping: ok"], isBiometricType: true, biometricSummaryLines: ["Finger: dry"] });
   assert.equal(bare(all.description), "It is slow.\n\nPing: ok\n\nFinger: dry");

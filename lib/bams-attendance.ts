@@ -1,7 +1,7 @@
 // lib/bams-attendance.ts
 //
 // THE TWO ATTENDANCE PROBLEMS OF THE BIOMETRIC (BAMS) TYPE, written once (the owner, 2026-12-11). Pure: no screen, no database.
-// The Biometric self-check (components/raise/biometric/BiometricTroubleshooter.tsx) began with three portal problems (login page, login failure, OTP). People also raise two problems about the attendance itself, and the administrator's reply to both is always the same two-step advice, so the person now gets it BEFORE raising, and the log carries it to the administrator:
+// The Biometric self-check (components/raise/biometric/BiometricTroubleshooter.tsx) began with three portal problems (sign-in page, sign-in failure, OTP). People also raise two problems about the attendance itself, and the administrator's reply to both is always the same two-step advice, so the person now gets it BEFORE raising, and the log carries it to the administrator:
 //   1. "The portal shows me Absent, but I was present"   -> the HOD can rectify any anomaly in attendance -> if still wrong: Mr. Rakesh Ojha (C&IT).
 //   2. "The face-reading machine has a problem"           -> (a) it captured my attendance, but the portal does not show it: the data is safe in the machine and comes to the server when the network link is back, ring the machine in-charge of the vendor -> (b) the time of the machine is wrong, or (c) any other machine fault: ring the same in-charge
 //                                                           -> if still not solved: Mr. Rakesh Ojha (C&IT).

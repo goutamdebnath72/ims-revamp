@@ -53,7 +53,7 @@ test("only Windows 8 / 10 / 11 may have had an earlier 7.50 / 7.70; Windows 7 on
   assert.equal(sapMayHaveEarlier750or770(""), false);
 });
 
-test("the SAP login page appears: no incident (advice), nothing in the log", () => {
+test("the SAP sign-in page appears: no incident (advice), nothing in the log", () => {
   assert.deepEqual(sapGuiTriage(done({ outcome: "login_page" })), { ready: false, advice: true, summaryLines: [] });
 });
 
@@ -62,7 +62,7 @@ test("an unfinished check is not ready", () => {
   assert.equal(sapGuiTriage({ ...A, os: "win7" }).ready, false);
 });
 
-test("the login page does not appear: ready, and the log is in the description in the one shape the incident page reads", () => {
+test("the sign-in page does not appear: ready, and the log is in the description in the one shape the incident page reads", () => {
   const t = sapGuiTriage(done({ version: "770", jre: "installed" }));
   assert.equal(t.ready, true);
   const p = parseDescription(`My words\n\n${t.summaryLines.join("\n")}`);
@@ -74,7 +74,7 @@ test("the login page does not appear: ready, and the log is in the description i
   assert.match(flat, /Version chosen: SAP GUI 7\.70/);
   assert.match(flat, /Java \(JRE\) for 7\.70: Was not in the list; installed by the person/);
   assert.match(flat, /sapgui770\.rar/);
-  assert.match(p.checks[0].result, /login page does not appear/);
+  assert.match(p.checks[0].result, /sign-in page does not appear/);
 });
 
 test("the Windows 7 log says the version was the only choice, and has no Java line", () => {

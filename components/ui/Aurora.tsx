@@ -3,7 +3,7 @@
 // Uses z-0 (above body background even while MUI CssBaseline coexists); page sections sit at z-10.
 //
 // Two looks, one component (the glow colours come from the theme tokens, so both follow light/dark):
-//  - "page" (default): the login page, and ESS's pages. Three soft blobs near the corners and centre. LOCKED look: do not change.
+//  - "page" (default): the sign-in page, and ESS's pages. Three soft blobs near the corners and centre. LOCKED look: do not change.
 //  - "app": the signed-in shell (dashboard and every page with the sidebar). LIGHT: the blobs sit over the content area, because the sidebar and the cards cover much of the screen.
 //    DARK: nothing but the flat page colour (--ess-page). That is what ESS's home page really shows in the dark theme (its aurora layer sits behind the page's own background there, so no blob or grid reaches the eye), and ESS's home page is the gold standard for the dark theme (2026-12-06).
 

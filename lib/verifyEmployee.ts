@@ -3,10 +3,10 @@
 // THE ONE PASSWORD CHECK of IMS (used by the sign-in page and by the intranet's IMS button, so they can never disagree). Decided by me on 2026-11-25:
 //   - EVERY DSP employee, executive or not, signs in with the ticket number and password of the INTRANET (the same as ESS). Nobody who is not in the intranet can sign in (people who retired or moved away are gone from it);
 //   - the IMS role comes from the employee's DEPARTMENT in the intranet (lib/syncEmployee.ts asks the four role views), never from a hand-kept list;
-//   - Telecom and ETL staff are recognised the same way, by their department after sign-in; the old department logins `telecom` and `etl` are RETIRED: refused, whatever the password;
-//   - the two VENDORS (`network.amc`, `biometric.amc`; dsp-shared/outsideAccounts says which logins) are the only exception: not DSP employees, one shared login each for all of the vendor's staff, kept in their own table ims.vendor_accounts
+//   - Telecom and ETL staff are recognised the same way, by their department after sign-in; the old department sign-ins `telecom` and `etl` are RETIRED: refused, whatever the password;
+//   - the two VENDORS (`network.amc`, `biometric.amc`; dsp-shared/outsideAccounts says which sign-ins) are the only exception: not DSP employees, one shared sign-in each for all of the vendor's staff, kept in their own table ims.vendor_accounts
 //     (lib/vendorAccounts.ts) with a hashed password, checked NEVER against the intranet, even if the intranet ever held a row with that ticket; the answer says `viaIntranet: false`, so the intranet's button (app/api/gate/route.ts) never gives
-//     such a login a code. Their login works on IMS's own sign-in page only (owner's strict rule);
+//     such a sign-in a code. Their sign-in works on IMS's own sign-in page only (owner's strict rule);
 //   - an unknown ticket costs as much time as a real check (a real bcrypt compare against a dummy hash), so the time does not tell which tickets exist.
 // Nothing here talks to a database: the lookups and the comparison come in as `deps`, so every rule is tested alone (lib/verifyEmployee.test.mjs).
 // Exports: DUMMY_HASH, verifyEmployee(input, deps). Read by: lib/auth.ts (sign-in page), app/api/gate/route.ts (the intranet's IMS button).
@@ -47,7 +47,7 @@ export async function verifyEmployee(
 
   if (deps.isRetiredLogin(ticketNo)) return wrong();
 
-  // A vendor's login id is never an employee's ticket: it is answered from the vendors' own table and never touches the intranet's.
+  // A vendor's sign-in id is never an employee's ticket: it is answered from the vendors' own table and never touches the intranet's.
   if (deps.isOutsideAccount({ ticketNo })) {
     const vendor = await deps.findVendorAccount(ticketNo);
     if (!vendor?.password_hash) return wrong();

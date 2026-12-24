@@ -3,7 +3,7 @@
 // THE ROLE IS READ AGAIN ON EVERY REQUEST (owner, 2026-12-12): when the HOD of C&IT withdraws a person's admin or super-admin right in the intranet (retired, deceased, transferred, suspended), IMS must stop honouring it AT ONCE,
 // not at the end of the person's 8-hour sign-in. The sign-in still carries the role it was made with; lib/auth.ts asks `liveRole` for the right one each time the session is read (every page and every API request), and the answer
 // replaces the carried one. The same works the other way: a person who has just been authorised needs no new sign-in.
-//   - Only EMPLOYEES are re-read (admin, sys_admin, telecom_user, etl, standard: the roles the directory decides). The two vendors' shared logins are not in the directory and keep the role of their own table.
+//   - Only EMPLOYEES are re-read (admin, sys_admin, telecom_user, etl, standard: the roles the directory decides). The two vendors' shared sign-ins are not in the directory and keep the role of their own table.
 //   - The answers are kept for 2 seconds per person (a page makes several requests at once; they share one question to the database), so a withdrawal is honoured within 2 seconds.
 //   - When the database cannot answer, the carried role is kept: one failed read must not lock every admin out in the middle of a shift.
 // No database here: the lookup comes in, so every rule is tested alone (lib/live-role.test.ts).
