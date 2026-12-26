@@ -41,7 +41,7 @@ export function LoginInfoDialog({ open: modalTopic, onOpenChange }: { open: Logi
             </p>
             <p>
               <strong>AMC Support Vendors:</strong> Use your assigned vendor
-              account credentials provided by CIT.
+              account credentials provided by C&amp;IT.
             </p>
             <p className="text-ink-soft">
               For password resets or sign-in issues, contact Help Desk PAX{" "}

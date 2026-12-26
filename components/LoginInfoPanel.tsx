@@ -34,7 +34,7 @@ export default function LoginInfoPanel() {
 
           <p className="max-w-xl text-base leading-relaxed text-ink-soft sm:text-lg">
             Raise incidents, track live status across shifts, and collaborate
-            with CIT, Telecom, ETL, and AMC support teams in one place.
+            with C&amp;IT, Telecom, ETL, and AMC support teams in one place.
           </p>
         </div>
 

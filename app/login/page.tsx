@@ -17,7 +17,7 @@ export default function LoginPage() {
       <LoginSettleStyle />
 
       <header className="page relative z-10 flex items-center justify-between py-5">
-        <BrandMark title="IMS" subtitle="Durgapur Steel Plant" />
+        <BrandMark title="IMS" subtitle="Incident Management System" /> {/* full form of IMS beside the emblem, top left, my request 2026-12-26 */}
         <ThemeToggle />
       </header>
 
