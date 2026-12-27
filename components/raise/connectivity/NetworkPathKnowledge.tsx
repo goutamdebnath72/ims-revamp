@@ -115,7 +115,7 @@ export function NetworkPathKnowledge() {
       </DialogRoot>
 
       {shown && (
-        <PictureModal closeStyle="x" open={series.isOpen} onOpenChange={(o) => { if (!o) series.close(); }} series={series.modalSeries} width={NETWORK_PICTURE_SIZE.width} height={NETWORK_PICTURE_SIZE.height} title={shown.title}>
+        <PictureModal open={series.isOpen} onOpenChange={(o) => { if (!o) series.close(); }} series={series.modalSeries} width={NETWORK_PICTURE_SIZE.width} height={NETWORK_PICTURE_SIZE.height} title={shown.title}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={urlOf(shown.part)} alt={shown.alt} className="h-full w-full bg-white object-contain" />
         </PictureModal>

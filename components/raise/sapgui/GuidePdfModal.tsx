@@ -297,7 +297,7 @@ export function GuidePdfModal({ open, onOpenChange, src, downloadHref, title }: 
 
   return (
     <DialogRoot open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="z-[90] flex h-[94dvh] max-h-[94dvh] w-[min(80rem,calc(100vw-1rem))] flex-col gap-0 overflow-hidden p-0 sm:p-0">
+      <DialogContent frameClassName="z-[90]" className="flex h-[94dvh] max-h-[94dvh] w-[min(80rem,calc(100vw-1rem))] flex-col gap-0 overflow-hidden p-0 sm:p-0">
         <div className="flex min-h-[4.25rem] shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-line bg-panel/80 py-2.5 pl-3.5 pr-16">
           <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-sky-500/15 text-sky-700 ring-1 ring-sky-500/35 dark:bg-sky-400/20 dark:text-sky-300">
             <BookOpenText className="size-5" aria-hidden />

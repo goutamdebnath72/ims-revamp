@@ -399,7 +399,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <DialogRoot open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
         <DialogContent
           className="!left-0 !top-0 flex !h-dvh !max-h-dvh !w-[var(--app-sidebar-w)] flex-col !translate-x-0 !translate-y-0 !rounded-none !rounded-r-3xl !p-0 bg-gradient-to-b from-sky-50/95 via-white/95 to-cyan-50/92 dark:from-[#0b1f33]/98 dark:via-[#081726]/98 dark:to-[#05101b]"
-          showClose
+          variant="drawer"
         >
           <DialogTitle className="sr-only">Navigation Menu</DialogTitle>
           {renderSidebarBody()}
