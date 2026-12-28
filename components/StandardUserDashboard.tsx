@@ -66,7 +66,7 @@ export default function StandardUserDashboard() {
         <DashboardTitle title="Dashboard" sub="Track your open, resolved, and closed support incidents." />
 
         <Link href="/raise">
-          <Button variant="primary" size="md">
+          <Button variant="neon" size="md">
             <FilePlus2 className="size-4" />
             Raise New Incident
           </Button>

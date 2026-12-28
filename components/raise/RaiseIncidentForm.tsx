@@ -1915,7 +1915,7 @@ export default function RaiseIncidentForm({
                 </Button>
                 <Button
                   type="submit"
-                  variant="primary"
+                  variant="neon"
                   size="lg"
                   disabled={!submitProblemsNow.ready || isSubmitting}
                   loading={isSubmitting}

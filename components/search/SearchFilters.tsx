@@ -94,7 +94,7 @@ export function SearchFilters({ role, criteria, onCriteriaChange, onApply, onCle
     >
       <div className="flex flex-wrap items-center gap-3">
         <SearchBar criteria={criteria} canSearchRequestor={fields.requestor} onChange={typed} className="min-w-0 flex-1 basis-[18rem]" />
-        <Button type="submit" variant="primary" size="lg" loading={isLoading} className="h-14 min-w-[8.5rem] max-sm:w-full">
+        <Button type="submit" variant="neon" size="lg" loading={isLoading} className="h-14 min-w-[8.5rem] max-sm:w-full">
           {!isLoading && <Search className="size-4" />}
           Search
         </Button>
