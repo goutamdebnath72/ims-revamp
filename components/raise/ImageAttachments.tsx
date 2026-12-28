@@ -4,11 +4,11 @@
 //
 // THE OPTIONAL "ADD PICTURES" BOX of the Raise page (the owner, 2026-12-11): a person may attach up to 3 pictures (a photo of the screen, of an error message) for the administrator and the super administrator. Nothing here is required.
 // The rules are lib/incident-images.ts; each chosen picture is shrunk to a JPEG here in the browser (prepareImage.ts) and held in memory until the incident is submitted, when the page sends them one by one (app/(main)/raise/page.tsx).
-// A picture can be chosen with the button or dropped on the box; a thumbnail opens enlarged (dsp-shared PictureModal) and has a cross to take it away.
+// A picture can be chosen or dropped on the shared upload pill (dsp-shared UploadPill, drawn from the upload animation video, my request 2026-12-28); a thumbnail opens enlarged (dsp-shared PictureModal) and has a cross to take it away.
 import * as React from "react";
-import { ImagePlus, Loader2, X } from "lucide-react";
+import { X } from "lucide-react";
 import { PictureModal } from "dsp-shared/PictureModal";
-import { cn } from "dsp-shared/cn";
+import UploadPill from "dsp-shared/UploadPill";
 import { ACCEPT_TYPES, MAX_IMAGES, sizeText } from "@/lib/incident-images";
 import { prepareImage } from "./prepareImage";
 import type { PreparedImage } from "./types";
@@ -20,10 +20,8 @@ export interface ImageAttachmentsProps {
 }
 
 export function ImageAttachments({ images, onChange, disabled }: ImageAttachmentsProps) {
-  const inputRef = React.useRef<HTMLInputElement>(null);
-  const [busy, setBusy] = React.useState(false);
+  const busy = React.useRef(false);
   const [problem, setProblem] = React.useState("");
-  const [dragging, setDragging] = React.useState(false);
   const [open, setOpen] = React.useState<PreparedImage | null>(null);
   const room = MAX_IMAGES - images.length;
 
@@ -33,26 +31,37 @@ export function ImageAttachments({ images, onChange, disabled }: ImageAttachment
   // the thumbnails' object URLs are given back when the box goes
   React.useEffect(() => () => latest.current.forEach((i) => URL.revokeObjectURL(i.url)), []);
 
-  const add = async (files: File[]) => {
-    if (!files.length || busy) return;
+  // the pill waits for this: it resolves when at least one picture was made (the tile then finishes the crossing), and throws when none could be, so the pill says so in red; the full reasons stay in the line under the box
+  const add = async (files: File[], progress: (fraction: number) => void) => {
+    if (busy.current) return;
     setProblem("");
-    const chosen = files.slice(0, room);
-    const skipped = files.length - chosen.length;
-    setBusy(true);
+    const pictures = files.filter((f) => f.type.startsWith("image/"));
+    if (!pictures.length) {
+      setProblem("Only pictures can be attached here.");
+      throw new Error("Pictures only");
+    }
+    const chosen = pictures.slice(0, room);
+    const skipped = pictures.length - chosen.length;
+    busy.current = true;
     const made: PreparedImage[] = [];
     const failed: string[] = [];
-    for (const f of chosen) {
-      try {
-        made.push(await prepareImage(f));
-      } catch (e) {
-        failed.push(e instanceof Error ? e.message : "A picture could not be prepared.");
+    try {
+      for (const [n, f] of chosen.entries()) {
+        try {
+          made.push(await prepareImage(f));
+        } catch (e) {
+          failed.push(e instanceof Error ? e.message : "A picture could not be prepared.");
+        }
+        progress((n + 1) / chosen.length);
       }
+    } finally {
+      busy.current = false;
     }
-    setBusy(false);
     if (made.length) onChange([...latest.current, ...made]);
     const notes = [...failed];
     if (skipped > 0) notes.push(`Only ${MAX_IMAGES} pictures can be attached; ${skipped} not added.`);
     setProblem(notes.join(" "));
+    if (!made.length) throw new Error("Not added");
   };
 
   const remove = (key: string) => {
@@ -71,50 +80,21 @@ export function ImageAttachments({ images, onChange, disabled }: ImageAttachment
         <span className="text-[0.6875rem] font-medium text-ink-soft">{images.length} of {MAX_IMAGES}</span>
       </div>
 
-      <input
-        ref={inputRef}
-        type="file"
-        accept={ACCEPT_TYPES}
-        multiple
-        hidden
-        disabled={disabled}
-        onChange={(e) => {
-          void add(Array.from(e.target.files ?? []));
-          e.target.value = "";
-        }}
-      />
-
-      <div
-        onDragOver={(e) => {
-          if (disabled || room <= 0) return;
-          e.preventDefault();
-          setDragging(true);
-        }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={(e) => {
-          e.preventDefault();
-          setDragging(false);
-          if (!disabled && room > 0) void add(Array.from(e.dataTransfer.files).filter((f) => f.type.startsWith("image/")));
-        }}
-        className={cn(
-          "rounded-2xl border border-dashed p-3.5 transition",
-          dragging ? "border-primary-500 bg-primary-500/10" : "border-sky-500/35 bg-white/55 dark:border-sky-400/30 dark:bg-white/[0.03]",
-        )}
-      >
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            disabled={disabled || busy || room <= 0}
-            onClick={() => inputRef.current?.click()}
-            className="press inline-flex cursor-pointer items-center gap-2 rounded-xl border border-primary-500/45 bg-primary-500/10 px-3.5 py-2 text-[0.8125rem] font-bold text-ink transition hover:bg-primary-500/18 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {busy ? <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden /> : <ImagePlus className="size-4 text-primary-600 dark:text-sky-300" aria-hidden />}
-            {busy ? "Preparing…" : images.length ? "Add more" : "Add pictures"}
-          </button>
-          <p className="min-w-0 flex-1 text-[0.75rem] leading-snug text-ink-soft">
-            A photo of the screen or the error message helps. Up to {MAX_IMAGES} pictures; only the C&amp;IT administrators can see them.
-          </p>
-        </div>
+      <div className="rounded-2xl border border-line bg-white/55 p-3.5 dark:bg-white/[0.03]">
+        <UploadPill
+          onFiles={add}
+          accept={ACCEPT_TYPES}
+          multiple
+          disabled={disabled || room <= 0}
+          idleLabel="Drop pictures here"
+          overLabel="Release to add"
+          doneLabel="Added"
+          holdMs={1200}
+          aria-label="Add pictures: drop them here or press to choose"
+        />
+        <p className="mt-2.5 text-center text-[0.75rem] leading-snug text-ink-soft">
+          A photo of the screen or the error message helps. Up to {MAX_IMAGES} pictures; only the C&amp;IT administrators can see them.
+        </p>
 
         {images.length > 0 && (
           <ul className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-2.5">
