@@ -88,6 +88,7 @@ import type {
 import { Badge, Button, ChoiceChips, Input, Select, SuggestInput, TicketNoInput } from "@/components/ui";
 import { cn } from "dsp-shared/cn";
 import SlideSwitch from "dsp-shared/SlideSwitch";
+import SlideTrack from "dsp-shared/SlideTrack"; // the one slow-motion sliding pill of all the apps
 import { useDepartments, useIncidentTypes } from "@/hooks/useLists";
 import { departmentOptions, incidentTypeOptions } from "@/lib/list-options";
 import { suggestJobTitle } from "@/lib/job-title-suggestion";
@@ -1516,10 +1517,11 @@ export default function RaiseIncidentForm({
                     <Flame className="size-4 text-amber-500 dark:text-amber-400" />
                     Priority <span className="text-red-500">*</span>
                   </span>
-                  <div
+                  <SlideTrack
                     role="radiogroup"
                     aria-label="Priority"
                     className="grid grid-cols-3 gap-2"
+                    pillClassName="rounded-2xl border"
                   >
                     {priorities.map((p) => {
                       const selected = formData.priority === p.value;
@@ -1527,15 +1529,17 @@ export default function RaiseIncidentForm({
                         <button
                           key={p.value}
                           type="button"
+                          data-slide-item
+                          data-slide-pill={p.pill}
                           role="radio"
                           aria-checked={selected}
                           disabled={lockedForOtherTicket}
                           onClick={() => handleFieldChange("priority", p.value)}
                           title={p.hint}
                           className={cn(
-                            "press flex h-12 cursor-pointer items-center justify-center gap-2 rounded-2xl border px-3 text-[0.875rem] font-bold transition disabled:cursor-not-allowed disabled:opacity-45",
+                            "press flex h-12 cursor-pointer items-center justify-center gap-2 rounded-2xl border px-3 text-[0.875rem] font-bold disabled:cursor-not-allowed disabled:opacity-45",
                             selected
-                              ? p.active
+                              ? cn("border-transparent", p.text)
                               : "border-line bg-field text-ink-soft hover:border-primary-500/35 hover:text-ink"
                           )}
                         >
@@ -1546,7 +1550,7 @@ export default function RaiseIncidentForm({
                         </button>
                       );
                     })}
-                  </div>
+                  </SlideTrack>
                 </div>
               </div>
 

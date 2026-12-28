@@ -12,30 +12,31 @@ import {
   SAIL_PNO_PATTERN,
 } from "@/lib/raise-rules";
 
+/** `pill` is the look of the sliding pill behind the chosen priority (dsp-shared/SlideTrack), `text` the colour of its words. */
 export const priorities = [
   {
     value: "Low",
     label: "Low",
     hint: "Minor inconvenience",
     dot: "bg-sky-500 shadow-[0_0_0.5rem_rgb(14_165_233/0.7)] dark:bg-sky-400",
-    active:
-      "border-sky-500/50 bg-sky-500/15 text-sky-900 ring-1 ring-sky-500/30 dark:border-sky-400/55 dark:bg-sky-400/20 dark:text-sky-100",
+    pill: "border-sky-500/50 bg-sky-500/15 ring-1 ring-sky-500/30 dark:border-sky-400/55 dark:bg-sky-400/20",
+    text: "text-sky-900 dark:text-sky-100",
   },
   {
     value: "Medium",
     label: "Medium",
     hint: "Standard workflow impact",
     dot: "bg-amber-500 shadow-[0_0_0.5rem_rgb(245_158_11/0.7)] dark:bg-amber-400",
-    active:
-      "border-amber-500/50 bg-amber-500/15 text-amber-900 ring-1 ring-amber-500/30 dark:border-amber-400/55 dark:bg-amber-400/20 dark:text-amber-100",
+    pill: "border-amber-500/50 bg-amber-500/15 ring-1 ring-amber-500/30 dark:border-amber-400/55 dark:bg-amber-400/20",
+    text: "text-amber-900 dark:text-amber-100",
   },
   {
     value: "High",
     label: "High",
     hint: "Urgent operational blocker",
     dot: "bg-rose-500 shadow-[0_0_0.5rem_rgb(244_63_94/0.7)] dark:bg-rose-400",
-    active:
-      "border-rose-500/50 bg-rose-500/15 text-rose-900 ring-1 ring-rose-500/30 dark:border-rose-400/55 dark:bg-rose-400/20 dark:text-rose-100",
+    pill: "border-rose-500/50 bg-rose-500/15 ring-1 ring-rose-500/30 dark:border-rose-400/55 dark:bg-rose-400/20",
+    text: "text-rose-900 dark:text-rose-100",
   },
 ] as const;
 

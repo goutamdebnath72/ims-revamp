@@ -25,6 +25,7 @@ import { AVATAR_ENDPOINT } from "dsp-shared/avatarPicture";
 import { isOutsideAccount } from "dsp-shared/outsideAccounts";
 import { getCurrentShift } from "@/lib/date-helpers";
 import { cn } from "dsp-shared/cn";
+import SlideTrack from "dsp-shared/SlideTrack"; // the one slow-motion sliding pill of all the apps
 import { noteNavigation } from "@/lib/back-nav";
 import { navIntent } from "@/lib/nav-warm";
 import { usePaxPending } from "@/components/pax/usePaxPending";
@@ -138,6 +139,14 @@ const allMenuItems: MenuItemConfig[] = [
     tone: "violet",
   },
 ];
+
+
+/** The pill that slides behind the chosen menu entry (dsp-shared/SlideTrack): the card look, with the bright bar at its left edge (the bar is the pill's own ::before, so it slides and stretches with it). The words of the chosen entry are NAV_ON_TEXT. */
+const NAV_PILL = {
+  sky: "rounded-2xl border border-sky-500/35 bg-gradient-to-r from-sky-500/18 via-cyan-500/10 to-white/40 shadow-[0_0.45rem_1.25rem_-0.45rem_rgb(14_165_233/0.35),0_1px_0_rgb(255_255_255/0.8)_inset] dark:border-sky-400/45 dark:from-sky-500/25 dark:via-sky-500/12 dark:to-transparent dark:shadow-[0_0.5rem_1.5rem_-0.45rem_rgb(14_165_233/0.45),0_1px_0_rgb(255_255_255/0.12)_inset] before:absolute before:bottom-2 before:left-0 before:top-2 before:w-1 before:rounded-r-full before:bg-gradient-to-b before:from-sky-400 before:to-cyan-400 before:shadow-[0_0_0.75rem_rgb(56_189_248/0.9)]",
+  violet: "rounded-2xl border border-violet-500/35 bg-gradient-to-r from-violet-500/18 via-indigo-500/10 to-white/40 shadow-[0_0.45rem_1.25rem_-0.45rem_rgb(139_92_246/0.35),0_1px_0_rgb(255_255_255/0.8)_inset] dark:border-violet-400/45 dark:from-violet-500/25 dark:via-violet-500/12 dark:to-transparent dark:shadow-[0_0.5rem_1.5rem_-0.45rem_rgb(139_92_246/0.45),0_1px_0_rgb(255_255_255/0.12)_inset] before:absolute before:bottom-2 before:left-0 before:top-2 before:w-1 before:rounded-r-full before:bg-gradient-to-b before:from-violet-400 before:to-indigo-500 before:shadow-[0_0_0.75rem_rgb(139_92_246/0.9)]",
+} as const;
+const NAV_ON_TEXT = { sky: "text-sky-950 dark:text-white", violet: "text-violet-950 dark:text-white" } as const;
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const { data: session, status } = useSession();
@@ -292,7 +301,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   );
 
   const renderNavLinks = () => (
-    <nav aria-label="Primary navigation" className="space-y-1.5 px-3.5 py-5">
+    <SlideTrack as="nav" aria-label="Primary navigation" className="space-y-1.5 px-3.5 py-5">
       <p className="px-2.5 pb-1 text-[0.6875rem] font-bold uppercase tracking-[0.14em] text-ink-soft/75">
         Workspace
       </p>
@@ -313,28 +322,18 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             )}
             <button
               type="button"
+              data-slide-item
+              data-slide-pill={isViolet ? NAV_PILL.violet : NAV_PILL.sky}
+              {...(active ? { "aria-current": "page" as const } : {})}
               onClick={() => handleLinkClick(item.href)}
               {...navIntent(item.href)}
               className={cn(
-                "press group relative flex w-full cursor-pointer items-center justify-between gap-2.5 overflow-hidden rounded-2xl border px-3 py-2.5 text-left text-[0.875rem] font-semibold transition-all duration-200 disabled:opacity-50",
+                "press group relative flex w-full cursor-pointer items-center justify-between gap-2.5 overflow-hidden rounded-2xl border px-3 py-2.5 text-left text-[0.875rem] font-semibold disabled:opacity-50",
                 active
-                  ? isViolet
-                    ? "border-violet-500/35 bg-gradient-to-r from-violet-500/18 via-indigo-500/10 to-white/40 text-violet-950 shadow-[0_0.45rem_1.25rem_-0.45rem_rgb(139_92_246/0.35),0_1px_0_rgb(255_255_255/0.8)_inset] dark:border-violet-400/45 dark:from-violet-500/25 dark:via-violet-500/12 dark:to-transparent dark:text-white dark:shadow-[0_0.5rem_1.5rem_-0.45rem_rgb(139_92_246/0.45),0_1px_0_rgb(255_255_255/0.12)_inset]"
-                    : "border-sky-500/35 bg-gradient-to-r from-sky-500/18 via-cyan-500/10 to-white/40 text-sky-950 shadow-[0_0.45rem_1.25rem_-0.45rem_rgb(14_165_233/0.35),0_1px_0_rgb(255_255_255/0.8)_inset] dark:border-sky-400/45 dark:from-sky-500/25 dark:via-sky-500/12 dark:to-transparent dark:text-white dark:shadow-[0_0.5rem_1.5rem_-0.45rem_rgb(14_165_233/0.45),0_1px_0_rgb(255_255_255/0.12)_inset]"
+                  ? cn("border-transparent", isViolet ? NAV_ON_TEXT.violet : NAV_ON_TEXT.sky)
                   : "border-transparent text-ink/80 hover:border-sky-500/20 hover:bg-sky-500/8 hover:text-ink dark:text-ink/85 dark:hover:border-sky-400/20 dark:hover:bg-white/[0.05] dark:hover:text-white"
               )}
             >
-              {active && (
-                <span
-                  aria-hidden
-                  className={cn(
-                    "absolute bottom-2 left-0 top-2 w-1 rounded-r-full",
-                    isViolet
-                      ? "bg-gradient-to-b from-violet-400 to-indigo-500 shadow-[0_0_0.75rem_rgb(139_92_246/0.9)]"
-                      : "bg-gradient-to-b from-sky-400 to-cyan-400 shadow-[0_0_0.75rem_rgb(56_189_248/0.9)]"
-                  )}
-                />
-              )}
               <span className="flex min-w-0 items-center gap-3">
                 <span
                   className={cn(
@@ -375,7 +374,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           </React.Fragment>
         );
       })}
-    </nav>
+    </SlideTrack>
   );
 
   return (
