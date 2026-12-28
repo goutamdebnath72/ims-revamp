@@ -16,11 +16,16 @@ test("the questions are worded for the admin only when an admin raises for anoth
   assert.equal(onBehalfOfFor(true, undefined), "");
 });
 
-test("the three checks that have a way out take it away exactly by this rule, and the form tells them the role", () => {
-  for (const f of ["connectivity/NetworkTroubleshooter.tsx", "biometric/BiometricTroubleshooter.tsx", "sapgui/SapGuiInstallTroubleshooter.tsx"]) {
+test("the checks that have a way out take it away exactly by this rule, and the form tells them the role", () => {
+  // Network, Biometric and CCTV through the one module (components/raise/shared/SelfCheckWayOut.tsx); the SAP GUI check keeps its own
+  const shared = readFileSync(new URL("../components/raise/shared/SelfCheckWayOut.tsx", import.meta.url), "utf8");
+  assert.match(shared, /noWayOut\(isAdmin\)/);
+  for (const f of ["connectivity/NetworkTroubleshooter.tsx", "biometric/BiometricTroubleshooter.tsx", "cctv/CctvTroubleshooter.tsx"]) {
     const src = readFileSync(new URL(`../components/raise/${f}`, import.meta.url), "utf8");
-    assert.match(src, /noWayOut\(isAdmin\)/, f);
+    assert.match(src, /useWayOut\("\w+", isAdmin\)/, f);
   }
+  const sap = readFileSync(new URL("../components/raise/sapgui/SapGuiInstallTroubleshooter.tsx", import.meta.url), "utf8");
+  assert.match(sap, /noWayOut\(isAdmin\)/);
   const form = readFileSync(new URL("../components/raise/RaiseIncidentForm.tsx", import.meta.url), "utf8");
-  assert.equal((form.match(/isAdmin=\{isAdmin\}/g) ?? []).length >= 3, true, "all three checks are given isAdmin");
+  assert.equal((form.match(/isAdmin=\{isAdmin\}/g) ?? []).length >= 4, true, "all four checks are given isAdmin");
 });

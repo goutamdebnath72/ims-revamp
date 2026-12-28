@@ -1683,6 +1683,7 @@ export default function RaiseIncidentForm({
                     initialDraft={restoredCctvDraft}
                     draftVersion={draftVersion}
                     onDraftChange={handleCctvDraftChange}
+                    isAdmin={isAdmin}
                   />
                   {errors.cctvCheck && (
                     <p className="text-[0.75rem] font-semibold text-red-600 dark:text-red-400">

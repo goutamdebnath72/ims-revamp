@@ -22,12 +22,15 @@ import { cctvTriage, INITIAL_CCTV_ANSWERS, type CctvLink, type CctvModem, type C
 import type { PcStartAnswer } from "@/lib/pc-start";
 import { INITIAL_SERVICE_STATUS, SERVICES, tallyServices, type ServiceId, type ServiceStatus } from "@/lib/connectivity-services";
 import { cn } from "dsp-shared/cn";
+import { useWayOut, WayOutPanel, WayOutSwitch } from "@/components/raise/shared/SelfCheckWayOut";
 
 export interface CctvTroubleshooterProps {
   onStateChange: (state: ConnectivityTriageState) => void;
   initialDraft?: CctvDraftSnapshot | null;
   draftVersion?: number;
   onDraftChange?: (snapshot: CctvDraftSnapshot, lastAnchor: string) => void;
+  /** The person raising is an admin or sup-admin: I do not offer "Request Visit Directly" (lib/phone-call.ts). */
+  isAdmin?: boolean;
 }
 
 /** The verdict card's colours, by verdict: network = the app's blue, Telecom = violet, a screen that does not use the network = amber. */
@@ -42,7 +45,10 @@ const VERDICT_STYLE: Record<Exclude<CctvVerdict, "">, string> = {
   dvr_unreachable: "border-sky-500/40 bg-sky-500/10 dark:border-sky-400/40",
 };
 
-export function CctvTroubleshooter({ onStateChange, initialDraft, draftVersion = 0, onDraftChange }: CctvTroubleshooterProps) {
+export function CctvTroubleshooter({ onStateChange, initialDraft, draftVersion = 0, onDraftChange, isAdmin = false }: CctvTroubleshooterProps) {
+  // the way out of the check ("Request Visit Directly"), one module for the Network, Biometric and CCTV checks (components/raise/shared/SelfCheckWayOut.tsx); an admin or sup-admin has none
+  const wayOut = useWayOut("cctv", isAdmin);
+  const { restore: restoreWayOut } = wayOut;
   const [scope, setScope] = React.useState<CctvScope>(INITIAL_CCTV_ANSWERS.scope);
   const [link, setLink] = React.useState<CctvLink>(INITIAL_CCTV_ANSWERS.link);
   const [pcStart, setPcStart] = React.useState<PcStartAnswer>(INITIAL_CCTV_ANSWERS.pcStart);
@@ -124,12 +130,12 @@ export function CctvTroubleshooter({ onStateChange, initialDraft, draftVersion =
   // tell the form, only when something meant has changed
   const lastEmittedRef = React.useRef("");
   React.useEffect(() => {
-    const state: ConnectivityTriageState = { isReadyToProceed: triage.ready, resolvedByUser: false, summaryLines: triage.summaryLines };
+    const state: ConnectivityTriageState = wayOut.skipping ? { ...wayOut.state, resolvedByUser: false } : { isReadyToProceed: triage.ready, resolvedByUser: false, summaryLines: triage.summaryLines };
     const serialized = JSON.stringify(state);
     if (serialized === lastEmittedRef.current) return;
     lastEmittedRef.current = serialized;
     onStateChange(state);
-  }, [triage, onStateChange]);
+  }, [triage, onStateChange, wayOut.skipping, wayOut.state]);
 
   // take a saved draft back (once for each version the form announces)
   const appliedDraftVersionRef = React.useRef(0);
@@ -148,6 +154,9 @@ export function CctvTroubleshooter({ onStateChange, initialDraft, draftVersion =
       power: initialDraft.power ?? "",
       modem: initialDraft.modem ?? "",
       switchPower: initialDraft.switchPower ?? "",
+      mode: initialDraft.mode ?? "guided",
+      skipConfirmed: Boolean(initialDraft.skipConfirmed),
+      skipNote: initialDraft.skipNote ?? "",
     };
     lastSnapshotJsonRef.current = JSON.stringify(restored);
     setScope(restored.scope);
@@ -158,7 +167,8 @@ export function CctvTroubleshooter({ onStateChange, initialDraft, draftVersion =
     setPower(restored.power ?? "");
     setModem(restored.modem ?? "");
     setSwitchPower(restored.switchPower ?? "");
-  }, [initialDraft, draftVersion]);
+    restoreWayOut(restored);
+  }, [initialDraft, draftVersion, restoreWayOut]);
 
   // which of the later questions are asked (the rules are lib/cctv-triage.ts: the same conditions, seen from the screen)
   const pcTally = tallyServices(services);
@@ -171,7 +181,8 @@ export function CctvTroubleshooter({ onStateChange, initialDraft, draftVersion =
   const askSwitch = askServices && ((pcFailing && (modem === "none" || modem === "not_fixed")) || (pcNetworkFine && viewer === "no_connect"));
 
   const activeAnchor =
-    scope === "" ? "raise-anchor-cctv-scope"
+    wayOut.skipping ? "raise-anchor-cctv-skip"
+    : scope === "" ? "raise-anchor-cctv-scope"
     : scope === "all" && power === "" ? "raise-anchor-cctv-power"
     : scope === "all" && power !== "cut" && link === "" ? "raise-anchor-cctv-link"
     : askSwitch ? "raise-anchor-cctv-switch"
@@ -184,20 +195,23 @@ export function CctvTroubleshooter({ onStateChange, initialDraft, draftVersion =
   // hand the answers to the form to be saved with the draft
   React.useEffect(() => {
     if (!onDraftChange) return;
-    const snapshot: CctvDraftSnapshot = { scope, link, pcStart, services, viewer, power, modem, switchPower };
+    const snapshot: CctvDraftSnapshot = { scope, link, pcStart, services, viewer, power, modem, switchPower, mode: wayOut.mode, skipConfirmed: wayOut.skipConfirmed, skipNote: wayOut.skipNote };
     const serialized = JSON.stringify(snapshot);
     if (serialized === lastSnapshotJsonRef.current) return;
     lastSnapshotJsonRef.current = serialized;
     onDraftChange(snapshot, activeAnchor);
-  }, [scope, link, pcStart, services, viewer, power, modem, switchPower, activeAnchor, onDraftChange]);
+  }, [scope, link, pcStart, services, viewer, power, modem, switchPower, wayOut.mode, wayOut.skipConfirmed, wayOut.skipNote, activeAnchor, onDraftChange]);
 
   return (
     <div className="space-y-4 rounded-2xl border border-sky-500/25 bg-sky-500/[0.06] p-4 dark:border-sky-400/25 dark:bg-sky-950/35">
       <div className="border-b border-sky-500/15 pb-3.5 dark:border-sky-400/15">
-        <div className="flex flex-wrap items-center gap-2">
-          <Cctv className="size-4.5 shrink-0 text-sky-600 dark:text-sky-300" />
-          <p className="text-[0.875rem] font-bold text-ink">CCTV Camera Check</p>
-          <Badge tone="info">Co-operation Solicited</Badge>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <Cctv className="size-4.5 shrink-0 text-sky-600 dark:text-sky-300" />
+            <p className="text-[0.875rem] font-bold text-ink">CCTV Camera Check</p>
+            <Badge tone="info">Co-operation Solicited</Badge>
+          </div>
+          <WayOutSwitch wayOut={wayOut} />
         </div>
         <p className="mt-1 max-w-2xl text-[0.75rem] leading-relaxed text-ink-soft">
           A camera view can be lost for want of <strong>power</strong> at the DVR, in the <strong>network</strong> that carries it to a PC, or in the <strong>DVR, the cameras or their cables</strong>. A few quick answers tell us which team should come, so the right people reach you first.
@@ -205,6 +219,10 @@ export function CctvTroubleshooter({ onStateChange, initialDraft, draftVersion =
         <CctvSetupDiagram className="mt-3" />
       </div>
 
+      {wayOut.skipping ? (
+        <WayOutPanel wayOut={wayOut} id="raise-anchor-cctv-skip" />
+      ) : (
+        <>
       <StepCard id="raise-anchor-cctv-scope" number={1} title={<>Which camera views are missing? <span className="text-red-500">*</span></>}>
         <OutcomeGroup value={scope} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <Choice chosen={scope === "all"} onClick={() => chooseScope("all")} icon={<VideoOff className="size-4" />} title="All the cameras" note="Every camera of this DVR shows no view." />
@@ -289,6 +307,9 @@ export function CctvTroubleshooter({ onStateChange, initialDraft, draftVersion =
           <ShieldAlert className="size-4 shrink-0 text-sky-600 dark:text-sky-300" />
           <span>Answer the question(s) above to unlock Step 2.</span>
         </div>
+      )}
+
+        </>
       )}
 
       <WindowsProxyGuideModal open={proxyModalOpen} onOpenChange={setProxyModalOpen} />

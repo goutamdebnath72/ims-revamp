@@ -152,6 +152,10 @@ export interface CctvDraftSnapshot {
   power?: "" | "cut" | "on" | "unknown";
   modem?: "" | "none" | "fixed" | "not_fixed";
   switchPower?: "" | "cut" | "on" | "unknown";
+  /** The way out of the check (lib/self-check-way-out.ts); a draft saved before it existed has none. */
+  mode?: "guided" | "skip_visit";
+  skipConfirmed?: boolean;
+  skipNote?: string;
 }
 
 /** The answer of the SRM Portal or EPMS Password check (lib/need-check.ts), kept with the draft. Only one of the two types is chosen at a time. */

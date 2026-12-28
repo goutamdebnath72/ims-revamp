@@ -148,7 +148,7 @@ export function submitProblems(input: SubmitInput): { errors: Record<string, str
     errors.biometricCheck = "Please complete the Biometric self-check (or choose Skip & Raise Directly) before proceeding.";
   }
   if (input.isCctvType && !input.cctvReady) {
-    errors.cctvCheck = "Please answer the CCTV camera check questions before proceeding.";
+    errors.cctvCheck = "Please answer the CCTV camera check questions (or choose Request Visit Directly) before proceeding.";
   }
   if (input.isNeedCheckType && !input.needCheckReady) {
     errors.needCheck = "Please answer the question above before proceeding.";

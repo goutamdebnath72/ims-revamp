@@ -1,6 +1,7 @@
 "use client";
 
-import { isPhoneCall, noWayOut } from "@/lib/phone-call";
+import { isPhoneCall } from "@/lib/phone-call";
+import { useWayOut, WayOutPanel, WayOutSwitch } from "@/components/raise/shared/SelfCheckWayOut";
 import * as React from "react";
 import { signOut } from "next-auth/react";
 import {
@@ -9,18 +10,15 @@ import {
   CheckCircle2,
   Fingerprint,
   Clock,
-  Info,
   KeyRound,
   LogOut,
   MessageSquareWarning,
   RefreshCw,
   ShieldAlert,
-  Sparkles,
   Trash2,
-  UserCheck,
   Users,
 } from "lucide-react";
-import { Badge, Button, Input, KeyCap, Textarea, WindowsKey, TicketNoInput } from "@/components/ui";
+import { Badge, Button, Input, KeyCap, WindowsKey, TicketNoInput } from "@/components/ui";
 import { StepCard } from "@/components/raise/shared/StepCard";
 import { ClearHistoryStep, ProxyExceptionsStep } from "@/components/raise/shared/BrowserFixSteps";
 import { readGuidesSeen, useGuideProgress } from "@/components/raise/shared/useGuideProgress";
@@ -123,14 +121,11 @@ export function BiometricTroubleshooter({
   onBehalfOf,
   isAdmin = false,
 }: BiometricTroubleshooterProps) {
-  const [mode, setMode] = React.useState<"guided" | "skip_visit">("guided");
   const forCaller = isPhoneCall(onBehalfOf);
-  const bound = noWayOut(isAdmin);
-  React.useEffect(() => {
-    if (bound && mode === "skip_visit") setMode("guided");
-  }, [bound, mode]);
-  const [skipConfirmed, setSkipConfirmed] = React.useState(false);
-  const [skipNote, setSkipNote] = React.useState("");
+  // the way out of the check ("Skip & Raise Directly"), one module for the Network, Biometric and CCTV checks (components/raise/shared/SelfCheckWayOut.tsx); an admin or sup-admin has none
+  const wayOut = useWayOut("biometric", isAdmin);
+  const { bound, restore: restoreWayOut } = wayOut;
+  const mode = wayOut.skipping ? "skip_visit" : "guided";
 
   const [proxyModalOpen, setProxyModalOpen] = React.useState(false);
   const [proxyModalTab, setProxyModalTab] =
@@ -229,20 +224,8 @@ export function BiometricTroubleshooter({
       summaryLines: [],
     };
 
-    if (mode === "skip_visit") {
-      nextState = {
-        isReadyToProceed: skipConfirmed,
-        resolvedByUser: false,
-        summaryLines: skipConfirmed
-          ? [
-              "=== Guided Biometric Self-Check ===",
-              "Selection: Request Support Directly (user declined / unable to complete self-checks).",
-              ...(skipNote.trim()
-                ? [`Requestor Note: ${skipNote.trim()}`]
-                : []),
-            ]
-          : [],
-      };
+    if (wayOut.skipping) {
+      nextState = { ...wayOut.state, resolvedByUser: false };
     } else if (isResolvedByUser) {
       nextState = {
         isReadyToProceed: false,
@@ -360,8 +343,8 @@ export function BiometricTroubleshooter({
     machineVendor,
     portalOutcome,
     resetAdviceAck,
-    skipConfirmed,
-    skipNote,
+    wayOut.skipping,
+    wayOut.state,
     winVersion,
   ]);
 
@@ -393,9 +376,7 @@ export function BiometricTroubleshooter({
     };
 
     lastSnapshotJsonRef.current = JSON.stringify(restored);
-    setMode(restored.mode);
-    setSkipConfirmed(restored.skipConfirmed);
-    setSkipNote(restored.skipNote);
+    restoreWayOut(restored);
     setIssueKind(restored.issueKind);
     setWinVersion(restored.winVersion);
     setPortalOutcome(restored.portalOutcome);
@@ -409,7 +390,7 @@ export function BiometricTroubleshooter({
     setMachineProblem(restored.machineProblem ?? "");
     setMachineVendor(restored.machineVendor ?? "");
     restoreGuides(restored.guidesSeen);
-  }, [initialDraft, draftVersion, restoreGuides]);
+  }, [initialDraft, draftVersion, restoreGuides, restoreWayOut]);
 
   const activeAnchor = React.useMemo(() => {
     if (issueKind === "portal_not_opening") {
@@ -435,9 +416,9 @@ export function BiometricTroubleshooter({
   React.useEffect(() => {
     if (!onDraftChange) return;
     const snapshot: BiometricDraftSnapshot = {
-      mode,
-      skipConfirmed,
-      skipNote,
+      mode: wayOut.mode,
+      skipConfirmed: wayOut.skipConfirmed,
+      skipNote: wayOut.skipNote,
       issueKind,
       winVersion,
       portalOutcome,
@@ -472,8 +453,9 @@ export function BiometricTroubleshooter({
     lastResortOutcome,
     portalOutcome,
     resetAdviceAck,
-    skipConfirmed,
-    skipNote,
+    wayOut.mode,
+    wayOut.skipConfirmed,
+    wayOut.skipNote,
     winVersion,
   ]);
 
@@ -496,83 +478,11 @@ export function BiometricTroubleshooter({
           </p>
         </div>
 
-        {!bound && (
-        <div
-          role="group"
-          aria-label="Biometric check preference"
-          className="inline-grid grid-cols-2 rounded-full border border-sky-500/20 bg-white/75 p-1 dark:border-sky-400/20 dark:bg-white/[0.04]"
-        >
-          <button
-            type="button"
-            onClick={() => setMode("guided")}
-            className={cn(
-              "inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-[0.75rem] font-bold transition",
-              mode === "guided"
-                ? "bg-gradient-to-r from-primary-500 to-primary-700 text-white shadow-sm"
-                : "text-ink-soft hover:text-ink"
-            )}
-          >
-            <Sparkles className="size-3.5" />
-            Quick Check
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode("skip_visit")}
-            className={cn(
-              "inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-[0.75rem] font-bold transition",
-              mode === "skip_visit"
-                ? "bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-sm"
-                : "text-ink-soft hover:text-ink"
-            )}
-          >
-            <UserCheck className="size-3.5" />
-            Skip &amp; Raise Directly
-          </button>
-        </div>
-        )}
+        <WayOutSwitch wayOut={wayOut} />
       </div>
 
-      {mode === "skip_visit" ? (
-        <div className="space-y-3 rounded-xl border border-amber-500/30 bg-amber-500/[0.07] p-4 dark:border-amber-400/25 dark:bg-amber-950/30">
-          <div className="flex items-start gap-2.5 text-[0.8125rem] leading-relaxed text-ink">
-            <Info className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-300" />
-            <div>
-              <p className="font-bold">Direct Support Option</p>
-              <p className="mt-0.5 text-ink-soft">
-                If you cannot do these checks now, tick the box below and
-                raise the complaint directly.
-              </p>
-            </div>
-          </div>
-
-          <Textarea
-            rows={2}
-            value={skipNote}
-            onChange={(e) => setSkipNote(e.target.value)}
-            placeholder="Write here if you want (for example: I do not have my phone with me)..."
-            aria-label="Optional note"
-            />
-
-          <label
-            className={cn(
-              "flex cursor-pointer items-start gap-3 rounded-xl border px-3.5 py-2.5 transition",
-              skipConfirmed
-                ? "border-emerald-500/45 bg-emerald-500/10 text-ink dark:border-emerald-400/45"
-                : "border-line bg-white/75 text-ink/90 hover:border-amber-500/45 dark:bg-white/[0.04]"
-            )}
-          >
-            <input
-              type="checkbox"
-              checked={skipConfirmed}
-              onChange={(e) => setSkipConfirmed(e.target.checked)}
-              className="mt-0.5 size-4 shrink-0 cursor-pointer accent-amber-600"
-            />
-            <span className="text-[0.8125rem] font-semibold leading-snug">
-              I cannot do these checks now. Please raise this Biometric
-              complaint.
-            </span>
-          </label>
-        </div>
+      {wayOut.skipping ? (
+        <WayOutPanel wayOut={wayOut} />
       ) : (
         <div className="space-y-4">
           {/* Step 1: Select Specific Biometric Symptom */}

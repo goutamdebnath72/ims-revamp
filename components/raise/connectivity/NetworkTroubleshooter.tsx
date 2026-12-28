@@ -8,11 +8,9 @@ import {
   MonitorCheck,
   PhoneCall,
   ShieldAlert,
-  Sparkles,
-  UserCheck,
   Wrench,
 } from "lucide-react";
-import { Badge, Button, Textarea } from "@/components/ui";
+import { Badge, Button } from "@/components/ui";
 import { OutcomeGroup, ResolvedExitCard } from "@/components/raise/outcome";
 import { LanPortVisual } from "@/components/raise/connectivity/LanPortVisual";
 import { ChromeHistoryGuideModal, WindowsProxyGuideModal } from "@/components/raise/guide/lazyGuides";
@@ -24,7 +22,8 @@ import { DspPagesCheck } from "@/components/raise/connectivity/DspPagesCheck";
 import { pagesAnchor, pagesConclusion, pagesLogLines, pagesQuestionShown, pagesReady, pagesResolved, pagesResult, type PagesAnswer, type PagesOutcome } from "@/lib/dsp-pages";
 import { readGuidesSeen, useGuideProgress } from "@/components/raise/shared/useGuideProgress";
 import { PcStartQuestion, PcStartResult } from "@/components/raise/connectivity/PcStartQuestion";
-import { isPhoneCall, noWayOut } from "@/lib/phone-call";
+import { isPhoneCall } from "@/lib/phone-call";
+import { useWayOut, WayOutPanel, WayOutSwitch } from "@/components/raise/shared/SelfCheckWayOut";
 import { pcNotStartingResult, pcStartLine, type PcStartAnswer } from "@/lib/pc-start";
 import { NetworkPathKnowledge } from "@/components/raise/connectivity/NetworkPathKnowledge";
 import { ModemQuestion, MrsPaxChips, SwitchPowerQuestion } from "@/components/raise/connectivity/PowerQuestions";
@@ -87,10 +86,10 @@ export function NetworkTroubleshooter({
   isAdmin = false,
 }: NetworkTroubleshooterProps) {
   const forCaller = isPhoneCall(onBehalfOf);
-  const bound = noWayOut(isAdmin);
-  const [mode, setMode] = React.useState<"guided" | "skip_visit">("guided");
-  const [skipConfirmed, setSkipConfirmed] = React.useState(false);
-  const [skipNote, setSkipNote] = React.useState("");
+  // the way out of the check ("Request Visit Directly"), one module for the Network, Biometric and CCTV checks (components/raise/shared/SelfCheckWayOut.tsx); an admin or sup-admin has none
+  const wayOut = useWayOut("network", isAdmin);
+  const { bound, restore: restoreWayOut } = wayOut;
+  const mode = wayOut.skipping ? "skip_visit" : "guided";
   const [proxyModalOpen, setProxyModalOpen] = React.useState(false);
 
   // Question 1 (lib/pc-start.ts): does that PC start properly? Everything else is asked only when it does.
@@ -370,20 +369,8 @@ export function NetworkTroubleshooter({
       summaryLines: [],
     };
 
-    if (mode === "skip_visit") {
-      nextState = {
-        isReadyToProceed: skipConfirmed,
-        resolvedByUser: false,
-        summaryLines: skipConfirmed
-          ? [
-              "=== Guided Connectivity Self-Check ===",
-              "Selection: Request Visit Directly (user declined / unable to run self-checks).",
-              ...(skipNote.trim()
-                ? [`Requestor Note: ${skipNote.trim()}`]
-                : []),
-            ]
-          : [],
-      };
+    if (wayOut.skipping) {
+      nextState = { ...wayOut.state, resolvedByUser: false };
     } else if (pcStart === "broken") {
       // the PC does not start: not a network matter; the log goes to the administrator, who refers it to ETL
       nextState = {
@@ -580,8 +567,8 @@ export function NetworkTroubleshooter({
     sapPatchOutcome,
     sapRestartOutcome,
     sapShortcutPresent,
-    skipConfirmed,
-    skipNote,
+    wayOut.skipping,
+    wayOut.state,
     switchPower,
     tenMinWaitOutcome,
   ]);
@@ -622,9 +609,7 @@ export function NetworkTroubleshooter({
     };
 
     lastSnapshotJsonRef.current = JSON.stringify(restoredSnapshot);
-    setMode(restoredSnapshot.mode);
-    setSkipConfirmed(restoredSnapshot.skipConfirmed);
-    setSkipNote(restoredSnapshot.skipNote);
+    restoreWayOut(restoredSnapshot);
     setServiceStatus(restoredSnapshot.serviceStatus);
     setForcedPartialFromRestart(restoredSnapshot.forcedPartialFromRestart);
     setRestartedBeforePartial(restoredSnapshot.restartedBeforePartial);
@@ -645,12 +630,7 @@ export function NetworkTroubleshooter({
     setPagesOutcome(restoredSnapshot.pagesOutcome ?? "");
     setPagesDownloaded(Boolean(restoredSnapshot.pagesDownloaded));
     restoreGuides(restoredSnapshot.guidesSeen);
-  }, [initialDraft, draftVersion, restoreGuides]);
-
-  // An admin raising for a caller has no way out of the check, so I put a saved "Request Visit Directly" back to the check.
-  React.useEffect(() => {
-    if (bound && mode === "skip_visit") setMode("guided");
-  }, [bound, mode]);
+  }, [initialDraft, draftVersion, restoreGuides, restoreWayOut]);
 
   const activeAnchor = React.useMemo(() => {
     if (pcStart !== "ok") return "raise-anchor-pc-start";
@@ -692,9 +672,9 @@ export function NetworkTroubleshooter({
   React.useEffect(() => {
     if (!onDraftChange) return;
     const snapshot: ConnectivityDraftSnapshot = {
-      mode,
-      skipConfirmed,
-      skipNote,
+      mode: wayOut.mode,
+      skipConfirmed: wayOut.skipConfirmed,
+      skipNote: wayOut.skipNote,
       serviceStatus,
       forcedPartialFromRestart,
       restartedBeforePartial,
@@ -742,8 +722,9 @@ export function NetworkTroubleshooter({
     sapRestartOutcome,
     sapShortcutPresent,
     serviceStatus,
-    skipConfirmed,
-    skipNote,
+    wayOut.mode,
+    wayOut.skipConfirmed,
+    wayOut.skipNote,
     switchPower,
     tenMinWaitOutcome,
   ]);
@@ -783,84 +764,11 @@ export function NetworkTroubleshooter({
           )}
         </div>
 
-        {!bound && (
-        <div
-          role="group"
-          aria-label="Troubleshooting preference"
-          className={cn("inline-grid rounded-full border border-sky-500/20 bg-white/75 p-1 dark:border-sky-400/20 dark:bg-white/4", "grid-cols-2")}
-        >
-          <button
-            type="button"
-            onClick={() => setMode("guided")}
-            className={cn(
-              "inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-[0.75rem] font-bold transition",
-              mode === "guided"
-                ? "bg-linear-to-r from-primary-500 to-primary-700 text-white shadow-sm"
-                : "text-ink-soft hover:text-ink"
-            )}
-          >
-            <Sparkles className="size-3.5" />
-            Quick Check
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode("skip_visit")}
-            className={cn(
-              "inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-[0.75rem] font-bold transition",
-              mode === "skip_visit"
-                ? "bg-linear-to-r from-amber-500 to-orange-600 text-white shadow-sm"
-                : "text-ink-soft hover:text-ink"
-            )}
-          >
-            <UserCheck className="size-3.5" />
-            Request Visit Directly
-          </button>
-        </div>
-        )}
+        <WayOutSwitch wayOut={wayOut} />
       </div>
 
-      {mode === "skip_visit" ? (
-        <div className="space-y-3 rounded-xl border border-amber-500/30 bg-amber-500/7 p-4 dark:border-amber-400/25 dark:bg-amber-950/30">
-          <div className="flex items-start gap-2.5 text-[0.8125rem] leading-relaxed text-ink">
-            <Info className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-300" />
-            <div>
-              <p className="font-bold">Direct Support Visit Option</p>
-              <p className="mt-0.5 text-ink-soft">
-                If you cannot do these checks on your PC now, you can still
-                raise the complaint. The support team will call you or come to
-                you.
-              </p>
-            </div>
-          </div>
-
-          <Textarea
-            rows={2}
-            value={skipNote}
-            onChange={(e) => setSkipNote(e.target.value)}
-            placeholder="Write here if you want (for example: I cannot use my PC now, please come to my seat)..."
-            aria-label="Optional note"
-            />
-
-          <label
-            className={cn(
-              "flex cursor-pointer items-start gap-3 rounded-xl border px-3.5 py-2.5 transition",
-              skipConfirmed
-                ? "border-emerald-500/45 bg-emerald-500/10 text-ink dark:border-emerald-400/45"
-                : "border-line bg-white/75 text-ink/90 hover:border-amber-500/45 dark:bg-white/4"
-            )}
-          >
-            <input
-              type="checkbox"
-              checked={skipConfirmed}
-              onChange={(e) => setSkipConfirmed(e.target.checked)}
-              className="mt-0.5 size-4 shrink-0 cursor-pointer accent-amber-600"
-            />
-            <span className="text-[0.8125rem] font-semibold leading-snug">
-              I cannot do these checks now. Please raise this complaint and
-              send help.
-            </span>
-          </label>
-        </div>
+      {wayOut.skipping ? (
+        <WayOutPanel wayOut={wayOut} />
       ) : (
         <div className="space-y-4">
           {/* only an admin or sup-admin sees this knowledge button (lib/network-path-knowledge.ts): a standard user never does */}

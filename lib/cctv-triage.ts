@@ -94,7 +94,9 @@ export interface CctvTriage {
 
 const NOTHING: CctvTriage = { ready: false, verdict: "", headline: "", advice: "", team: "", summaryLines: [] };
 
-const HEAD = "=== CCTV Self-Check (Sequential Log) ===";
+/** The header of the CCTV log; the way out of the check (lib/self-check-way-out.ts) writes the same one. */
+export const CCTV_HEAD = "=== CCTV Self-Check (Sequential Log) ===";
+const HEAD = CCTV_HEAD;
 
 /** The log: the header, the steps that were answered, numbered in the order they are shown, and the result. */
 function logOf(steps: readonly string[], result: string): string[] {
