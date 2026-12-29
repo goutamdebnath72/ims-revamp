@@ -92,7 +92,7 @@ export function Select({
                   key={option.value}
                   value={option.value}
                   disabled={option.disabled}
-                  className="relative flex cursor-pointer select-none items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium text-ink outline-none transition data-[disabled]:pointer-events-none data-[disabled]:opacity-40 data-[highlighted]:bg-primary-500/12 data-[highlighted]:text-primary-800 dark:data-[highlighted]:text-primary-200"
+                  className="relative flex cursor-pointer select-none items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium text-ink outline-none transition data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40 data-[highlighted]:bg-primary-500/12 data-[highlighted]:text-primary-800 dark:data-[highlighted]:text-primary-200"
                 >
                   <RadixSelect.ItemText>{option.label}</RadixSelect.ItemText>
                   <RadixSelect.ItemIndicator className="ml-2 text-primary-600 dark:text-primary-300">

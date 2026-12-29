@@ -599,6 +599,9 @@ export default function RaiseIncidentForm({
   // Only what the person chose or typed counts (lib/raiseDraftRules.ts hasOwnWork). Department, Location and Contact Number are filled by the page itself, and the priority starts as "Medium", so none of them alone makes a draft: counting them saved a draft on every visit, and coming back showed "Resumed from Your Exact Last Step" over an empty form.
   const hasMeaningfulDraft = hasOwnWork({ formData, affectedTicketNoInput });
 
+  // Reset is switched off while there is nothing to reset, as Submit is while it is not ready (my request, 2026-12-29): the same "did the person choose or type anything" rule as the draft, plus the caller's name and organisation of a phone call and the "for someone else" choice, which the draft rule does not look at.
+  const hasAnythingToReset = hasMeaningfulDraft || raiseFor !== "self" || callerName.trim().length > 0 || callerOrg.trim().length > 0;
+
   const hasMeaningfulDraftRef = React.useRef(false);
   React.useEffect(() => {
     hasMeaningfulDraftRef.current = hasMeaningfulDraft;
@@ -1907,7 +1910,7 @@ export default function RaiseIncidentForm({
                 <Button
                   type="button"
                   variant="outline"
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || !hasAnythingToReset}
                   onClick={handleReset}
                   className="gap-2"
                 >
