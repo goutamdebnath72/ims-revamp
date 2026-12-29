@@ -89,7 +89,7 @@ export function ImageAttachments({ images, onChange, disabled }: ImageAttachment
           idleLabel="Drop pictures here"
           overLabel="Release to add"
           doneLabel="Added"
-          holdMs={1200}
+         
           aria-label="Add pictures: drop them here or press to choose"
         />
         <p className="mt-2.5 text-center text-[0.75rem] leading-snug text-ink-soft">
