@@ -20,7 +20,7 @@ export const SuggestInput = React.forwardRef<HTMLInputElement, SuggestInputProps
   const [open, setOpen] = React.useState(false);
   const chevron = suggestions.length > 0 && (
     <PopoverTrigger asChild>
-      <button type="button" aria-label={suggestionsLabel} aria-haspopup="true" aria-expanded={open} className="press -mr-2 grid size-8 place-items-center rounded-full text-ink-soft transition hover:bg-primary-500/10 hover:text-ink focus-visible:outline-2 focus-visible:outline-primary-500">
+      <button type="button" aria-label={suggestionsLabel} aria-haspopup="true" aria-expanded={open} className="dsp-tap press -mr-2 grid size-8 place-items-center rounded-full text-ink-soft transition hover:bg-primary-500/10 hover:text-ink focus-visible:outline-2 focus-visible:outline-primary-500">
         <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} aria-hidden />
       </button>
     </PopoverTrigger>

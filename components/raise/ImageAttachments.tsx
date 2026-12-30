@@ -109,7 +109,7 @@ export function ImageAttachments({ images, onChange, disabled }: ImageAttachment
                   type="button"
                   onClick={() => remove(img.key)}
                   aria-label={`Remove ${img.name}`}
-                  className="press absolute right-1 top-1 grid size-6 cursor-pointer place-items-center rounded-full bg-slate-900/75 text-white transition hover:bg-rose-600"
+                  className="dsp-tap press absolute right-1 top-1 grid size-6 cursor-pointer place-items-center rounded-full bg-slate-900/75 text-white transition hover:bg-rose-600"
                 >
                   <X className="size-3.5" aria-hidden />
                 </button>

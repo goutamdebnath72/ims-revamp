@@ -59,7 +59,7 @@ export function SearchBar({ criteria, canSearchRequestor, onChange, className }:
         className="min-w-0 flex-1 bg-transparent py-3 text-base text-ink outline-none placeholder:text-ink-soft/70 [&::-webkit-search-cancel-button]:hidden"
       />
       {text && (
-        <button type="button" aria-label="Clear the search text" onClick={() => { setText(""); setOverride(null); emit("", field); inputRef.current?.focus(); }} className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-xl text-ink-soft transition hover:bg-primary-500/12 hover:text-ink focus-visible:outline-2 focus-visible:outline-primary-500">
+        <button type="button" aria-label="Clear the search text" onClick={() => { setText(""); setOverride(null); emit("", field); inputRef.current?.focus(); }} className="dsp-tap grid size-8 shrink-0 cursor-pointer place-items-center rounded-xl text-ink-soft transition hover:bg-primary-500/12 hover:text-ink focus-visible:outline-2 focus-visible:outline-primary-500">
           <X className="size-4" />
         </button>
       )}

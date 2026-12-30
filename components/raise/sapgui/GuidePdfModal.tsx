@@ -8,12 +8,13 @@
 // Zoom 100% is the real size of a printed A4 page on screen (as in every PDF reader); it follows the app's one scale (rem), so it looks the same on every monitor. Only the pages near the screen are drawn (a page at 400% would need a lot of memory), the others are blank until they come near.
 
 import * as React from "react";
-import { BookOpenText, Download, Loader2, Maximize2, Minus, Plus, TriangleAlert } from "lucide-react";
+import { BookOpenText, Download, Maximize2, Minus, Plus, TriangleAlert } from "lucide-react";
 import type { PDFDocumentProxy, PDFDocumentLoadingTask, RenderTask } from "pdfjs-dist";
 import { Button, DialogContent, DialogDescription, DialogRoot, DialogTitle } from "@/components/ui";
 import { cn } from "dsp-shared/cn";
 import { PictureModal } from "dsp-shared/PictureModal";
 import { findPictureRects, type PdfOps, type PdfPictureRect } from "@/lib/pdf-pictures";
+import { Spinner } from "dsp-shared/Spinner";
 
 /** The zoom list, in percent. 100% = a printed A4 page at its real size. */
 export const ZOOM_STEPS = [25, 50, 75, 100, 125, 150, 175, 200, 250, 300, 400] as const;
@@ -360,7 +361,7 @@ export function GuidePdfModal({ open, onOpenChange, src, downloadHref, title }: 
             </div>
           ) : !doc ? (
             <div className="mx-auto mt-16 flex items-center justify-center gap-2 text-[0.875rem] font-semibold text-ink-soft" role="status">
-              <Loader2 className="size-5 animate-spin" aria-hidden /> Opening the guide...
+              <Spinner className="size-5" /> Opening the guide...
             </div>
           ) : (
             <div className={cn("min-w-fit")}>

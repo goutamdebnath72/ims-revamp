@@ -32,7 +32,7 @@ export function Notice({ tone, title, message, durationMs, visible, onClose }: {
           <p className="mt-0.5 break-words text-[0.8125rem] leading-snug text-ink-soft">{message}</p>
         </div>
       </div>
-      <button type="button" onClick={onClose} aria-label="Dismiss this message" className="press absolute right-2 top-2 grid size-7 place-items-center rounded-lg text-ink-soft transition-colors hover:bg-primary-500/12 hover:text-ink focus-visible:outline-2 focus-visible:outline-primary-500">
+      <button type="button" onClick={onClose} aria-label="Dismiss this message" className="dsp-tap press absolute right-2 top-2 grid size-7 place-items-center rounded-lg text-ink-soft transition-colors hover:bg-primary-500/12 hover:text-ink focus-visible:outline-2 focus-visible:outline-primary-500">
         <X className="size-4" aria-hidden />
       </button>
       <span aria-hidden className="absolute inset-x-0 bottom-0 h-[0.1875rem] bg-line">

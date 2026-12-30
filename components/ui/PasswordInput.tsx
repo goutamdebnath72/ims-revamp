@@ -15,7 +15,7 @@ export const PasswordInput = React.forwardRef<HTMLInputElement, Omit<InputProps,
       type={shown ? "text" : "password"}
       autoComplete={props.autoComplete ?? "current-password"}
       endAdornment={
-        <button type="button" onClick={() => setShown((s) => !s)} aria-label={shown ? "Hide password" : "Show password"} className="grid size-8 cursor-pointer place-items-center rounded-lg text-ink-soft transition hover:bg-primary-500/10 hover:text-ink focus-visible:outline-2 focus-visible:outline-primary-500">
+        <button type="button" onClick={() => setShown((s) => !s)} aria-label={shown ? "Hide password" : "Show password"} className="dsp-tap grid size-8 cursor-pointer place-items-center rounded-lg text-ink-soft transition hover:bg-primary-500/10 hover:text-ink focus-visible:outline-2 focus-visible:outline-primary-500">
           {shown ? <EyeOff className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
         </button>
       }

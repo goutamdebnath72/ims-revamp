@@ -419,7 +419,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
               type="button"
               onClick={() => setMobileNavOpen(true)}
               aria-label="Open navigation menu"
-              className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-xl border border-line bg-card-solid/70 text-ink lg:hidden"
+              className="dsp-tap grid size-10 shrink-0 cursor-pointer place-items-center rounded-xl border border-line bg-card-solid/70 text-ink lg:hidden"
             >
               <Menu className="size-5" />
             </button>

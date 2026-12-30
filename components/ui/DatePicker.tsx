@@ -67,7 +67,7 @@ export function DatePicker({
             type="button"
             aria-label="Clear date"
             onClick={() => onChange(null)}
-            className="absolute right-2.5 top-1/2 grid size-6 -translate-y-1/2 cursor-pointer place-items-center rounded-lg text-ink-soft transition hover:bg-primary-500/10 hover:text-ink focus-visible:outline-2 focus-visible:outline-primary-500"
+            className="dsp-tap absolute right-2.5 top-1/2 grid size-6 -translate-y-1/2 cursor-pointer place-items-center rounded-lg text-ink-soft transition hover:bg-primary-500/10 hover:text-ink focus-visible:outline-2 focus-visible:outline-primary-500"
           >
             <X className="size-3.5" />
           </button>

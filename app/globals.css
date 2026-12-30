@@ -6,6 +6,9 @@
 @import "../node_modules/dsp-shared/src/sizeScale.css";
 @import "../node_modules/dsp-shared/src/pageColumn.css";
 @import "../node_modules/dsp-shared/src/thinScroll.css";
+@import "../node_modules/dsp-shared/src/scrim.css";
+@import "../node_modules/dsp-shared/src/waitingMotion.css";
+@import "../node_modules/dsp-shared/src/tapArea.css";
 @import "../node_modules/dsp-shared/src/disabledCursor.css";
 @import "../node_modules/dsp-shared/src/pixelThemeSwitch.css";
 @import "../node_modules/dsp-shared/src/login/neu-login.css";

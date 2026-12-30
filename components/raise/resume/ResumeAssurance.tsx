@@ -8,7 +8,7 @@
 // The words live in lib/resumeCopy.ts; the save state comes from ResumeContext. Needs no props from the troubleshooters around it.
 
 import * as React from "react";
-import { AlertTriangle, CheckCircle2, Loader2, Power, ShieldCheck } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Power, ShieldCheck } from "lucide-react";
 import { cn } from "dsp-shared/cn";
 import {
   LEAVE_COPY,
@@ -20,6 +20,7 @@ import {
   type LeaveReason,
 } from "@/lib/resumeCopy";
 import { useResume } from "./ResumeContext";
+import { Spinner } from "dsp-shared/Spinner";
 
 export interface ResumeAssuranceProps {
   reason: LeaveReason;
@@ -42,7 +43,7 @@ export function ResumeAssurance({ reason, anchorId = "raise-anchor-card-1", comp
 
   const copy = LEAVE_COPY[reason];
   const look = headlineState(resume.saveState);
-  const Icon = look === "saved" ? ShieldCheck : look === "error" ? AlertTriangle : Loader2;
+  const Icon = look === "saved" ? ShieldCheck : AlertTriangle; // (while it is saving, the shared turning arc is drawn instead)
   const savedTime =
     look === "saved" && resume.savedAt
       ? new Date(resume.savedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
@@ -68,7 +69,7 @@ export function ResumeAssurance({ reason, anchorId = "raise-anchor-card-1", comp
             look === "saved" && "motion-safe:animate-pulse"
           )}
         >
-          <Icon className={cn(compact ? "size-5" : "size-6", look === "saving" && "animate-spin")} />
+          {look === "saving" ? <Spinner className={compact ? "size-5" : "size-6"} /> : <Icon className={compact ? "size-5" : "size-6"} />}
         </span>
 
         <div className="min-w-0 flex-1">
@@ -122,7 +123,7 @@ export function ResumeAssurance({ reason, anchorId = "raise-anchor-card-1", comp
                 onClick={() => void resume.armPass(anchorId)}
                 className="press inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-[0.75rem] font-bold text-slate-900 shadow-sm disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {resume.passArming ? <Loader2 className="size-3.5 animate-spin" /> : <Power className="size-3.5" />}
+                {resume.passArming ? <Spinner className="size-3.5" /> : <Power className="size-3.5" />}
                 {resume.passArming ? SKIP_SIGN_IN_COPY.buttonWorking : SKIP_SIGN_IN_COPY.button}
               </button>
             </div>

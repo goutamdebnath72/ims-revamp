@@ -18,7 +18,7 @@ export function ActiveFilterChips({ filters, onRemove, disabled }: { filters: Ac
               disabled={disabled}
               onClick={() => onRemove(f)}
               aria-label={`Remove the ${f.label} filter`}
-              className="grid size-6 cursor-pointer place-items-center rounded-full text-ink-soft transition hover:bg-red-500/15 hover:text-red-700 focus-visible:outline-2 focus-visible:outline-primary-500 disabled:cursor-not-allowed disabled:opacity-50 dark:hover:text-red-300"
+              className="dsp-tap grid size-6 cursor-pointer place-items-center rounded-full text-ink-soft transition hover:bg-red-500/15 hover:text-red-700 focus-visible:outline-2 focus-visible:outline-primary-500 disabled:cursor-not-allowed disabled:opacity-50 dark:hover:text-red-300"
             >
               <X className="size-3.5" />
             </button>

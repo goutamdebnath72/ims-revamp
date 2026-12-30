@@ -8,10 +8,11 @@
 // While it works it shows a spinner. EVERY download button is in the ACCENT colour (components/ui/accent.ts: the calm burnt orange, the same as the number to ring in the ContactCard), so it stands out from the blue buttons around it (the owner, 2026-12-13).
 
 import * as React from "react";
-import { Check, Download, Loader2 } from "lucide-react";
+import { Check, Download } from "lucide-react";
 import { Button } from "@/components/ui";
 import { cn } from "dsp-shared/cn";
 import { ACCENT_BUTTON } from "@/components/ui/accent";
+import { Spinner } from "dsp-shared/Spinner";
 
 export function DownloadButton({
   href,
@@ -62,7 +63,7 @@ export function DownloadButton({
   return (
     <div className={className}>
       <Button type="button" size="sm" onClick={download} disabled={busy} className={cn("gap-1.5", ACCENT_BUTTON)}>
-        {busy ? <Loader2 className="size-3.5 animate-spin" /> : done ? <Check className="size-3.5" /> : <Download className="size-3.5" />}
+        {busy ? <Spinner className="size-3.5" /> : done ? <Check className="size-3.5" /> : <Download className="size-3.5" />}
         {shortLabel ? (
           <>
             <span aria-hidden>{shortLabel}</span>

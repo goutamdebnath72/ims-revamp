@@ -1,13 +1,13 @@
 "use client";
 
 import * as React from "react";
-import { Loader2 } from "lucide-react";
 import { useSession } from "next-auth/react";
 import AdminDashboard from "@/components/AdminDashboard";
 import StandardUserDashboard from "@/components/StandardUserDashboard";
 import RoleDashboard from "@/components/dashboard/RoleDashboard";
 import { roleDashboardKey } from "@/lib/role-dashboards";
 import { USER_ROLES } from "@/lib/constants";
+import { Spinner } from "dsp-shared/Spinner";
 
 export default function DashboardPage() {
   const { data: session, status } = useSession();
@@ -16,7 +16,7 @@ export default function DashboardPage() {
     return (
       <div className="flex h-[75dvh] items-center justify-center">
         <div className="glass flex items-center gap-3 rounded-2xl px-5 py-3.5 text-sm font-medium text-ink-soft">
-          <Loader2 className="size-5 animate-spin text-primary-500" />
+          <Spinner className="size-5 text-primary-500" />
           Loading dashboard...
         </div>
       </div>

@@ -32,7 +32,6 @@ import {
   CircleHelp,
   Flame,
   Layers,
-  Loader2,
   LockKeyhole,
   MapPin,
   Phone,
@@ -95,6 +94,7 @@ import { suggestJobTitle } from "@/lib/job-title-suggestion";
 import type { SaveFailure, SaveState } from "@/lib/resumeCopy";
 import { citName } from "dsp-shared/citName";
 import type { UserSummaryDTO } from "@/lib/types";
+import { Spinner } from "dsp-shared/Spinner";
 
 interface ServerDraft {
   snapshot?: RaiseDraftSnapshot;
@@ -1439,7 +1439,7 @@ export default function RaiseIncidentForm({
                       icon={<UserRound className="size-4" />}
                       endAdornment={
                         isLookingUp ? (
-                          <Loader2 className="size-4 animate-spin text-primary-500" />
+                          <Spinner className="size-4 text-primary-500" />
                         ) : foundUser ? (
                           <CheckCircle2 className="size-4 text-emerald-500" />
                         ) : null
@@ -1747,7 +1747,7 @@ export default function RaiseIncidentForm({
                     error={errors.affectedTicketNo || essAffectedLookup.error}
                     helperText={essAffectedLookup.found ? `Verified employee: ${essAffectedLookup.found.name}` : "Enter the 6-digit ticket number of the colleague needing an ESS password reset."}
                     icon={<UserRound className="size-4" />}
-                    endAdornment={essAffectedLookup.loading ? <Loader2 className="size-4 animate-spin text-primary-500" /> : essAffectedLookup.found ? <CheckCircle2 className="size-4 text-emerald-500" /> : null}
+                    endAdornment={essAffectedLookup.loading ? <Spinner className="size-4 text-primary-500" /> : essAffectedLookup.found ? <CheckCircle2 className="size-4 text-emerald-500" /> : null}
                   />
                 </div>
               )}

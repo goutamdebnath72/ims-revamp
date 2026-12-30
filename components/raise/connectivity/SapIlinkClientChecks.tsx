@@ -1,12 +1,13 @@
 "use client";
 
 import * as React from "react";
-import { Download, Loader2 } from "lucide-react";
+import { Download } from "lucide-react";
 import { ResumeAssurance } from "@/components/raise/resume/ResumeAssurance";
 import { Button } from "@/components/ui";
 import { cn } from "dsp-shared/cn";
 import { StepCard } from "@/components/raise/shared/StepCard";
 import { OutcomeGroup, ResolvedExitCard } from "@/components/raise/outcome";
+import { Spinner } from "dsp-shared/Spinner";
 
 export interface SapIlinkClientChecksProps {
   showSap: boolean;
@@ -163,7 +164,7 @@ export function SapIlinkClientChecks({
                 className="shrink-0 gap-1.5"
               >
                 {sapPatchDownloading ? (
-                  <Loader2 className="size-3.5 animate-spin" />
+                  <Spinner className="size-3.5" />
                 ) : (
                   <Download className="size-3.5" />
                 )}

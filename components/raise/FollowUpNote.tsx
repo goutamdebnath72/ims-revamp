@@ -17,7 +17,7 @@ export function FollowUpNote({ onClose }: { onClose?: () => void }) {
           type="button"
           onClick={onClose}
           aria-label="Close this reminder"
-          className="press absolute right-2.5 top-2.5 grid size-8 place-items-center rounded-full text-ink-soft transition hover:bg-amber-500/20 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500"
+          className="dsp-tap press absolute right-2.5 top-2.5 grid size-8 place-items-center rounded-full text-ink-soft transition hover:bg-amber-500/20 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500"
         >
           <X className="size-4" aria-hidden />
         </button>

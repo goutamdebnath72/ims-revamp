@@ -4,7 +4,6 @@ import * as React from "react";
 import {
   AlertCircle,
   CheckCircle2,
-  Loader2,
   ShieldCheck,
   UserRound,
 } from "lucide-react";
@@ -16,6 +15,7 @@ import type {
   SapMultiLockStatus,
   SapUserMode,
 } from "@/components/raise/types";
+import { Spinner } from "dsp-shared/Spinner";
 
 export interface SapPasswordTriageSectionProps {
   userName?: string | null;
@@ -200,7 +200,7 @@ export function SapPasswordTriageSection({
               icon={<UserRound className="size-4" />}
               endAdornment={
                 isCheckingSapId ? (
-                  <Loader2 className="size-4 animate-spin text-primary-500" />
+                  <Spinner className="size-4 text-primary-500" />
                 ) : sapIdVerifiedSafe ? (
                   <CheckCircle2 className="size-4 text-emerald-500" />
                 ) : null

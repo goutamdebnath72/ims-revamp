@@ -58,7 +58,7 @@ export function EditableComment({ entry, incidentStatus, onSave }: { entry: Audi
               disabled={!rule.allowed}
               onClick={() => { setText(user); setEditing(true); }}
               aria-label={rule.why}
-              className="grid size-8 cursor-pointer place-items-center rounded-lg text-ink-soft opacity-30 transition hover:bg-primary-500/10 hover:text-ink focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-primary-500 enabled:opacity-100 enabled:@2xl:opacity-0 enabled:@2xl:group-hover/comment:opacity-100 enabled:@2xl:focus-visible:opacity-100 disabled:cursor-not-allowed"
+              className="dsp-tap grid size-8 cursor-pointer place-items-center rounded-lg text-ink-soft opacity-30 transition hover:bg-primary-500/10 hover:text-ink focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-primary-500 enabled:opacity-100 enabled:@2xl:opacity-0 enabled:@2xl:group-hover/comment:opacity-100 enabled:@2xl:focus-visible:opacity-100 disabled:cursor-not-allowed"
             >
               <Pencil className="size-4" aria-hidden />
             </button>
