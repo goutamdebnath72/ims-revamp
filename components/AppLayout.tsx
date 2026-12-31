@@ -17,6 +17,7 @@ import {
   Search,
   ShieldAlert,
   SpellCheck,
+  BookOpen,
 } from "lucide-react";
 import { SettingsContext } from "@/context/SettingsContext";
 import { useLoading } from "@/context/LoadingContext";
@@ -468,6 +469,15 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                   </span>
                 </DropdownMenuItem>
               </Tooltip>
+              {/* The developer reference (/developers, built by scripts/docs/build-api-docs.mjs): for the staff, not for a vendor's shared sign-in. It opens in a new tab, and a plain link is right: the route is a handler, not a page. */}
+              {!isOutsideAccount(user) && (
+                <DropdownMenuItem asChild>
+                  <a href="/developers" target="_blank" rel="noopener noreferrer" data-developer-reference>
+                    <BookOpen className="size-4 text-ink-soft" aria-hidden />
+                    Developer reference
+                  </a>
+                </DropdownMenuItem>
+              )}
             </AccountMenu>
           </HeaderActions>
         </header>

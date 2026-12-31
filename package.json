@@ -9,6 +9,7 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
+    "docs:api": "node scripts/docs/build-api-docs.mjs",
     "test": "node --import ./lib/test-alias.mjs --test \"lib/**/*.test.mjs\" \"lib/**/*.test.ts\""
   },
   "dependencies": {

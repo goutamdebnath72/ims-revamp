@@ -16,7 +16,8 @@ const nextConfig = {
   // Keep TypeORM and pg as Node server externals so webpack does not bundle optional unused DB drivers (@sap/hana-client, etc.).
   serverExternalPackages: ["typeorm", "pg", "reflect-metadata"],
   // The SAP GUI installation guides (PDF) are read from disk by their route at run time, so the host must carry them with that route.
-  outputFileTracingIncludes: { "/api/sap-gui/guide/[version]": ["./assets/sap-gui-guides/**/*"] },
+  // The developer reference (/developers) is read from disk by its route, so the deployed route carries the folder; the brackets of the route key are escaped so that Next's glob matches it (the same key as in ESS and the intranet).
+  outputFileTracingIncludes: { "/api/sap-gui/guide/[version]": ["./assets/sap-gui-guides/**/*"], "/developers/\\[\\[\\.\\.\\.path\\]\\]": ["./developer-docs/**/*"] },
 };
 
 export default nextConfig;
