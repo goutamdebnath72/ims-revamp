@@ -41,7 +41,7 @@ export default async function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: process.env.NODE_ENV !== "production" ? CONSOLE_BRIDGE_SCRIPT : CLIENT_ERROR_SCRIPT }} />
       </head>
-      <body className="min-h-dvh font-sans antialiased">
+      <body className="min-h-dvh font-sans antialiased" suppressHydrationWarning>
         <ImageGuard />
         <TruncationScroller />
         <Suspense fallback={<div className="p-6 text-sm text-ink-soft">Loading...</div>}>
