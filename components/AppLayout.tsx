@@ -26,6 +26,7 @@ import { AVATAR_ENDPOINT } from "dsp-shared/avatarPicture";
 import { isOutsideAccount } from "dsp-shared/outsideAccounts";
 import { getCurrentShift } from "@/lib/date-helpers";
 import { cn } from "dsp-shared/cn";
+import GuideButton from "@/components/guide/GuideButton"; // the "?" that opens the user guide
 import SlideTrack from "dsp-shared/SlideTrack"; // the one slow-motion sliding pill of all the apps
 import { noteNavigation } from "@/lib/back-nav";
 import { navIntent } from "@/lib/nav-warm";
@@ -443,6 +444,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             </div>
           </div>
 
+          <div className="flex shrink-0 items-center gap-3.5 sm:gap-4">
+          <GuideButton />
           <HeaderActions>
             <AccountMenu name={user.name} ticketNo={user.ticketNo} pictureEndpoint={isOutsideAccount(user) ? null : AVATAR_ENDPOINT} onSignOut={logout}>
               <Tooltip content={spellCheckTooltipContent} side="left">
@@ -480,6 +483,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
               )}
             </AccountMenu>
           </HeaderActions>
+          </div>
         </header>
 
         <main className="mx-auto w-full max-w-[84rem] flex-1 px-4 py-[var(--app-main-py)] sm:px-6 lg:px-8">
