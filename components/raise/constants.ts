@@ -127,17 +127,17 @@ export function validateRaiseField(
         ctx.sapUserMode === "single" &&
         !ctx.userSailPNo
       ) {
-        return "You must have a SAIL P/No in your profile for a Single User SAP account.";
+        return "You must have a SAIL P/No in your profile to choose ID - SAIL P/No.";
       }
       return "";
     case "sapMultiUserId":
-      if (!value) return "Please enter your Group User SAP ID.";
+      if (!value) return "Please enter your SAP ID.";
       if (
         SAIL_PNO_PATTERN.test(value) ||
         (ctx.userSailPNo &&
           value.toLowerCase() === ctx.userSailPNo.trim().toLowerCase())
       ) {
-        return "Group User SAP ID cannot match a SAIL Personal Number.";
+        return "The SAP ID cannot be a SAIL Personal Number.";
       }
       return "";
     case "location":

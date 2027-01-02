@@ -60,7 +60,7 @@ export function buildChecklist(i: ChecklistInput): ChecklistItem[] {
   }
   if (i.isSapIncidentType) {
     items.splice(1, 0, {
-      label: i.sapUserMode === "single" ? "Security Confirmation" : i.sapUserMode === "multi" ? "Group User ID & Lock Rules" : "SAP Account Type",
+      label: i.sapUserMode === "single" ? "Security Confirmation" : i.sapUserMode === "multi" ? "SAP ID & Lock Rules" : "SAP Account Type",
       done:
         i.sapUserMode === "single"
           ? i.sapSingleConfirmed

@@ -103,7 +103,7 @@ export async function POST(request: Request) {
       const multiId = String(formData.sapMultiUserId ?? "").trim();
       if (!multiId) {
         return NextResponse.json(
-          { error: "Validation failed: Group User SAP ID is required." },
+          { error: "Validation failed: SAP ID is required." },
           { status: 400 }
         );
       }
@@ -111,7 +111,7 @@ export async function POST(request: Request) {
         return NextResponse.json(
           {
             error:
-              "Validation failed: Group User SAP ID cannot match a SAIL Personal Number.",
+              "Validation failed: The SAP ID cannot be a SAIL Personal Number.",
           },
           { status: 400 }
         );
@@ -120,7 +120,7 @@ export async function POST(request: Request) {
         return NextResponse.json(
           {
             error:
-              "Validation failed: SAP Group User ID must show locked in red on the SAP sign-in screen before raising this incident.",
+              "Validation failed: The SAP ID must show locked in red on the SAP sign-in screen before raising this incident.",
           },
           { status: 400 }
         );

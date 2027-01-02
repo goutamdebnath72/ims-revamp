@@ -8,6 +8,8 @@ import { JOB_TITLE_MAX } from "./raise-rules";
 
 const norm = (s: unknown): string => String(s ?? "").replace(/\s+/g, " ").trim().toLowerCase();
 
+const SAP_PASSWORD_TYPE = "sap password/authentication";
+
 /** Incident type (as the list names it) -> the title to start from. Keep every text within JOB_TITLE_MAX (the test checks). */
 const SUGGESTIONS: Readonly<Record<string, string>> = {
   "epms password": "EPMS password reset needed",
@@ -40,7 +42,7 @@ const SUGGESTIONS: Readonly<Record<string, string>> = {
   "sap functional - re": "SAP RE problem",
   "sap functional - sd": "SAP SD problem",
   "sap gui installation": "SAP GUI installation needed",
-  "sap password/authentication": "SAP password reset or unlock",
+  "sap password/authentication": sapPasswordTitle(undefined), // the generic start; the choice made on the form refines it (suggestJobTitle)
   "sap portal": "SAP portal not opening",
   "sap-change mgmt(tr)": "SAP transport request (TR) issue",
   "sap-role mgmt": "SAP role change needed",
@@ -56,9 +58,24 @@ const SUGGESTIONS: Readonly<Record<string, string>> = {
   "windows mail": "Windows mail not working",
 };
 
-/** The title to start from for this incident type, or "" when there is none. */
-export function suggestJobTitle(typeName: unknown): string {
-  return (SUGGESTIONS[norm(typeName)] ?? "").slice(0, JOB_TITLE_MAX);
+/** What the person has said about the SAP ID so far (the two boxes of the SAP step of the form): the kind of ID, and for an ID that is not a SAIL P/No, what is wanted. */
+export interface SapChoice { mode?: string; action?: string }
+
+/**
+ * SAP PASSWORD follows what the person chose (my request, 2027-01-02): an ID that is a SAIL P/No can only be RESET, never just unlocked; an ID that is not a SAIL P/No is either only unlocked or reset and unlocked, as the person picks. Until the person has said, the title names both.
+ * (The stored words of the choice are those of the form: mode "single" / "multi", action "unlock_only" / "reset_and_unlock".)
+ */
+function sapPasswordTitle(c: SapChoice | undefined): string {
+  if (c?.mode === "single") return "SAP password reset needed";
+  if (c?.mode === "multi" && c.action === "unlock_only") return "SAP ID unlock needed";
+  if (c?.mode === "multi" && c.action === "reset_and_unlock") return "SAP password reset and ID unlock";
+  return "SAP password reset or unlock";
 }
 
-export const SUGGESTED_TITLES: readonly string[] = Object.values(SUGGESTIONS);
+/** The title to start from for this incident type (and, for SAP PASSWORD, for what was chosen about the ID), or "" when there is none. */
+export function suggestJobTitle(typeName: unknown, sap?: SapChoice): string {
+  const key = norm(typeName);
+  return (key === SAP_PASSWORD_TYPE ? sapPasswordTitle(sap) : (SUGGESTIONS[key] ?? "")).slice(0, JOB_TITLE_MAX);
+}
+
+export const SUGGESTED_TITLES: readonly string[] = [...Object.values(SUGGESTIONS), "SAP password reset needed", "SAP ID unlock needed", "SAP password reset and ID unlock"];

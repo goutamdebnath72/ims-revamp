@@ -1,7 +1,7 @@
 // components/raise/DepartmentField.tsx
 //
 // THE DEPARTMENT BOX of the Raise form (what it should do is decided by lib/raise-department.ts).
-//   known    -> the department's name, locked, with a line saying where it came from;
+//   known    -> the department's name, locked (shown as a locked box like the Location box before the ticket is verified: no focus glow, no caret, crossed-circle cursor), with a line saying where it came from (my request, 2027-01-02: it looked like a live text box though nobody can type in it);
 //   waiting  -> empty and locked until the affected person's ticket is verified;
 //   loading  -> locked, "Loading departments...";
 //   choose   -> the old choice list, because the employee table has no department for this person.
@@ -27,13 +27,11 @@ export function DepartmentField({ plan, value, options, error, onChange }: { pla
       label="Department"
       name="department"
       required
-      readOnly
-      aria-readonly="true"
+      disabled
       value={text}
       placeholder="Appears once the ticket number is verified"
       helperText={plan.kind === "known" ? "Filled from the DSP employee directory." : undefined}
       icon={<Building2 className="size-4" />}
-      className="cursor-default"
     />
   );
 }

@@ -68,7 +68,7 @@ export function SapPasswordTriageSection({
             </p>
             <p className="text-[0.75rem] text-ink-soft">
               Specify whether your SAP sign-in uses your SAIL Personal Number or
-              a shared departmental Group User ID.
+              some other SAP ID.
             </p>
           </div>
           <Badge
@@ -81,7 +81,7 @@ export function SapPasswordTriageSection({
             }
           >
             {sapUserMode === "multi"
-              ? "Group User ID Required"
+              ? "SAP ID Required"
               : sapUserMode === "single"
                 ? "Confirmation Required"
                 : "Selection Required"}
@@ -124,7 +124,7 @@ export function SapPasswordTriageSection({
             </span>
             <span className="min-w-0">
               <span className="block text-[0.875rem] font-bold text-ink">
-                Single User (ID - SAIL P/No)
+                ID - SAIL P/No
               </span>
               <span className="block text-[0.75rem] leading-snug text-ink-soft">
                 {userSailPNo
@@ -165,10 +165,10 @@ export function SapPasswordTriageSection({
             </span>
             <span className="min-w-0">
               <span className="block text-[0.875rem] font-bold text-ink">
-                Group User (ID - Shared ID)
+                ID - Not SAIL P/No
               </span>
               <span className="block text-[0.75rem] leading-snug text-ink-soft">
-                Common SAP ID &amp; password shared within a department
+                Any other SAP ID, for example a common ID &amp; password shared within a department
               </span>
             </span>
           </label>
@@ -183,11 +183,11 @@ export function SapPasswordTriageSection({
         {sapUserMode === "multi" && (
           <div className="mt-3 space-y-4">
             <Input
-              label="Group User SAP ID"
+              label="SAP ID"
               name="sapMultiUserId"
               required
               maxLength={32}
-              placeholder="Enter shared departmental SAP sign-in ID (not a SAIL P/No)"
+              placeholder="Enter your SAP sign-in ID (not a SAIL P/No)"
               value={sapMultiUserId}
               onChange={(e) => onMultiUserIdChange(e.target.value)}
               onBlur={(e) => onMultiUserIdBlur(e.target.value)}
@@ -195,7 +195,7 @@ export function SapPasswordTriageSection({
               helperText={
                 sapIdVerifiedSafe
                   ? "Verified: does not match any SAIL Personal Number."
-                  : "Must be a shared departmental SAP ID, never an individual SAIL Personal Number."
+                  : "Must be an SAP ID other than a SAIL Personal Number."
               }
               icon={<UserRound className="size-4" />}
               endAdornment={
@@ -220,7 +220,7 @@ export function SapPasswordTriageSection({
             >
               <div
                 role="radiogroup"
-                aria-label="SAP Group User Lock Status"
+                aria-label="SAP ID Lock Status"
                 className="grid grid-cols-1 gap-3 sm:grid-cols-2"
               >
                 <label
@@ -338,7 +338,7 @@ export function SapPasswordTriageSection({
               >
                 <div
                   role="radiogroup"
-                  aria-label="Requested SAP Group User Action"
+                  aria-label="Requested SAP ID Action"
                   className="grid grid-cols-1 gap-3 sm:grid-cols-2"
                 >
                   <label
@@ -440,8 +440,9 @@ export function SapPasswordTriageSection({
             <div className="text-[0.875rem] leading-relaxed text-ink">
               <p className="font-bold">Security Policy</p>
               <p className="mt-0.5 text-ink/90">
-                For security, Single User SAP password resets can only be
-                processed for the person raising the incident ({userName}).
+                For security, an SAP password reset for an ID that is a SAIL
+                P/No can only be processed for the person raising the incident
+                ({userName}).
               </p>
             </div>
           </div>
@@ -464,8 +465,8 @@ export function SapPasswordTriageSection({
               className="mt-0.5 size-4 shrink-0 cursor-pointer accent-sky-500"
             />
             <span className="text-[0.8125rem] font-semibold leading-snug">
-              I confirm that this Single User SAP password reset request is for
-              my own account ({userName}
+              I confirm that this SAP password reset request is for my own
+              account ({userName}
               {userSailPNo ? ` · SAIL P/No ${userSailPNo}` : ""}).
             </span>
           </label>

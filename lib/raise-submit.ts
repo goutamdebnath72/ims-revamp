@@ -113,10 +113,10 @@ export function submitProblems(input: SubmitInput): { errors: Record<string, str
   }
 
   if (input.isSapIncidentType && !input.sapUserMode) {
-    errors.sapUserMode = "Please select Single User (SAIL P/No) or Group User (Shared ID).";
+    errors.sapUserMode = "Please select ID - SAIL P/No or ID - Not SAIL P/No.";
   }
   if (input.isSapIncidentType && input.sapUserMode === "single" && !input.sapSingleConfirmed) {
-    errors.sapSingleConfirmed = "Please confirm the Single User SAP security policy before submitting.";
+    errors.sapSingleConfirmed = "Please confirm the SAP security policy before submitting.";
   }
   if (input.isSapIncidentType && input.sapUserMode === "multi") {
     const sapIdErr = validateRaiseField("sapMultiUserId", input.sapMultiUserId.trim(), ctx);

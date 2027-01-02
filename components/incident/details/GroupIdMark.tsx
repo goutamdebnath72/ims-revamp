@@ -20,13 +20,13 @@ export function GroupIdMark({ loginId, size }: { loginId: string; size: keyof ty
   if (!loginId) return null;
   const copy = async () => {
     const ok = await copyText(loginId);
-    showNotification(ok ? { title: "Copied!", message: `Group SAP ID ${loginId} copied to clipboard.` } : { title: "Not copied", message: `Your browser blocked copying. The group SAP ID is ${loginId}.` }, ok ? "success" : "error");
+    showNotification(ok ? { title: "Copied!", message: `SAP ID ${loginId} copied to clipboard.` } : { title: "Not copied", message: `Your browser blocked copying. The SAP ID is ${loginId}.` }, ok ? "success" : "error");
   };
   return (
     <button
       type="button"
       onClick={copy}
-      title="Copy the group SAP ID"
+      title="Copy the SAP ID"
       className={cn(
         "press inline-flex cursor-pointer items-center rounded-2xl border border-violet-500/50 bg-gradient-to-br from-violet-500/20 via-violet-500/10 to-fuchsia-500/10 text-left shadow-[0_0.5rem_1.5rem_-0.9rem_rgb(139_92_246/0.8)] transition hover:border-violet-500/80 hover:from-violet-500/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500 dark:border-violet-400/55",
         SIZE[size],
@@ -36,11 +36,11 @@ export function GroupIdMark({ loginId, size }: { loginId: string; size: keyof ty
         <UsersRound />
       </span>
       <span className="flex flex-col leading-tight">
-        <span className="text-[0.625rem] font-extrabold uppercase tracking-[0.16em] text-violet-800 dark:text-violet-300">Group SAP ID</span>
+        <span className="text-[0.625rem] font-extrabold uppercase tracking-[0.16em] text-violet-800 dark:text-violet-300">SAP ID</span>
         <span className="break-all font-mono font-extrabold tracking-wider text-ink">{loginId.toLowerCase()}</span>
       </span>
       <Copy className="ml-1 size-[0.8em] shrink-0 text-violet-700/80 dark:text-violet-300/80" aria-hidden />
-      <span className="sr-only">Copy the group SAP ID</span>
+      <span className="sr-only">Copy the SAP ID</span>
     </button>
   );
 }

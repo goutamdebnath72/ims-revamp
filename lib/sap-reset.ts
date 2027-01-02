@@ -17,8 +17,8 @@ export const SAP_GROUP_ACTIONS = { UNLOCK_ONLY: "unlock_only", RESET_AND_UNLOCK:
 export type SapGroupAction = (typeof SAP_GROUP_ACTIONS)[keyof typeof SAP_GROUP_ACTIONS];
 
 export const SAP_GROUP_ACTION_LABELS: Record<SapGroupAction, { choice: string; detail: string }> = {
-  unlock_only: { choice: "Only unlock the ID", detail: "The group keeps the password it already has and can sign in with it as soon as the ID is unlocked." },
-  reset_and_unlock: { choice: `Reset the password to ${SAP_DEFAULT_PASSWORD}, then unlock`, detail: `First the password of the group ID is reset to ${SAP_DEFAULT_PASSWORD}, then the ID is unlocked. The group must choose a new password at the first sign-in.` },
+  unlock_only: { choice: "Only unlock the ID", detail: "The password stays as it is, and it can be used to sign in as soon as the ID is unlocked." },
+  reset_and_unlock: { choice: `Reset the password to ${SAP_DEFAULT_PASSWORD}, then unlock`, detail: `First the password of the ID is reset to ${SAP_DEFAULT_PASSWORD}, then the ID is unlocked. A new password must be chosen at the first sign-in.` },
 };
 
 /** What the person asked for when raising ("Just unlock the ID ..." or "Reset password & unlock the ID ..."). This is final: the admin and the sup-admin do not change it; a changed mind is a fresh incident (my rule, 2026-12-23). */
@@ -26,7 +26,7 @@ export function askedGroupAction(account: Pick<SapAccount, "action">): SapGroupA
   return /^just unlock/i.test(account.action.trim()) ? SAP_GROUP_ACTIONS.UNLOCK_ONLY : SAP_GROUP_ACTIONS.RESET_AND_UNLOCK;
 }
 
-/** What the person does after a reset, point by point: the same for a single user and for a group. */
+/** What the person does after a reset, point by point: the same for both kinds of ID. */
 export const SAP_AFTER_RESET_POINTS: readonly string[] = [
   `Sign in to SAP with the ID and the default password ${SAP_DEFAULT_PASSWORD} given above.`,
   "SAP will at once show the screen to change the default password.",
@@ -49,7 +49,7 @@ export function singleResetComment(p: { name: string; sailPNo: string }): string
 export function groupResetComment(p: { loginId: string; action: SapGroupAction }): string {
   const id = p.loginId.trim().toLowerCase();
   if (p.action === SAP_GROUP_ACTIONS.UNLOCK_ONLY) {
-    return `The group SAP ID ${id} was unlocked. Its password was not changed: the group logs in with the password it already has.\n**ID : ${id} ;${SPACING}Password : not changed**`;
+    return `The SAP ID ${id} was unlocked. Its password was not changed: it signs in with the password it already has.\n**ID : ${id} ;${SPACING}Password : not changed**`;
   }
-  return `The password of the group SAP ID ${id} was reset and the ID was unlocked.\n**ID : ${id} ;${SPACING}New Password : ${SAP_DEFAULT_PASSWORD}**\n\n${pointLines()}`;
+  return `The password of the SAP ID ${id} was reset and the ID was unlocked.\n**ID : ${id} ;${SPACING}New Password : ${SAP_DEFAULT_PASSWORD}**\n\n${pointLines()}`;
 }

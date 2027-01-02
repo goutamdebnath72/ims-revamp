@@ -284,7 +284,7 @@ export default function RaiseIncidentForm({
   // THE JOB TITLE STARTS WITH A SHORT SUGGESTION FOR THE INCIDENT TYPE (my request, 2026-12-24; the words: lib/job-title-suggestion.ts). The same helper as the boxes above: an empty box, or one still holding the suggestion, follows the type (also when the type was chosen before the box was shown, or comes back with a resumed draft);
   // a title the person has typed in, edited or cleared is never touched until the form is started over. The "required" message of the box goes when it is filled.
   const titleTouchedRef = React.useRef(false);
-  useAutoFill(suggestJobTitle(formData.incidentType), formData.jobTitle, titleTouchedRef, (v) => {
+  useAutoFill(suggestJobTitle(formData.incidentType, { mode: sapUserMode, action: sapMultiAction }), formData.jobTitle, titleTouchedRef, (v) => {
     setFormData((prev) => ({ ...prev, jobTitle: v }));
     if (v) setErrors((prev) => (prev.jobTitle ? { ...prev, jobTitle: "" } : prev));
   });
@@ -318,7 +318,7 @@ export default function RaiseIncidentForm({
       setErrors((prev) => ({
         ...prev,
         sapMultiUserId:
-          "Group User SAP ID cannot match a SAIL Personal Number.",
+          "The SAP ID cannot be a SAIL Personal Number.",
       }));
       return;
     }

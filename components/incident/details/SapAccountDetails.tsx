@@ -12,7 +12,7 @@ export function SapAccountDetails({ line }: { line: string }) {
   if (a.mode === "group") {
     return (
       <div className="space-y-3">
-        <p className="text-[0.8125rem] font-bold uppercase tracking-[0.1em] text-ink-soft">Group user: one shared SAP ID</p>
+        <p className="text-[0.8125rem] font-bold uppercase tracking-[0.1em] text-ink-soft">SAP ID (not a SAIL P/No)</p>
         <GroupIdMark loginId={a.loginId} size="story" />
         {a.screenStatus && (
           <div className="flex items-start gap-3 rounded-2xl border border-rose-500/40 bg-rose-500/10 p-3">
@@ -34,7 +34,7 @@ export function SapAccountDetails({ line }: { line: string }) {
   if (a.mode === "single") {
     return (
       <p className="leading-relaxed">
-        <strong>Single user</strong> (SAIL P/No: <strong>{a.pNo}</strong>)
+        <strong>ID - SAIL P/No</strong>: <strong>{a.pNo}</strong>
       </p>
     );
   }

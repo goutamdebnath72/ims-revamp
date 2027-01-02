@@ -22,7 +22,7 @@ test("a single user's reset keeps its line and gains the numbered points", () =>
 
 test("a group reset names the ID in small letters, gives the default password and the points; an unlock only changes nothing", () => {
   const r = groupResetComment({ loginId: "CCMSI", action: "reset_and_unlock" });
-  assert.match(r, /group SAP ID ccmsi was reset and the ID was unlocked/);
+  assert.match(r, /SAP ID ccmsi was reset and the ID was unlocked/);
   assert.match(r, /New Password : welcome123/);
   assert.match(r, /\*\*2\.\*\* SAP will at once/);
   const u = groupResetComment({ loginId: "ccmsi", action: "unlock_only" });

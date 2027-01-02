@@ -25,7 +25,19 @@ test("the type name is matched as the list writes it, in any capitals and spacin
 
 test("the form keeps the box with the one fill-in helper: it follows the type until the person writes, edits or clears it", () => {
   const form = readFileSync(new URL("../components/raise/RaiseIncidentForm.tsx", import.meta.url), "utf8");
-  assert.match(form, /useAutoFill\(suggestJobTitle\(formData\.incidentType\), formData\.jobTitle, titleTouchedRef,/);
+  assert.match(form, /useAutoFill\(suggestJobTitle\(formData\.incidentType, \{ mode: sapUserMode, action: sapMultiAction \}\), formData\.jobTitle, titleTouchedRef,/);
   assert.match(form, /if \(name === "jobTitle"\) titleTouchedRef\.current = true;/);
   assert.match(form, /titleTouchedRef\.current = false;\s*setFormData\(initialFormState\)/); // started over: the type fills it again
+});
+
+test("SAP PASSWORD: an ID that is a SAIL P/No can only be reset; another ID is unlocked or reset and unlocked as chosen; until chosen both are named", () => {
+  const t = "SAP PASSWORD/AUTHENTICATION";
+  assert.equal(suggestJobTitle(t), "SAP password reset or unlock");
+  assert.equal(suggestJobTitle(t, { mode: "", action: "" }), "SAP password reset or unlock");
+  assert.equal(suggestJobTitle(t, { mode: "single", action: "" }), "SAP password reset needed");
+  assert.equal(suggestJobTitle(t, { mode: "single", action: "unlock_only" }), "SAP password reset needed"); // a leftover choice of the other kind never makes a P/No ID "unlock"
+  assert.equal(suggestJobTitle(t, { mode: "multi", action: "" }), "SAP password reset or unlock");
+  assert.equal(suggestJobTitle(t, { mode: "multi", action: "unlock_only" }), "SAP ID unlock needed");
+  assert.equal(suggestJobTitle(t, { mode: "multi", action: "reset_and_unlock" }), "SAP password reset and ID unlock");
+  assert.equal(suggestJobTitle("network", { mode: "single" }), "No network on PC"); // other types ignore it
 });

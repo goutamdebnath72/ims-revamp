@@ -136,9 +136,9 @@ export const CHECKS_TAB: GuideTab = {
       blocks: [
         { kind: "h", text: "SAP PASSWORD" },
         { kind: "list", items: [
-          "**Single user** (your SAIL P/No): only for your own account. Tick that the request is for your own account.",
-          "**Group user** (a shared department id): type the id. It must not be a SAIL P/No. On the SAP sign-in screen the id must show **locked** in red at the bottom. The admin cannot act until it is locked.",
-          "For a group user choose **Just Unlock the ID** (you will keep the old password) or **Reset Password & Unlock ID**.",
+          "**ID - SAIL P/No**: only for your own account. Tick that the request is for your own account.",
+          "**ID - Not SAIL P/No** (for example an id shared within a department): type the id. It must not be a SAIL P/No. On the SAP sign-in screen the id must show **locked** in red at the bottom. The admin cannot act until it is locked.",
+          "For this kind of id choose **Just Unlock the ID** (you will keep the old password) or **Reset Password & Unlock ID**.",
         ] },
         { kind: "h", text: "ESS PASSWORD" },
         { kind: "list", items: [

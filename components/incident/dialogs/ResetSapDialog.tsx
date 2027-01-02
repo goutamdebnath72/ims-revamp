@@ -44,12 +44,12 @@ function ResetGroupSapDialog({ open, onClose, onSuccess, incident, loginId, acti
   return (
     <AdminResetDialog
       open={open} onClose={onClose} onSuccess={onSuccess} passwordFirst
-      title="Group SAP ID: unlock or reset" description="Enter your own password to confirm. SAP is not connected to this system, so you do the work in SAP and this records it in the incident, for the group."
+      title="SAP ID: unlock or reset" description="Enter your own password to confirm. SAP is not connected to this system, so you do the work in SAP and this records it in the incident."
       endpoint="/api/admin/change-sap-password" submitLabel={unlockOnly ? "Unlock the ID" : "Reset password and unlock"}
       body={() => ({ incidentId: incident.id })}
       canSubmit={Boolean(loginId)}
     >
-      {loginId ? <GroupIdMark loginId={loginId} size="hero" /> : <Alert tone="warning">No group SAP ID is recorded in this incident, so this cannot be done from here.</Alert>}
+      {loginId ? <GroupIdMark loginId={loginId} size="hero" /> : <Alert tone="warning">No SAP ID is recorded in this incident, so this cannot be done from here.</Alert>}
       <div className="tile rounded-2xl px-3.5 py-2.5 text-sm">
         <p className="font-semibold text-ink">The person chose, when raising this incident:</p>
         <p className="mt-1 font-bold text-ink">{chosen.choice}</p>

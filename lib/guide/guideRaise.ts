@@ -32,7 +32,7 @@ export const RAISE_TAB: GuideTab = {
         { kind: "list", items: [
           "**INTERNET (Google)** means the open internet only. If dsp.com, SAP and everything else are also gone, choose **NETWORK**.",
           "**ESS PASSWORD** cannot be raised for yourself, because without your password you cannot sign in. Ask a colleague to raise it with your ticket number.",
-          "**SAP PASSWORD** asks first whether it is a single user or a group user account.",
+          "**SAP PASSWORD** asks first whether your SAP ID is your SAIL P/No (**ID - SAIL P/No**) or some other ID (**ID - Not SAIL P/No**).",
           "If you change the type, the answers you gave to the quick check of the old type are dropped.",
         ] },
         { kind: "h", text: "Priority" },
