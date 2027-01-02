@@ -2,6 +2,7 @@
 
 // components/raise/FollowUpNote.tsx
 // THE THIN, LONG BOX of the success screen (what it says and why: lib/follow-up-note.ts). Two messages side by side where the box is wide, one under the other where it is narrow (a container query, so it follows the box, not the screen).
+// In the light theme the box is a SOLID warm cream, not a see-through tint: a tint lets the blue page behind it wash the colour out (my request, 2027-01-02). The dark theme keeps its tint, which is right on the dark page.
 // It has NO timer. On the success screen it stays until the person closes it with the cross at its top right (`onClose`); on the form, above the Submit button, there is no cross (`onClose` left out) because it must be read before submitting.
 import * as React from "react";
 import { BellRing, ClipboardCheck, X } from "lucide-react";
@@ -11,7 +12,7 @@ const ICONS = [BellRing, ClipboardCheck];
 
 export function FollowUpNote({ onClose }: { onClose?: () => void }) {
   return (
-    <aside role="note" aria-label="After you raise an incident" className={`@container relative rounded-2xl border border-amber-500/35 bg-amber-500/10 py-3 pl-4 text-ink shadow-[0_0.75rem_2rem_-1.25rem_rgb(245_158_11/0.6)] dark:border-amber-400/30 dark:bg-amber-400/10 ${onClose ? "pr-12" : "pr-4"}`}>
+    <aside role="note" aria-label="After you raise an incident" className={`@container relative rounded-2xl border border-amber-400/70 bg-amber-50 py-3 pl-4 text-ink shadow-[0_0.75rem_2rem_-1.25rem_rgb(245_158_11/0.6)] dark:border-amber-400/30 dark:bg-amber-400/10 ${onClose ? "pr-12" : "pr-4"}`}>
       {onClose && (
         <button
           type="button"
@@ -28,7 +29,7 @@ export function FollowUpNote({ onClose }: { onClose?: () => void }) {
           const Icon = ICONS[i];
           return (
             <li key={m.title} className="flex items-start gap-3">
-              <span aria-hidden className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-lg bg-amber-500/20 text-amber-700 dark:text-amber-300">
+              <span aria-hidden className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-lg bg-amber-200/70 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">
                 <Icon className="size-4" />
               </span>
               <p className="text-[0.875rem] leading-snug text-ink-soft">
